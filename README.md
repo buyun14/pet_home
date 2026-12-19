@@ -1,6 +1,6 @@
 # Pet Home
 
-[English](https://github.com/yzqdev/pet_home/blob/1.21.1/README.md) | [简体中文](https://github.com/yzqdev/pet_home/blob/1.21.1/README-CN.md)
+[English](README.md) | [简体中文](README-CN.md)
 
 This is an unofficial high version rewrite of [Domestication Innovation](https://modrinth.com/mod/domestication-innovation)(seems not maintain any more), contains optimizations, new contents and rewrites. It's not the same with the origin mod, new features from the original mod may not be added.
 
@@ -45,7 +45,10 @@ Craft a **Collar Tag**, put it on your pet and apply pet enchantment books to it
 - **Wayward Lantern**: pets that are far away or unloaded will be teleported back next to the lantern.
 - **Feather on a Stick**: works like a fishing rod, but reels your pets in.
 - **Net / Net Launcher**: capture mobs and release them where you want.
-- **Deed of Ownership**: transfers (or removes) pet ownership.
+- **Deed of Ownership**: transfers pet ownership (releasing is now done via **Freedom Bell**).
+- **Freedom Bell**: release your own pet with double-click confirmation.
+- **Pet Compass**: view all of your pets, their status and coordinates, and recall or teleport to them.
+- **Whistle**: batch-recall your pets to your side.
 - **Command Drum**: broadcasts sit / follow / wander to nearby pets, redstone controllable.
 - **Rotten Apple / Sinister Carrot**: mob conversion items, see above.
 
@@ -60,8 +63,8 @@ Owners can't hurt their pets, pets can't hurt each other, babies are protected, 
 - [Touhou Little Maid](https://www.curseforge.com/minecraft/mc-mods/touhou-little-maid) integration.
 
 ### Config
-- Full in-game config screen (mod list "Config" button or `/pet_home_config` command, 1.20.1) or `config/pet_home.toml`.
-- The mod is maintained for **Forge 1.20.1 / NeoForge 1.21.1 / NeoForge 26.1** with the same feature set.
+- Full in-game config screen (mod list "Config" button or `/pet_home_config` command, 1.20.1), `config/pet_home.toml`, or `config/pet_home-common.toml` on NeoForge 26.3.
+- The mod is maintained for **Forge 1.20.1 / NeoForge 1.21.1 / NeoForge 26.1.2 / NeoForge 26.3** with the same feature set.
 
 ## Difference with the origin mod
 - remove citadel, now you dont need to add citadel as a dependency
@@ -72,9 +75,12 @@ Owners can't hurt their pets, pets can't hurt each other, babies are protected, 
   ![config screen](https://cdn.modrinth.com/data/cached_images/1333f626af50bfd15233076c8b0e9c1a29e4ea1b_0.webp)
 - 7 new enchantment books
 - animal tamers sell mod enchantment books not the librarian
-## other items want to add
+## NeoForge 26.3 branch notes
 
-- pet compass
+- Replaced vanilla permanent `/forceload` usage in recall/lantern logic with short-lived expiring mod chunk tickets.
+- Removed the client-to-server full pet-data overwrite packet in favor of NeoForge server-side synced attachments.
+- Added server-side GameTest regression tests covering pet records, ownership, recall tickets, pet bed lookup, friendly fire, enchantment cache, and corrupt data safety.
+- Fixed pet release record cleanup, horse owner clearing, cross-dimension lantern recall handling, `IMMATURITY_CURSE` cache aliasing, and unenchanted mob tick overhead.
 
 ## some pictures
 ![has petbed](https://cdn.modrinth.com/data/cached_images/ec137249f938c6170a7cc6fa85d66d76339d44d4.png)
