@@ -38,7 +38,6 @@
     "VillagerMixin",
     "WolfMixin"
   ],
-  "refmap": "pet_home.refmap.json",
   "injectors": {
     "defaultRequire": 1
   }
