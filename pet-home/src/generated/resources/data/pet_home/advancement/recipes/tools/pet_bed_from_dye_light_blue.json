@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "pet_home:pet_bed_from_dye_light_blue"
+        "recipes": "pet_home:pet_bed_from_dye_light_blue"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

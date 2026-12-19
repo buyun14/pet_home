@@ -3,16 +3,16 @@ package com.github.yzqdev.pethome.datagen;
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.server.block.PHBlockRegistry;
 import com.github.yzqdev.pethome.server.item.PHItemRegistry;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.Tags;
 
-import java.util.concurrent.CompletableFuture;
 
 /**
  * @author yzqde
@@ -22,8 +22,8 @@ import java.util.concurrent.CompletableFuture;
 public class PHRecipeProvider extends RecipeProvider {
 
 
-    public PHRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
-        super(registries, output);
+    public PHRecipeProvider(BootstrapContext<Recipe<?>> recipes, BootstrapContext<Advancement> advancements) {
+        super(recipes, advancements, PetHomeMod.MODID);
     }
 
     @Override
@@ -38,7 +38,7 @@ public class PHRecipeProvider extends RecipeProvider {
                 .unlockedBy("has_craft", has(Items.CRAFTING_TABLE)).save(this.output);
         this.shaped(RecipeCategory.MISC, PHItemRegistry.FEATHER_ON_A_STICK.get()).pattern("I ").pattern(" C").define('I', Items.FISHING_ROD).define('C', Tags.Items.FEATHERS)
                 .unlockedBy("has_craft", has(Items.CRAFTING_TABLE)).save(this.output);
-        // 宠物罗盘：指南针 + 项圈牌 + 皮革
+        // 宠物罗盘：指南针 + 皮革
         this.shaped(RecipeCategory.TOOLS, PHItemRegistry.PET_COMPASS.get()).pattern(" l ").pattern("lcl").pattern(" l ")
                 .define('l', Items.LEATHER).define('c', Items.COMPASS)
                 .unlockedBy("has_compass", has(Items.COMPASS)).save(this.output);
@@ -71,21 +71,5 @@ public class PHRecipeProvider extends RecipeProvider {
         this.shaped(RecipeCategory.TOOLS, PHItemRegistry.FREEDOM_BELL.get()).pattern(" g ").pattern("g g").pattern(" c ")
                 .define('g', Tags.Items.INGOTS_GOLD).define('c', Items.IRON_CHAIN)
                 .unlockedBy("has_gold_ingot", has(Tags.Items.INGOTS_GOLD)).save(this.output);
-    }
-
-    public static class Runner extends RecipeProvider.Runner {
-        public Runner(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) {
-            super(packOutput, registries);
-        }
-
-        @Override
-        protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, RecipeOutput output) {
-            return new PHRecipeProvider(registries, output);
-        }
-
-        @Override
-        public String getName() {
-            return "Recipes - " + PetHomeMod.MODID;
-        }
     }
 }

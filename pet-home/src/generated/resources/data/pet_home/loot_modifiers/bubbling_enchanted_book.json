@@ -1,11 +1,9 @@
 {
   "type": "pet_home:ph_loot_modifier",
-  "conditions": [
-    {
-      "condition": "neoforge:loot_table_id",
-      "loot_table_id": "minecraft:chests/buried_treasure"
-    }
-  ],
+  "condition": {
+    "type": "neoforge:loot_table_id",
+    "loot_table_id": "minecraft:chests/buried_treasure"
+  },
   "loot_type": "bubbling",
   "priority": 0
 }

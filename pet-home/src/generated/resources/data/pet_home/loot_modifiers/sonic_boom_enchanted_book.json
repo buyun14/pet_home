@@ -1,11 +1,9 @@
 {
   "type": "pet_home:ph_loot_modifier",
-  "conditions": [
-    {
-      "condition": "neoforge:loot_table_id",
-      "loot_table_id": "minecraft:chests/ancient_city"
-    }
-  ],
+  "condition": {
+    "type": "neoforge:loot_table_id",
+    "loot_table_id": "minecraft:chests/ancient_city"
+  },
   "loot_type": "sonic_boom",
   "priority": 0
 }

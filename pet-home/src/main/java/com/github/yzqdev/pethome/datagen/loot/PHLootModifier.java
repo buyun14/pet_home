@@ -28,7 +28,7 @@ public class PHLootModifier extends LootModifier {
 
     private final PHLootType lootType;
 
-    protected PHLootModifier(LootItemCondition[] conditionsIn, int priority, PHLootType lootType) {
+    protected PHLootModifier(java.util.Optional<Holder<LootItemCondition>> conditionsIn, int priority, PHLootType lootType) {
         super(conditionsIn, priority);
         this.lootType = lootType;
     }
@@ -41,7 +41,7 @@ public class PHLootModifier extends LootModifier {
                 generatedLoot.add(enchantedBook(this.lootType.enchantmentKey(), context.getRandom(), context));
             } else {
                 // 阴森胡萝卜：林地府邸，1~2 根
-                generatedLoot.add(new ItemStack(PHItemRegistry.SINISTER_CARROT.get(), context.getRandom().nextInt(1, 2)));
+                generatedLoot.add(new ItemStack(PHItemRegistry.SINISTER_CARROT.get(), context.getRandom().nextInt(1, 3)));
             }
         }
         return generatedLoot;
@@ -59,7 +59,7 @@ public class PHLootModifier extends LootModifier {
         Holder<Enchantment> holder = reg.wrapAsHolder(enchant);
         int maxLevels = enchant.getMaxLevel();
         ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
-        book.enchant(holder, maxLevels > 1 ? 1 + randomSource.nextInt(maxLevels - 1) : 1);
+        book.enchant(holder, maxLevels > 1 ? 1 + randomSource.nextInt(maxLevels) : 1);
         return book;
     }
 

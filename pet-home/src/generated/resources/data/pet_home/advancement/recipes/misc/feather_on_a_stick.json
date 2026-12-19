@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "pet_home:feather_on_a_stick"
+        "recipes": "pet_home:feather_on_a_stick"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

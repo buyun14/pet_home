@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "pet_home:pet_bed_item_lime"
+        "recipes": "pet_home:pet_bed_item_lime"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

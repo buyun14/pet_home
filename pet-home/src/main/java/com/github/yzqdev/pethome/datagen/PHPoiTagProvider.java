@@ -22,10 +22,10 @@ public class PHPoiTagProvider extends PoiTypeTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
-        this.tag(PoiTypeTags.ACQUIRABLE_JOB_SITE).add(PHPOIRegistry.PET_BED.getKey());
+        this.tag(PoiTypeTags.ACQUIRABLE_JOB_SITE).add(PHPOIRegistry.PET_BED.key());
     }
 
     public static void bootstrap(BootstrapContext<PoiType> bootstrap) {
-        bootstrap.register(PHPOIRegistry.PET_BED.getKey(), new PoiType(getBeds(), 1, 1));
+        bootstrap.register(PHPOIRegistry.PET_BED.key(), new PoiType(getBeds(), 1, 1));
     }
 }

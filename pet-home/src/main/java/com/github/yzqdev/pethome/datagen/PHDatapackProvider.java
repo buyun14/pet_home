@@ -4,23 +4,33 @@ import com.github.yzqdev.pethome.PetHomeMod;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.PackOutput;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.neoforged.neoforge.data.event.GatherDataEvent;
+import com.github.yzqdev.pethome.datagen.loot.PHLootProvider;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-public class PHDatapackProvider extends DatapackBuiltinEntriesProvider {
-    public static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
-            .add(Registries.ENCHANTMENT, PHEnchantments::bootstrap)
+final class PHDatapackProvider {
+    private PHDatapackProvider() {}
 
-            .add(Registries.DAMAGE_TYPE, DamageTypeModifier::bootstrap)
-            .add(Registries.VILLAGER_TRADE, PHVillagerTrade::bootstrapVillagerTrade)
-            .add(Registries.TRADE_SET, PHVillagerTrade::bootstrapTradeSet);
+    static CompletableFuture<HolderLookup.Provider> register(GatherDataEvent.Client event) {
+        var output = event.getGenerator().getPackOutput();
+        var namespaces = Set.of(PetHomeMod.MODID);
+        var world = new RegistrySetBuilder()
+                .add(Registries.ENCHANTMENT, PHEnchantments::bootstrap)
+                .add(Registries.DAMAGE_TYPE, DamageTypeModifier::bootstrap)
+                .add(Registries.VILLAGER_TRADE, PHVillagerTrade::bootstrapVillagerTrade)
+                .add(Registries.TRADE_SET, PHVillagerTrade::bootstrapTradeSet);
+        var lookup = event.addProvider(DatapackBuiltinEntriesProvider.forWorldLayer(
+                output, "Pet Home world", event.getWorldLookupProvider(), world, namespaces)).getRegistryProvider();
 
-
-    public PHDatapackProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, registries, BUILDER, Set.of(PetHomeMod.MODID));
-
+        var reloadable = new RegistrySetBuilder()
+                .add(RecipeProvider.asBootstrap(PHRecipeProvider::new))
+                .add(Registries.LOOT_TABLE, new PHLootProvider());
+        event.addProvider(DatapackBuiltinEntriesProvider.forReloadableLayer(
+                output, "Pet Home reloadable", lookup, event.getReloadableLookupProvider(), reloadable, namespaces));
+        return lookup;
     }
 }

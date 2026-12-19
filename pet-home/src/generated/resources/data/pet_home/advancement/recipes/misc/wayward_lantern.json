@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "pet_home:wayward_lantern"
+        "recipes": "pet_home:wayward_lantern"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

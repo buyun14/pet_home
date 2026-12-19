@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "pet_home:net_launcher"
+        "recipes": "pet_home:net_launcher"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "pet_home:collar_tag"
+        "recipes": "pet_home:collar_tag"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

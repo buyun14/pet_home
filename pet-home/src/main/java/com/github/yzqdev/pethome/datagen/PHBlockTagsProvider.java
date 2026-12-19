@@ -6,7 +6,6 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
 
-import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -24,9 +23,9 @@ public class PHBlockTagsProvider extends BlockTagsProvider {
     protected void addTags(HolderLookup.Provider pProvider) {
         var axe = this.tag(BlockTags.MINEABLE_WITH_AXE);
         for (var item : PHBlockRegistry.PET_BED_BLOCKS.values()) {
-            axe.add(item.get());
+            axe.add(item.key());
         }
-        this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(PHBlockRegistry.WAYWARD_LANTERN.value());
+        this.tag(BlockTags.MINEABLE_WITH_PICKAXE).add(PHBlockRegistry.WAYWARD_LANTERN.key());
     }
 
     @Override

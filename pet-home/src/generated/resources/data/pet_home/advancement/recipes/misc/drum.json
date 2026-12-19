@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "pet_home:drum"
+        "recipes": "pet_home:drum"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

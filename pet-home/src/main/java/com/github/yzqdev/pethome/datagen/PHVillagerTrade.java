@@ -2,7 +2,6 @@ package com.github.yzqdev.pethome.datagen;
 
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.server.item.PHItemRegistry;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
@@ -15,12 +14,8 @@ import net.minecraft.world.item.trading.TradeCost;
 import net.minecraft.world.item.trading.TradeSet;
 import net.minecraft.world.item.trading.VillagerTrade;
 import net.minecraft.world.level.storage.loot.functions.EnchantRandomlyFunction;
-import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
-import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 
@@ -122,7 +117,7 @@ public class PHVillagerTrade {
     }
 
     private static void registerTradeSet(BootstrapContext<TradeSet> context, ResourceKey<TradeSet> key, TagKey<VillagerTrade> tradeTag) {
-        NumberProvider amount = ConstantValue.exactly(2.0F);
+        var amount = ContextIntProviders.exactly(2);
         context.register(key, new TradeSet(
                 context.lookup(Registries.VILLAGER_TRADE).getOrThrow(tradeTag),
                 amount,
@@ -133,75 +128,35 @@ public class PHVillagerTrade {
 
     private static void sell(BootstrapContext<VillagerTrade> context, ResourceKey<VillagerTrade> key,
                              int emeralds, Item item, int count, int maxUses, int xp) {
-        context.register(key, new VillagerTrade(
-                new TradeCost(Items.EMERALD, emeralds),
-                Optional.empty(),
-                new ItemStackTemplate(item, count),
-                maxUses,
-                xp,
-                0.05F,
-                Optional.empty(),
-                List.of(),
-                Optional.empty()
-        ));
+        context.register(key, VillagerTrade.builder(new TradeCost(Items.EMERALD, emeralds),
+                new ItemStackTemplate(item, count), maxUses, xp, 0.05F).build());
     }
 
     private static void buy(BootstrapContext<VillagerTrade> context, ResourceKey<VillagerTrade> key,
                             Item item, int count, int emeralds, int maxUses, int xp) {
-        context.register(key, new VillagerTrade(
-                new TradeCost(item, count),
-                Optional.empty(),
-                new ItemStackTemplate(Items.EMERALD, emeralds),
-                maxUses,
-                xp,
-                0.05F,
-                Optional.empty(),
-                List.of(),
-                Optional.empty()
-        ));
+        context.register(key, VillagerTrade.builder(new TradeCost(item, count),
+                new ItemStackTemplate(Items.EMERALD, emeralds), maxUses, xp, 0.05F).build());
     }
-
 
     private static void sellBook(BootstrapContext<VillagerTrade> context, ResourceKey<VillagerTrade> key,
                                  int emeralds, int maxUses, int xp) {
-        List<LootItemFunction> modifiers = new ArrayList<>();
-        modifiers.add(EnchantRandomlyFunction.randomEnchantment()
-                .withOneOf(context.lookup(Registries.ENCHANTMENT).getOrThrow(PHTags.TradableEnchantmentKey))
-                .allowingIncompatibleEnchantments()
-                .build());
-        context.register(key, new VillagerTrade(
-                new TradeCost(Items.EMERALD, emeralds),
-                Optional.empty(),
-                new ItemStackTemplate(Items.ENCHANTED_BOOK, 1),
-                maxUses,
-                xp,
-                0.05F,
-                Optional.empty(),
-                modifiers,
-                Optional.empty()
-        ));
+        sellEnchanted(context, key, Items.ENCHANTED_BOOK, emeralds, 1, maxUses, xp);
     }
-
 
     private static void sellEnchantedCollar(BootstrapContext<VillagerTrade> context, ResourceKey<VillagerTrade> key,
                                             int emeralds, int enchantmentCount, int maxUses, int xp) {
-        List<LootItemFunction> modifiers = new ArrayList<>();
+        sellEnchanted(context, key, PHItemRegistry.COLLAR_TAG.get(), emeralds, enchantmentCount, maxUses, xp);
+    }
+
+    private static void sellEnchanted(BootstrapContext<VillagerTrade> context, ResourceKey<VillagerTrade> key,
+                                      Item item, int emeralds, int enchantmentCount, int maxUses, int xp) {
+        var trade = VillagerTrade.builder(new TradeCost(Items.EMERALD, emeralds),
+                new ItemStackTemplate(item, 1), maxUses, xp, 0.05F);
+        var enchantments = context.lookup(Registries.ENCHANTMENT).getOrThrow(PHTags.TradableEnchantmentKey);
         for (int i = 0; i < enchantmentCount; i++) {
-            modifiers.add(EnchantRandomlyFunction.randomEnchantment()
-                    .withOneOf(context.lookup(Registries.ENCHANTMENT).getOrThrow(PHTags.TradableEnchantmentKey))
-                    .allowingIncompatibleEnchantments()
-                    .build());
+            trade.addModifier(EnchantRandomlyFunction.randomEnchantment()
+                    .withOneOf(enchantments).allowingIncompatibleEnchantments());
         }
-        context.register(key, new VillagerTrade(
-                new TradeCost(Items.EMERALD, emeralds),
-                Optional.empty(),
-                new ItemStackTemplate(PHItemRegistry.COLLAR_TAG.get(), 1),
-                maxUses,
-                xp,
-                0.05F,
-                Optional.empty(),
-                modifiers,
-                Optional.empty()
-        ));
+        context.register(key, trade.build());
     }
 }

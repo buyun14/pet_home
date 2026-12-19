@@ -1,12 +1,12 @@
 {
-  "given_item_modifiers": [
+  "given_item_modifier": [
     {
-      "function": "minecraft:enchant_randomly",
+      "type": "minecraft:enchant_randomly",
       "only_compatible": false,
       "options": "#pet_home:trade_enchantment_book"
     },
     {
-      "function": "minecraft:enchant_randomly",
+      "type": "minecraft:enchant_randomly",
       "only_compatible": false,
       "options": "#pet_home:trade_enchantment_book"
     }
@@ -14,11 +14,11 @@
   "gives": {
     "id": "pet_home:collar_tag"
   },
-  "max_uses": 3.0,
+  "max_uses": 3,
   "reputation_discount": 0.05,
   "wants": {
-    "count": 8.0,
+    "count": 8,
     "id": "minecraft:emerald"
   },
-  "xp": 10.0
+  "xp": 10
 }
