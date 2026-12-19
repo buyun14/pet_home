@@ -36,7 +36,10 @@ public class PetEnchantCache {
                 CompoundTag compoundtag = listtag.getCompoundOrEmpty(i);
                 String id = compoundtag.getStringOr("id", "");
                 if (!id.isEmpty()) {
-                    levels.put(Identifier.parse(id), compoundtag.getIntOr("lvl", 0));
+                    Identifier parsed = Identifier.tryParse(id);
+                    if (parsed != null) {
+                        levels.put(parsed, compoundtag.getIntOr("lvl", 0));
+                    }
                 }
             }
         }

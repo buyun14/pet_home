@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.server.item;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.github.yzqdev.pethome.datagen.LangDefinition;
 import com.github.yzqdev.pethome.server.misc.PetCompassTeleport;
 import java.util.function.Consumer;
@@ -45,7 +46,7 @@ public class WhistleItem extends Item {
                     0.8F,
                     1.6F);
             player.getCooldowns().addCooldown(stack, COOLDOWN_TICKS);
-            player.swing(hand);
+            player.swing(hand, SwingAnimation.DEFAULT, false);
         }
         return InteractionResult.SUCCESS;
     }

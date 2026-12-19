@@ -128,7 +128,7 @@ public class TameableUtils {
         return PetStateUtils.getPetBedPos(enchanted);
     }
 
-    /** 绑定宠物床（站上宠物床时调用）；只写坐标，维度由 {@link #setPetBedDimension} 单独写入。 */
+    /** 绑定宠物床（站上宠物床时调用），同时保存实体所在维度。 */
     public static void setPetBedPos(LivingEntity enchanted, BlockPos petBed) {
         PetStateUtils.setPetBedPos(enchanted, petBed);
     }
@@ -178,6 +178,11 @@ public class TameableUtils {
     /** {@link #getEnchantLevel} 的布尔形态。 */
     public static boolean hasEnchant(LivingEntity entity, ResourceKey<Enchantment> enchantment) {
         return PetEnchantmentUtils.hasEnchant(entity, enchantment);
+    }
+
+    /** 快速判断是否携带至少一个宠物附魔（未挂附件或无附魔键时不分配缓存附件）。 */
+    public static boolean hasAnyEnchant(LivingEntity entity) {
+        return PetEnchantmentUtils.hasAnyEnchant(entity);
     }
 
     /**
@@ -366,6 +371,10 @@ public class TameableUtils {
     /** 暗影手出拳间隔倒计时（tick，出拳置 5 递减）。 */
     public static int getShadowPunchCooldown(LivingEntity enchanted) {
         return PetStateUtils.getShadowPunchCooldown(enchanted);
+    }
+
+    public static void setShadowPunchState(LivingEntity pet, int cooldown, int[] progress, int[] striking) {
+        PetStateUtils.setShadowPunchState(pet, cooldown, progress, striking);
     }
 
     public static void setShadowPunchCooldown(LivingEntity enchanted, int time) {

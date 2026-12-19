@@ -55,6 +55,10 @@ public class EntityTickHandler {
             }
             mobTick(event, pet);
 
+            if (!TameableUtils.hasAnyEnchant(pet)) {
+                return;
+            }
+
             // 1. 基础状态与生存类附魔
             handleSurvivalEnchants(event, pet);
 
@@ -292,10 +296,9 @@ public class EntityTickHandler {
 
         if (punching != null && punching.isAlive() && mob.hasLineOfSight(punching) && mob.distanceTo(punching) < 16) {
             int[] striking = TameableUtils.getShadowPunchStriking(mob);
-            if (punchProgress == null || punchProgress.length < level) {
+            if (punchProgress.length < level || striking.length < level) {
                 int[] clean = new int[level];
-                TameableUtils.setShadowPunchTimes(mob, clean);
-                TameableUtils.setShadowPunchStriking(mob, clean);
+                TameableUtils.setShadowPunchState(mob, 0, clean, clean);
             } else {
                 int cooldown = TameableUtils.getShadowPunchCooldown(mob);
                 if (cooldown <= 0) {
@@ -308,9 +311,9 @@ public class EntityTickHandler {
                             break;
                         }
                     }
-                    if (flag) TameableUtils.setShadowPunchCooldown(mob, 5);
+                    if (flag) cooldown = 5;
                 } else {
-                    TameableUtils.setShadowPunchCooldown(mob, cooldown - 1);
+                    cooldown--;
                 }
                 for (int i = 0; i < Math.min(level, Math.min(striking.length, punchProgress.length)); i++) {
                     if (striking[i] != 0) {
@@ -325,8 +328,7 @@ public class EntityTickHandler {
                     }
                     if (striking[i] == 0 && punchProgress[i] > 0) punchProgress[i]--;
                 }
-                TameableUtils.setShadowPunchStriking(mob, striking);
-                TameableUtils.setShadowPunchTimes(mob, punchProgress);
+                TameableUtils.setShadowPunchState(mob, cooldown, punchProgress, striking);
             }
         } else {
             // 目标失效处理逻辑（含被过滤的目标——玩家/驯服动物不允许作为暗影之手目标，也要回缩并清除）。
@@ -339,9 +341,10 @@ public class EntityTickHandler {
                     flag = false;
                 }
             }
-            TameableUtils.setShadowPunchStriking(mob, new int[level]);
-            TameableUtils.setShadowPunchTimes(mob, punchProgress);
-            if (flag) TameableUtils.setPetAttackTarget(mob, -1);
+            if (!flag || targetEntity != null) {
+                TameableUtils.setShadowPunchState(mob, TameableUtils.getShadowPunchCooldown(mob),
+                        punchProgress, new int[level]);
+            }
             // 寻找新目标
             Entity punchingTarget = mob.getTarget();
             if (punchingTarget == null && TameableUtils.getOwnerOf(mob) instanceof LivingEntity owner) {
@@ -353,6 +356,8 @@ public class EntityTickHandler {
             }
             if (punchingTarget != null && punchingTarget.isAlive()) {
                 TameableUtils.setPetAttackTarget(mob, punchingTarget.getId());
+            } else if (flag) {
+                TameableUtils.setPetAttackTarget(mob, -1);
             }
         }
     }

@@ -45,9 +45,11 @@ public class FriendlyFireCommon {
 
     /** 保护判定入口：{@code isProtected} 为真时取消攻击；攻击者是服务端玩家且配置开启时发"目标受保护"提示。 */
     public static boolean preventAttack(Entity target, DamageSource source, float amount) {
-
+        if (source == null || target == null) {
+            return false;
+        }
         final Entity attacker = source.getEntity();
-        final boolean preventDamage = source != null && isProtected(target, attacker, amount);
+        final boolean preventDamage = isProtected(target, attacker, amount);
 
         if (preventDamage && attacker instanceof ServerPlayer player && PetHomeConfig.displayHitWarning) {
 
@@ -63,14 +65,13 @@ public class FriendlyFireCommon {
      * 主人伤自家宠物（reflectDamage 时反弹）→ 同主人宠物互伤 → 队伍互保 → 幼年动物保护。
      */
     public static boolean isProtected(Entity victim, Entity attacker, float amount) {
-
-        if (PetHomeConfig.noProtectionEntity != null && PetHomeConfig.noProtectionEntity.contains(victim.getType())) {
+        // 目标或来源为 null 时无法判定保护；潜行攻击完全绕过本模组的保护规则。
+        if (victim == null || attacker == null || attacker.isCrouching()) {
 
             return false;
         }
 
-        // 目标或来源为 null 时无法判定保护；潜行攻击完全绕过本模组的保护规则。
-        if (victim == null || attacker == null || attacker.isCrouching()) {
+        if (PetHomeConfig.noProtectionEntity != null && PetHomeConfig.noProtectionEntity.contains(victim.getType())) {
 
             return false;
         }
@@ -173,6 +174,10 @@ public class FriendlyFireCommon {
     /** 归属 UUID（OwnableEntity/马类）；26.1 走 {@code getOwnerReference}（旧 getOwnerUUID 已移除）。无主返回 {@code null}。 */
     @Nullable
     public static UUID getOwner(Entity entity) {
+        UUID owner = TameableUtils.isTamed(entity) ? TameableUtils.getOwnerUUIDOf(entity) : null;
+        if (owner != null) {
+            return owner;
+        }
 
         // 26.1: OwnableEntity/AbstractHorse 不再有 getOwnerUUID，改用 getOwnerReference
         if (entity instanceof OwnableEntity ownable) {

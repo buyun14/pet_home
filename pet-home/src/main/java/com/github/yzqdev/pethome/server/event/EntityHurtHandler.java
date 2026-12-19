@@ -36,7 +36,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -51,24 +50,6 @@ import java.util.stream.Collectors;
  */
 @EventBusSubscriber(modid = PetHomeMod.MODID)
 public class EntityHurtHandler {
-    /** 原版免疫帧挂钩：当前逻辑已整体注释保留（原有"主人不可伤自家宠物"移入 {@code handleFriendlyFire}）。 */
-    @SubscribeEvent
-    public static void onTameHurt(EntityInvulnerabilityCheckEvent event) {
-//        if (event.getEntity() instanceof LivingEntity livingEntity) {
-//            if (TameableUtils.isTamed(livingEntity) && event.getSource().getDirectEntity() instanceof Player player && TameableUtils.isPetOf(player, event.getEntity()) && !player.isShiftKeyDown()) {
-//                event.setInvulnerable(true);
-//
-//            }
-//            if (livingEntity.isBaby()) {
-//                if (event.getSource().getEntity() instanceof Player player) {
-//                    if (!player.isShiftKeyDown()) {
-//                        event.setInvulnerable(true);
-//                    }
-//                }
-//            }
-//        }
-
-    }
     /** 伤害入口（HIGH，仅服务端）：友好保护命中即取消；随后按"宠物是受害者（防御附魔）→ 宠物是攻击者（攻击附魔）"两段处理，防御段是否触发会传给攻击段。 */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onLivingDamage(LivingIncomingDamageEvent event) {
@@ -136,12 +117,14 @@ public class EntityHurtHandler {
             if (bars > 0) {
                 if (!TameableUtils.hasSameOwnerAs(attacker, victim)) {
                     attacker.igniteForTicks(20 * (5 + victim.getRandom().nextInt(3)));
-                    attacker.knockback(0.4, victim.getX() - attacker.getX(), victim.getZ() - attacker.getZ());
+                    attacker.knockback(0.4, victim.getX() - attacker.getX(), victim.getZ() - attacker.getZ(), event.getSource(), event.getAmount());
                 }
                 event.setCanceled(true);
                 flag = true;
-                for (int i = 0; i < 3 + victim.getRandom().nextInt(3); i++) {
-                    attacker.level().addParticle(ParticleTypes.FLAME, victim.getRandomX(0.8F), victim.getRandomY(), victim.getRandomZ(0.8F), 0.0F, 0.0F, 0.0F);
+                if (victim.level() instanceof ServerLevel serverLevel) {
+                    for (int i = 0; i < 3 + victim.getRandom().nextInt(3); i++) {
+                        serverLevel.sendParticles(ParticleTypes.FLAME, victim.getRandomX(0.8F), victim.getRandomY(), victim.getRandomZ(0.8F), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                    }
                 }
                 victim.playSound(PHSoundRegistry.BLAZING_PROTECTION.get(), 1, victim.getVoicePitch());
                 TameableUtils.setBlazingProtectionBars(victim, bars - 1);
@@ -179,26 +162,28 @@ public class EntityHurtHandler {
                 victim.playSound(SoundEvents.ENDER_CHEST_CLOSE, 1.0F, 1.5F);
 
                 RecallBallEntity recallBall = PHEntityRegistry.RECALL_BALL.get().create(victim.level(), EntitySpawnReason.EVENT);
-                recallBall.setOwnerUUID(ownerUUID);
-                // 26.1: addAdditionalSaveData 改为写入 ValueOutput
-                TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, victim.registryAccess());
-                victim.saveWithoutId(output);
-                CompoundTag tag = output.buildResult();
-                recallBall.setContainedData(tag);
-                recallBall.setContainedEntityType(BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString());
-                recallBall.setPos(victim.getX(), Math.max(victim.getY(), victim.level().getMinY() + 1), victim.getZ());
-                recallBall.setYRot(victim.getYRot());
-                recallBall.setInvulnerable(true);
+                if (recallBall != null) {
+                    recallBall.setOwnerUUID(ownerUUID);
+                    // 26.1: addAdditionalSaveData 改为写入 ValueOutput
+                    TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, victim.registryAccess());
+                    victim.saveWithoutId(output);
+                    CompoundTag tag = output.buildResult();
+                    recallBall.setContainedData(tag);
+                    recallBall.setContainedEntityType(BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString());
+                    recallBall.setPos(victim.getX(), Math.max(victim.getY(), victim.level().getMinY() + 1), victim.getZ());
+                    recallBall.setYRot(victim.getYRot());
+                    recallBall.setPermanentlyInvulnerable(true);
 
-                victim.stopRiding();
-                
-                if (victim.level() instanceof ServerLevel victimLevel && victimLevel.addFreshEntity(recallBall)) {
-                    victim.discard();
-                    // 罗盘档案标记「宝盒中」，位置改为宝盒落点（否则罗盘找不到实体、召回必失败）
-                    PetCompassTracker.onPetCapturedByRecallBall(victim, recallBall);
+                    victim.stopRiding();
+
+                    if (victim.level() instanceof ServerLevel victimLevel && victimLevel.addFreshEntity(recallBall)) {
+                        victim.discard();
+                        // 罗盘档案标记「宝盒中」，位置改为宝盒落点（否则罗盘找不到实体、召回必失败）
+                        PetCompassTracker.onPetCapturedByRecallBall(victim, recallBall);
+                    }
+                    flag = true;
+                    event.setCanceled(true);
                 }
-                flag = true;
-                event.setCanceled(true);
             }
         }
         return flag;
@@ -215,16 +200,18 @@ public class EntityHurtHandler {
         int lightningLevel = TameableUtils.getEnchantLevel(attacker, PHEnchantments.CHAIN_LIGHTNING);
         if (lightningLevel > 0) {
             ChainLightningEntity lightning = PHEntityRegistry.CHAIN_LIGHTNING.get().create(victim.level(), EntitySpawnReason.EVENT);
-            lightning.setCreatorEntityID(attacker.getId());
-            lightning.setFromEntityID(attacker.getId());
-            lightning.setToEntityID(victim.getId());
-            lightning.copyPosition(victim);
-            lightning.setChainsLeft(3 + lightningLevel * 3);
-            
-            if (victim.level() instanceof ServerLevel victimLevel) {
-                victimLevel.addFreshEntity(lightning);
+            if (lightning != null) {
+                lightning.setCreatorEntityID(attacker.getId());
+                lightning.setFromEntityID(attacker.getId());
+                lightning.setToEntityID(victim.getId());
+                lightning.copyPosition(victim);
+                lightning.setChainsLeft(3 + lightningLevel * 3);
+
+                if (victim.level() instanceof ServerLevel victimLevel) {
+                    victimLevel.addFreshEntity(lightning);
+                }
+                victim.playSound(PHSoundRegistry.CHAIN_LIGHTNING.get(), 1F, 1F);
             }
-            victim.playSound(PHSoundRegistry.CHAIN_LIGHTNING.get(), 1F, 1F);
         }
 
         // 2. 吸血
@@ -248,14 +235,16 @@ public class EntityHurtHandler {
         if (bubblingLevel > 0) {
             if (!(victim.getRootVehicle() instanceof GiantBubbleEntity) && (victim.onGround() || victim.isInWater() || victim.isInLava())) {
                 GiantBubbleEntity bubble = PHEntityRegistry.GIANT_BUBBLE.get().create(victim.level(), EntitySpawnReason.EVENT);
-                bubble.copyPosition(victim);
-                victim.startRiding(bubble, true, false);
-                bubble.setpopsIn(bubblingLevel * 40 + 40);
-                
-                if (victim.level() instanceof ServerLevel victimLevel) {
-                    victimLevel.addFreshEntity(bubble);
+                if (bubble != null) {
+                    bubble.copyPosition(victim);
+                    victim.startRiding(bubble, true, false);
+                    bubble.setpopsIn(bubblingLevel * 40 + 40);
+
+                    if (victim.level() instanceof ServerLevel victimLevel) {
+                        victimLevel.addFreshEntity(bubble);
+                    }
+                    victim.playSound(PHSoundRegistry.GIANT_BUBBLE_INFLATE.get(), 1F, 1F);
                 }
-                victim.playSound(PHSoundRegistry.GIANT_BUBBLE_INFLATE.get(), 1F, 1F);
             }
         }
 
@@ -264,11 +253,13 @@ public class EntityHurtHandler {
             victim.setTicksFrozen(victim.getTicksRequiredToFreeze() + 200);
             Vec3 vec3 = victim.getEyePosition().subtract(attacker.getEyePosition()).normalize().scale(attacker.getBbWidth() + 0.5F);
             Vec3 particlePos = attacker.getEyePosition().add(vec3);
-            for (int i = 0; i < 3 + attacker.getRandom().nextInt(3); i++) {
-                float f1 = 0.2F * (attacker.getRandom().nextFloat() - 1.0F);
-                float f2 = 0.2F * (attacker.getRandom().nextFloat() - 1.0F);
-                float f3 = 0.2F * (attacker.getRandom().nextFloat() - 1.0F);
-                attacker.level().addParticle(ParticleTypes.SNOWFLAKE, particlePos.x + f1, particlePos.y + f2, particlePos.z + f3, 0.0F, 0.0F, 0.0F);
+            if (victim.level() instanceof ServerLevel serverLevel) {
+                for (int i = 0; i < 3 + attacker.getRandom().nextInt(3); i++) {
+                    float f1 = 0.2F * (attacker.getRandom().nextFloat() - 1.0F);
+                    float f2 = 0.2F * (attacker.getRandom().nextFloat() - 1.0F);
+                    float f3 = 0.2F * (attacker.getRandom().nextFloat() - 1.0F);
+                    serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, particlePos.x + f1, particlePos.y + f2, particlePos.z + f3, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                }
             }
             TameableUtils.setFrozenTimeTag(victim, 60);
         }
@@ -279,7 +270,7 @@ public class EntityHurtHandler {
                 double d3 = victim.getX() + (attacker.getRandom().nextDouble() - 0.5D) * 16.0D;
                 double d4 = Mth.clamp(victim.getY() + (double) (attacker.getRandom().nextInt(16) - 8), victim.level().getMinY(), victim.level().getMinY() + ((ServerLevel) victim.level()).getLogicalHeight() - 1);
                 double d5 = victim.getZ() + (attacker.getRandom().nextDouble() - 0.5D) * 16.0D;
-                if (victim.randomTeleport(d3, d4, d5, true)) {
+                if (victim.randomTeleport(d3, d4, d5, true, net.minecraft.tags.BlockTags.ENDERMAN_DOES_NOT_TELEPORT_TO)) {
                     SoundEvent soundevent = victim instanceof Fox ? SoundEvents.FOX_TELEPORT : SoundEvents.CHORUS_FRUIT_TELEPORT;
                     victim.playSound(soundevent, 1.0F, 1.0F);
                     break;

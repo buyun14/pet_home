@@ -113,7 +113,8 @@ public class RecallBallEntity extends Entity {
         }
         if (this.entityData.get(OPENED) && openProgress >= 1F && !this.isFinished()) {
             if (!level().isClientSide()) {
-                EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(this.getContainedEntityType()));
+                Identifier id = Identifier.tryParse(this.getContainedEntityType());
+                EntityType<?> type = id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
                 if (type != null) {
                     Entity entity = type.create(level(), EntitySpawnReason.TRIGGERED);
                     if (entity instanceof LivingEntity alive) {
@@ -124,10 +125,11 @@ public class RecallBallEntity extends Entity {
                         alive.setHealth(Math.max(2, alive.getMaxHealth() * 0.25F));
                         alive.setYRot(random.nextFloat() * 360 - 180);
                         alive.copyPosition(this);
-                        level().addFreshEntity(alive);
+                        if (level().addFreshEntity(alive)) {
+                            this.entityData.set(FINISHED, true);
+                            this.entityData.set(OPENED, false);
+                        }
                     }
-                    this.entityData.set(FINISHED, true);
-                    this.entityData.set(OPENED, false);
                 }
             }
         }

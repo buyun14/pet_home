@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.mixin;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.github.yzqdev.pethome.server.NbtKeys;
 
 
@@ -9,7 +10,7 @@ import com.github.yzqdev.pethome.util.PHEntityDataAccessors;
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.util.TameableUtils;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.UUIDUtil;
@@ -187,7 +188,7 @@ public abstract class AxolotlMixin extends Animal implements ModifiedToBeTameabl
                     this.playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT.value(), this.getSoundVolume(), this.getVoicePitch());
                     cir.setReturnValue(InteractionResult.SUCCESS);
                 }else if(super.mobInteract(player, hand) == InteractionResult.PASS && PetHomeConfig.trinaryCommandSystem){
-                    player.swing(hand, true);
+                    player.swing(hand, SwingAnimation.DEFAULT, true);
                     cir.setReturnValue(this.playerSetCommand(player, this));
                 }
             }

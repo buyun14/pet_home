@@ -1,60 +1,40 @@
 package com.github.yzqdev.pethome.util;
 
-
-import com.github.yzqdev.pethome.PHConstants;
-import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.PetHomeMod;
-import net.minecraft.world.entity.animal.fox.Fox;
-import net.minecraft.world.entity.animal.rabbit.Rabbit;
-import net.minecraft.world.entity.animal.axolotl.Axolotl;
-import net.minecraft.world.entity.animal.frog.Frog;
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
 import com.github.yzqdev.pethome.server.entity.HighlightedBlockEntity;
-import com.github.yzqdev.pethome.server.NbtKeys;
-import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
 import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NumericTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityAttachment;
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.Tags;
 
-import javax.annotation.Nullable;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -126,6 +106,9 @@ final class PetEnchantmentBehaviorUtils {
 
     /** shepherd 附魔：每 8 tick 把 16 格内最近（非自家）的动物 {@code max} 只的仇恨清空并导航走向宠物。 */
     static void attractAnimals(LivingEntity attractor, int max) {
+        if (attractor.level().isClientSide()) {
+            return;
+        }
         if ((attractor.tickCount + attractor.getId()) % 8 == 0) {
             Predicate<Entity> notOnTeam = (animal) -> !PetOwnershipUtils.hasSameOwnerAs((LivingEntity) animal, attractor) && animal.distanceTo(attractor) > 3 + attractor.getBbWidth() * 1.6F;
             List<Animal> list = attractor.level().getEntitiesOfClass(Animal.class, attractor.getBoundingBox().inflate(16, 8, 16), EntitySelector.NO_SPECTATORS.and(notOnTeam));
@@ -142,6 +125,9 @@ final class PetEnchantmentBehaviorUtils {
 
     /** infamy_curse 附魔：每 400 tick 让 20 格内最近的怪物把宠物设为攻击目标。 */
     static void aggroRandomMonsters(LivingEntity attractor) {
+        if (attractor.level().isClientSide()) {
+            return;
+        }
         if ((attractor.tickCount + attractor.getId()) % 400 == 0) {
             Predicate<Entity> notOnTeamAndMonster = (animal) -> animal instanceof Enemy && !PetOwnershipUtils.hasSameOwnerAs((LivingEntity) animal, attractor) && animal.distanceTo(attractor) > 3 + attractor.getBbWidth() * 1.6F;
             List<Mob> list = attractor.level().getEntitiesOfClass(Mob.class, attractor.getBoundingBox().inflate(20, 8, 20), EntitySelector.NO_SPECTATORS.and(notOnTeamAndMonster));
@@ -154,6 +140,9 @@ final class PetEnchantmentBehaviorUtils {
 
     /** intimidation 附魔：按等级间隔（或受击时）对 10×level 格内怪物播放威吓粒子并令其逃离，持续 {@code 70×level} tick（写入 intimidationCooldown）。 */
     static void scareRandomMonsters(LivingEntity scary, int level) {
+        if (scary.level().isClientSide()) {
+            return;
+        }
         boolean interval = (scary.tickCount + scary.getId()) % Math.max(140, 600 - level * 200) == 0;
         if (interval || scary.hurtTime == 4 || PetStateUtils.getIntimidationCooldown(scary) > 0) {
             Predicate<Entity> notOnTeamAndMonster = (animal) -> animal instanceof Monster && !PetOwnershipUtils.hasSameOwnerAs((LivingEntity) animal, scary) && animal.distanceTo(scary) > 3 + scary.getBbWidth() * 1.6F;
@@ -167,7 +156,9 @@ final class PetEnchantmentBehaviorUtils {
                     float f = Mth.sqrt((float) (rots.x * rots.x + rots.z * rots.z));
                     double yRot = Math.atan2(-rots.z, -rots.x) * (double) (180F / (float) Math.PI) + 90F;
                     double xRot = Math.atan2(-rots.y, f) * (double) (180F / (float) Math.PI);
-                    scary.level().addParticle(PHParticleRegistry.INTIMIDATION.get(), scary.getX(), scary.getY(), scary.getZ(), scary.getId(), xRot, yRot);
+                    if (scary.level() instanceof ServerLevel serverLevel) {
+                        serverLevel.sendParticles(PHParticleRegistry.INTIMIDATION.get(), scary.getX(), scary.getY(), scary.getZ(), 0, scary.getId(), xRot, yRot, 1.0D);
+                    }
                     PetStateUtils.setIntimidationCooldown(scary, 70 * level);
                     if (scary instanceof Mob) {
                         ((Mob) scary).playAmbientSound();
@@ -185,6 +176,9 @@ final class PetEnchantmentBehaviorUtils {
 
     /** blight_curse（枯萎）附魔：每 200 tick 毁掉周围花草/作物、把草方块退化成泥土/砂土并配枯萎粒子。 */
     static void destroyRandomPlants(LivingEntity living) {
+        if (living.level().isClientSide()) {
+            return;
+        }
         if ((living.tickCount + living.getId()) % 200 == 0) {
             int range = 2;
             List<BlockPos> plants = new ArrayList<>();
@@ -208,16 +202,18 @@ final class PetEnchantmentBehaviorUtils {
                     }
                 }
             }
-            for (BlockPos plant : plants) {
-                living.level().setBlockAndUpdate(plant, Blocks.AIR.defaultBlockState());
-                for (int i = 0; i < 1 + r.nextInt(2); i++) {
-                    living.level().addParticle(PHParticleRegistry.BLIGHT.get(), plant.getX() + r.nextFloat(), plant.getY() + r.nextFloat(), plant.getZ() + r.nextFloat(), 0, 0.08F, 0);
+            if (living.level() instanceof ServerLevel serverLevel) {
+                for (BlockPos plant : plants) {
+                    serverLevel.setBlockAndUpdate(plant, Blocks.AIR.defaultBlockState());
+                    for (int i = 0; i < 1 + r.nextInt(2); i++) {
+                        serverLevel.sendParticles(PHParticleRegistry.BLIGHT.get(), plant.getX() + r.nextFloat(), plant.getY() + r.nextFloat(), plant.getZ() + r.nextFloat(), 0, 0.0D, 0.08D, 0.0D, 1.0D);
+                    }
                 }
-            }
-            for (BlockPos dirt : grasses) {
-                living.level().setBlockAndUpdate(dirt, r.nextBoolean() ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.DIRT.defaultBlockState());
-                for (int i = 0; i < 1 + r.nextInt(2); i++) {
-                    living.level().addParticle(PHParticleRegistry.BLIGHT.get(), dirt.getX() + r.nextFloat(), dirt.getY() + 1, dirt.getZ() + r.nextFloat(), 0, 0.08F, 0);
+                for (BlockPos dirt : grasses) {
+                    serverLevel.setBlockAndUpdate(dirt, r.nextBoolean() ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.DIRT.defaultBlockState());
+                    for (int i = 0; i < 1 + r.nextInt(2); i++) {
+                        serverLevel.sendParticles(PHParticleRegistry.BLIGHT.get(), dirt.getX() + r.nextFloat(), dirt.getY() + 1, dirt.getZ() + r.nextFloat(), 0, 0.0D, 0.08D, 0.0D, 1.0D);
+                    }
                 }
             }
         }
@@ -233,41 +229,45 @@ final class PetEnchantmentBehaviorUtils {
             attractor.xRotO = attractor.getXRot();
             attractor.setXRot((float) Math.sin(tick * 0.6F) * 30F);
             Vec3 look = attractor.getEyePosition().add(attractor.getViewVector(1.0F).scale(attractor.getBbWidth()));
-            for (int i = 0; i < 3; i++) {
-                double x = attractor.getRandomX(2.0F);
-                double y = attractor.position().y;
-                double z = attractor.getRandomZ(2.0F);
-                attractor.level().addParticle(PHParticleRegistry.SNIFF.get(), x, y, z, look.x, look.y, look.z);
+            if (attractor.level() instanceof ServerLevel serverLevel) {
+                for (int i = 0; i < 3; i++) {
+                    double x = attractor.getRandomX(2.0F);
+                    double y = attractor.position().y;
+                    double z = attractor.getRandomZ(2.0F);
+                    serverLevel.sendParticles(PHParticleRegistry.SNIFF.get(), x, y, z, 0, look.x, look.y, look.z, 1.0D);
+                }
             }
         }
         if (tick == 30) {
             List<BlockPos> ores = new ArrayList<>();
             BlockPos blockpos = attractor.blockPosition();
             int half = range / 2;
+            scan:
             for (int i = 0; i <= half && i >= -half; i = (i <= 0 ? 1 : 0) - i) {
                 for (int j = 0; j <= range && j >= -range; j = (j <= 0 ? 1 : 0) - j) {
                     for (int k = 0; k <= range && k >= -range; k = (k <= 0 ? 1 : 0) - k) {
                         BlockPos offset = blockpos.offset(j, i, k);
                         BlockState state = attractor.level().getBlockState(offset);
-                        if (state.is(Tags.Blocks.ORES)) {
+                        if (state.is(Tags.BlockItems.ORES.block())) {
                             if (ores.size() < maxOres) {
                                 ores.add(offset);
                             } else {
-                                break;
+                                break scan;
                             }
                         }
                     }
                 }
             }
-            for (BlockPos ore : ores) {
-                HighlightedBlockEntity highlight = PHEntityRegistry.HIGHLIGHTED_BLOCK.get().create(attractor.level(), EntitySpawnReason.EVENT);
-                highlight.setPos(Vec3.atBottomCenterOf(ore));
-                highlight.setLifespan(effectLength);
-                highlight.setXRot(0);
-                highlight.setYRot(0);
-                
-                if (attractor.level() instanceof ServerLevel serverLevel) {
-                    serverLevel.addFreshEntity(highlight);
+            if (attractor.level() instanceof ServerLevel serverLevel) {
+                for (BlockPos ore : ores) {
+                    HighlightedBlockEntity highlight = PHEntityRegistry.HIGHLIGHTED_BLOCK.get().create(serverLevel, EntitySpawnReason.EVENT);
+                    if (highlight != null) {
+                        highlight.setPos(Vec3.atBottomCenterOf(ore));
+                        highlight.setLifespan(effectLength);
+                        highlight.setXRot(0);
+                        highlight.setYRot(0);
+                        serverLevel.addFreshEntity(highlight);
+                    }
                 }
             }
         }

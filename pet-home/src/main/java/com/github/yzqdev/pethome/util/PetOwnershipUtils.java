@@ -1,62 +1,22 @@
 package com.github.yzqdev.pethome.util;
 
-
-import com.github.yzqdev.pethome.PHConstants;
 import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.PetHomeMod;
-import net.minecraft.world.entity.animal.fox.Fox;
-import net.minecraft.world.entity.animal.rabbit.Rabbit;
-import net.minecraft.world.entity.animal.axolotl.Axolotl;
-import net.minecraft.world.entity.animal.frog.Frog;
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
-import com.github.yzqdev.pethome.server.entity.HighlightedBlockEntity;
 import com.github.yzqdev.pethome.server.NbtKeys;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
-import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
-import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NumericTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.util.LandRandomPos;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.common.Tags;
 
-import javax.annotation.Nullable;
-import java.util.*;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * 归属与驯服判定：主人 UUID 解析、{@code isPetOf}/{@code isTamed} 族、物种开关表、项圈、
@@ -94,7 +54,7 @@ final class PetOwnershipUtils {
 
     /** 宠物是否戴有项圈（citadel tag {@code HasPetCollar} 键，由 setEnchantmentTag 在写入附魔时置位） */
     static boolean hasCollar(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.contains(PetDataKeys.COLLAR_TAG) && tag.getBooleanOr(PetDataKeys.COLLAR_TAG, false);
     }
 
@@ -148,17 +108,17 @@ final class PetOwnershipUtils {
      * （ServerEvent.onEntityJoinWorldEvent）用它在属性修饰符尚未重挂前恢复血量，防止血上限回缩掉血。
      */
     static double getSafePetHealth(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.getDoubleOr(PetDataKeys.SAFE_PET_HEALTH, 0.0);
     }
 
     /** 重算物种开关表（{@link PetHomeConfig} 配置加载后调用）。 */
     static void refreshSpeciesGates() {
         SPECIES_ENCHANT_GATES.clear();
-        SPECIES_ENCHANT_GATES.put(EntityType.AXOLOTL, PetHomeConfig.tameableAxolotl);
-        SPECIES_ENCHANT_GATES.put(EntityType.FOX, PetHomeConfig.tameableFox);
-        SPECIES_ENCHANT_GATES.put(EntityType.RABBIT, PetHomeConfig.tameableRabbit);
-        SPECIES_ENCHANT_GATES.put(EntityType.FROG, PetHomeConfig.tameableFrog);
+        SPECIES_ENCHANT_GATES.put(EntityTypes.AXOLOTL, PetHomeConfig.tameableAxolotl);
+        SPECIES_ENCHANT_GATES.put(EntityTypes.FOX, PetHomeConfig.tameableFox);
+        SPECIES_ENCHANT_GATES.put(EntityTypes.RABBIT, PetHomeConfig.tameableRabbit);
+        SPECIES_ENCHANT_GATES.put(EntityTypes.FROG, PetHomeConfig.tameableFrog);
     }
 
     /**
@@ -197,32 +157,17 @@ final class PetOwnershipUtils {
 
     /** 单向归属判定：tameable 的主人是 target（target 为另一只宠物时比对双方 owner），或 target 就是主人本人。 */
     private static boolean hasSameOwnerAsOneWay(Entity tameable, Entity target) {
-        if (tameable instanceof TamableAnimal tamed && tamed.getOwner() != null) {
-            if (target instanceof ModifiedToBeTameable axolotl && axolotl.getTameOwner() != null) {
-                if (tamed.getOwner().equals(axolotl.getTameOwner())) {
-                    return true;
-                }
-            }
-            if (target instanceof TamableAnimal otherPet && otherPet.getOwner() != null) {
-                if (tamed.getOwner().equals(otherPet.getOwner())) {
-                    return true;
-                }
-            }
-            return tamed.getOwner().equals(target);
-        } else if (tameable instanceof ModifiedToBeTameable axolotl && axolotl.getTameOwner() != null) {
-            if (tameable instanceof TamableAnimal tamed && tamed.getOwner() != null) {
-                if (tamed.getOwner().equals(axolotl.getTameOwner())) {
-                    return true;
-                }
-            }
-            if (target instanceof ModifiedToBeTameable otherPet && otherPet.getTameOwner() != null) {
-                if (axolotl.getTameOwner().equals(otherPet.getTameOwner())) {
-                    return true;
-                }
-            }
-            return axolotl.getTameOwner().equals(target);
+        if (!isTamed(tameable)) {
+            return false;
         }
-        return false;
+        UUID ownerId = getOwnerUUIDOf(tameable);
+        if (ownerId == null) {
+            return false;
+        }
+        if (ownerId.equals(target.getUUID())) {
+            return true;
+        }
+        return isTamed(target) && ownerId.equals(getOwnerUUIDOf(target));
     }
 
     /** 双向同主人判定（两方向任一成立即可），光环治疗、引力、敌对排除等团队逻辑用。 */

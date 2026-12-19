@@ -54,7 +54,11 @@ public abstract class AbstractHorseMixin extends Animal implements ModifiedToBeT
     }
 
     public void setOwnerUUID(@Nullable UUID uuid) {
-        LivingEntity player = uuid == null ? null : this.level().getPlayerByUUID(uuid);
+        if (uuid == null) {
+            this.setOwner(null);
+            return;
+        }
+        LivingEntity player = this.level().getPlayerByUUID(uuid);
         if (player != null) {
             this.setOwner(player);
         }

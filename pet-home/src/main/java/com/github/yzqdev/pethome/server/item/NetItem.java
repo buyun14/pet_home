@@ -1,5 +1,7 @@
 package com.github.yzqdev.pethome.server.item;
 
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.entity.EntityTypes;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.datagen.LangDefinition;
 import com.github.yzqdev.pethome.server.PHDataComponents;
@@ -40,6 +42,7 @@ import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -82,6 +85,9 @@ public class NetItem extends Item {
         }
 
         Entity entity = getEntityFromStack(stack, world, true);
+        if (entity == null) {
+            return InteractionResult.FAIL;
+        }
         BlockPos blockPos = context.getClickedPos();
         entity.snapTo(blockPos.getX() + 0.5, blockPos.getY() + 1, blockPos.getZ() + 0.5, 0, 0);
         stack.set(PHDataComponents.ENTITY_HOLDER, null);
@@ -95,35 +101,37 @@ public class NetItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
+    public static boolean captureEntity(Player player, InteractionHand hand, Entity target, ItemStack itemstack) {
+        if (player.level().isClientSide() || target instanceof Player || !target.isAlive() || containsEntity(itemstack) || !canCatchMob(target)) {
+            return false;
+        }
+        ItemStack newStack = new ItemStack(PHItemRegistry.NET_HAS_ITEM.get());
+        CompoundTag nbt = getNBTfromEntity(target);
+        ItemStack newerStack = newStack.split(1);
+        newerStack.set(PHDataComponents.ENTITY_HOLDER, nbt);
+
+        player.swing(hand, SwingAnimation.DEFAULT, false);
+        player.setItemInHand(hand, newStack);
+        if (!player.addItem(newerStack)) {
+            ItemEntity itemEntity = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), newerStack);
+            player.level().addFreshEntity(itemEntity);
+            // 背包满→掉落物：罗盘按掉落物定位；直接进背包时退化为玩家位置
+            if (target instanceof LivingEntity capturedPet) {
+                PetCompassTracker.onPetCapturedByNet(capturedPet, itemEntity);
+            }
+        } else if (target instanceof LivingEntity capturedPet) {
+            PetCompassTracker.onPetCapturedByNet(capturedPet, player);
+        }
+        target.discard();
+        player.getCooldowns().addCooldown(itemstack, 5);
+        return true;
+    }
+
     /** 抓捕实体：仅服务端，玩家/黑名单实体不可抓；抓捕后网放背包（放不下落地）并给 5 tick 冷却。PlayerInteractEntityHandler 有同逻辑的入口版本（HIGHEST 优先级先行）。 */
     @Override
     public @NotNull InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (target.level().isClientSide() || target instanceof Player || !target.isAlive() || containsEntity(stack)) {
-            return InteractionResult.FAIL;
-        }
         if (this.type == Type.EMPTY) {
-            EntityType<?> entityID = target.getType();
-            if (!canCatchMob(target)) {
-                return InteractionResult.FAIL;
-            }
-            ItemStack newStack = new ItemStack(PHItemRegistry.NET_HAS_ITEM.get());
-            CompoundTag nbt = getNBTfromEntity(target);
-            ItemStack newerStack = newStack.split(1);
-            newerStack.set(PHDataComponents.ENTITY_HOLDER, nbt);
-
-            player.swing(hand);
-            player.setItemInHand(hand, newStack);
-            if (!player.addItem(newerStack)) {
-                ItemEntity itemEntity = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), newerStack);
-                player.level().addFreshEntity(itemEntity);
-                // 背包满→掉落物：罗盘按掉落物定位；直接进背包时退化为玩家位置
-                PetCompassTracker.onPetCapturedByNet(target, itemEntity);
-            } else {
-                PetCompassTracker.onPetCapturedByNet(target, player);
-            }
-            target.discard();
-            player.getCooldowns().addCooldown(newStack, 5);
-            return InteractionResult.SUCCESS;
+            return captureEntity(player, hand, target, stack) ? InteractionResult.SUCCESS : InteractionResult.FAIL;
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
@@ -138,7 +146,7 @@ public class NetItem extends Item {
             entity.setGlowingTag(true);
         }
         if (!entity.isInvulnerable()) {
-            entity.setInvulnerable(true);
+            entity.setPermanentlyInvulnerable(true);
         }
         Vec3 position = entity.position();
         int minY = entity.level().getMinY();
@@ -157,8 +165,7 @@ public class NetItem extends Item {
             if (containsEntity(stack)) {
                 CompoundTag holder = getEntityData(stack);
                 String id = holder.getStringOr("id", "");
-                EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id));
-                builder.accept(type.getDescription());
+                builder.accept(resolveEntityName(id));
                 builder.accept(Component.translatable(LangDefinition.health_text)
                         .append(": " + String.format("%.1f", (getEntityData(stack).getDoubleOr("Health", 0.0)))));
             }
@@ -200,8 +207,18 @@ public class NetItem extends Item {
             }
         }
         String id = holder.getStringOr("id", "");
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id));
-        return type.getDescription().copy().withStyle(ChatFormatting.AQUA);
+        return resolveEntityName(id).copy().withStyle(ChatFormatting.AQUA);
+    }
+
+    private static Component resolveEntityName(String rawId) {
+        Identifier id = Identifier.tryParse(rawId);
+        if (id != null) {
+            Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
+            if (type.isPresent()) {
+                return type.get().getDescription();
+            }
+        }
+        return Component.literal(rawId);
     }
 
     @Override
@@ -240,7 +257,7 @@ public class NetItem extends Item {
     }
 
     public static boolean isBlacklisted(EntityType<?> type) {
-        return type == EntityType.PLAYER || PetHomeConfig.mobcatcherBlackList.contains(type);
+        return type == EntityTypes.PLAYER || PetHomeConfig.mobcatcherBlackList.contains(type);
     }
 
     /** 抓捕资格：玩家永不可抓；{@code mobcatcherOnlyTamableAnimal} 开启时仅 TamableAnimal 可抓，关闭时仅黑名单排除。 */
@@ -264,8 +281,15 @@ public class NetItem extends Item {
     }
 
     /** 从 NBT 构造实体（{@code withInfo} 时 load 完整数据，恢复血量/驯服状态等）；类型未知返回 {@code null}。 */
+    @Nullable
     public static Entity getEntityFromNBT(CompoundTag nbt, Level world, boolean withInfo) {
-        Entity entity = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(getEntityID(nbt))).create(world, EntitySpawnReason.COMMAND);
+        Identifier id = Identifier.tryParse(getEntityID(nbt));
+        if (id == null) {
+            return null;
+        }
+        Entity entity = BuiltInRegistries.ENTITY_TYPE.getOptional(id)
+                .map(type -> type.create(world, EntitySpawnReason.COMMAND))
+                .orElse(null);
         if (withInfo && entity != null) {
             var tagValue = TagValueInput.create(ProblemReporter.DISCARDING, world.registryAccess(), nbt);
             entity.load(tagValue);
@@ -273,6 +297,7 @@ public class NetItem extends Item {
         return entity;
     }
 
+    @Nullable
     public static Entity getEntityFromStack(ItemStack stack, Level world, boolean withInfo) {
         return getEntityFromNBT(stack.get(PHDataComponents.ENTITY_HOLDER), world, withInfo);
     }

@@ -30,10 +30,10 @@ public class PHVillagerRegistry {
 
     private static VillagerProfession buildVillagerProfession() {
         Predicate<Holder<PoiType>> heldJobSite = (poiType) -> {
-            return poiType.is(PHPOIRegistry.PET_BED.getKey());
+            return poiType.is(PHPOIRegistry.PET_BED.key());
         };
         Predicate<Holder<PoiType>> acquirableJobSite = (poiType) -> {
-            return poiType.is(PHPOIRegistry.PET_BED.getKey());
+            return poiType.is(PHPOIRegistry.PET_BED.key());
         };
 
         Int2ObjectMap<ResourceKey<TradeSet>> tradeSetsByLevel = new Int2ObjectOpenHashMap<>();

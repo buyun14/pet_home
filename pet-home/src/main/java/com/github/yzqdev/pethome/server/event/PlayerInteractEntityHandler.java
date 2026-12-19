@@ -1,5 +1,8 @@
 package com.github.yzqdev.pethome.server.event;
 
+import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.world.entity.EntityTypes;
+import com.github.yzqdev.pethome.PHModLogger;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.datagen.LangDefinition;
@@ -121,43 +124,23 @@ public class PlayerInteractEntityHandler {
      * 处理使用捕网抓捕实体的逻辑
      */
     private static boolean handleNetCapture(PlayerInteractEvent.EntityInteract event, Player player, InteractionHand hand, Level level, Entity target, ItemStack itemstack) {
-        if (!level.isClientSide() && itemstack.is(PHItemRegistry.NET_ITEM)) {
-            if (!target.isAlive() || NetItem.containsEntity(itemstack)) {
-                return true;
-            }
-            var netItem = (NetItem) itemstack.getItem();
-            if (netItem.getType() == Type.EMPTY) {
-                if (!NetItem.canCatchMob(target)) {
-                    event.setCanceled(true);
-                    return true;
-                }
-                ItemStack newStack = new ItemStack(PHItemRegistry.NET_HAS_ITEM.get());
-                CompoundTag nbt = NetItem.getNBTfromEntity(target);
-                ItemStack newerStack = newStack.split(1);
-                newerStack.set(PHDataComponents.ENTITY_HOLDER, nbt);
-
-                player.swing(hand);
-                player.setItemInHand(hand, newStack);
-                if (!player.addItem(newerStack)) {
-                    ItemEntity itemEntity = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), newerStack);
-
-                    if (player.level() instanceof ServerLevel serverLevel) {
-                        serverLevel.addFreshEntity(itemEntity);
-                    }
-                    // 罗盘档案标记「球中」：不接钩子档案仍指向已 discard 的实体 UUID，罗盘会误判「记录已失效」
-                    if (target instanceof LivingEntity capturedPet) {
-                        PetCompassTracker.onPetCapturedByNet(capturedPet, itemEntity);
-                    }
-                } else if (target instanceof LivingEntity capturedPet) {
-                    PetCompassTracker.onPetCapturedByNet(capturedPet, player);
-                }
-                target.discard();
-                // 26.1: ItemCooldowns#addCooldown 改为接收 ItemStack
-                player.getCooldowns().addCooldown(itemstack, 5);
-                return true;
-            }
+        if (!itemstack.is(PHItemRegistry.NET_ITEM)) {
+            return false;
         }
-        return false;
+        var netItem = (NetItem) itemstack.getItem();
+        if (netItem.getType() != Type.EMPTY) {
+            return false;
+        }
+        if (!target.isAlive() || NetItem.containsEntity(itemstack) || !NetItem.canCatchMob(target)) {
+            event.setCanceled(true);
+            return true;
+        }
+        if (!level.isClientSide()) {
+            NetItem.captureEntity(player, hand, target, itemstack);
+        }
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        return true;
     }
 
     /**
@@ -203,11 +186,13 @@ public class PlayerInteractEntityHandler {
             // 26.1: 食物属性改由 DataComponents.FOOD 组件提供
             var foodProperty = itemstack.get(DataComponents.FOOD);
             if (foodProperty != null && living.getHealth() < living.getMaxHealth()) {
-                living.heal((float) Math.floor(foodProperty.nutrition() * 1.5F));
-                if (!event.getEntity().isCreative()) {
-                    itemstack.shrink(1);
+                if (!living.level().isClientSide()) {
+                    living.heal((float) Math.floor(foodProperty.nutrition() * 1.5F));
+                    if (!event.getEntity().isCreative()) {
+                        itemstack.shrink(1);
+                    }
+                    living.playSound(living.getRandom().nextBoolean() ? SoundEvents.PLAYER_BURP : SoundEvents.GENERIC_EAT.value(), 1F, living.getVoicePitch());
                 }
-                living.playSound(living.getRandom().nextBoolean() ? SoundEvents.PLAYER_BURP : SoundEvents.GENERIC_EAT.value(), 1F, living.getVoicePitch());
                 event.setCanceled(true);
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 return true;
@@ -275,6 +260,10 @@ public class PlayerInteractEntityHandler {
     /** 每个玩家的待确认放生（玩家 UUID → 待确认宠物），10s 内对同一宠物再次使用自由之铃才真正放生 */
     private static final Map<UUID, PendingRelease> PENDING_RELEASES = new HashMap<>();
 
+    public static void clearPendingReleases() {
+        PENDING_RELEASES.clear();
+    }
+
     /**
      * 宠物契约（deed_of_ownership）两段逻辑（对齐 26.3 语义；放生已拆分为自由之铃，见 {@link #handleFreedomBell}）：
      *
@@ -298,9 +287,11 @@ public class PlayerInteractEntityHandler {
             if (!TameableUtils.isPetOf(player, target)) {
                 return false;
             }
-            DeedOfOwnershipItem.bind(itemstack, target.getUUID(), target.getName().getString());
-            player.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_DEED_BOUND, target.getName()));
-            player.swing(hand);
+            if (!player.level().isClientSide()) {
+                DeedOfOwnershipItem.bind(itemstack, target.getUUID(), target.getName().getString());
+                player.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_DEED_BOUND, target.getName()));
+            }
+            player.swing(hand, SwingAnimation.DEFAULT, false);
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             return true;
@@ -310,19 +301,24 @@ public class PlayerInteractEntityHandler {
         if (!boundPetId.equals(target.getUUID())) {
             return false;
         }
-        player.getCooldowns().addCooldown(itemstack, 5);
-        Entity previousOwner = TameableUtils.getOwnerOf(target);
-        setOwnerOf(target, player.getUUID());
-        player.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_SET_OWNER, player.getName(), target.getName()));
-        if (previousOwner instanceof Player previousOwnerPlayer
-                && !previousOwnerPlayer.getUUID().equals(player.getUUID())) {
-            previousOwnerPlayer.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_SET_OWNER, player.getName(), target.getName()));
+        if (!player.level().isClientSide()) {
+            player.getCooldowns().addCooldown(itemstack, 5);
+            Entity previousOwner = TameableUtils.getOwnerOf(target);
+            setOwnerOf(target, player.getUUID());
+            if (target instanceof LivingEntity living) {
+                PetCompassTracker.updateRecord(living);
+            }
+            player.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_SET_OWNER, player.getName(), target.getName()));
+            if (previousOwner instanceof Player previousOwnerPlayer
+                    && !previousOwnerPlayer.getUUID().equals(player.getUUID())) {
+                previousOwnerPlayer.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_SET_OWNER, player.getName(), target.getName()));
+            }
+            itemstack.remove(PHDataComponents.BOUND_PET);
+            if (!player.isCreative()) {
+                itemstack.shrink(1);
+            }
         }
-        itemstack.remove(PHDataComponents.BOUND_PET);
-        if (!player.isCreative()) {
-            itemstack.shrink(1);
-        }
-        player.swing(hand);
+        player.swing(hand, SwingAnimation.DEFAULT, false);
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         return true;
@@ -360,11 +356,11 @@ public class PlayerInteractEntityHandler {
         PendingRelease pending = PENDING_RELEASES.get(player.getUUID());
         if (pending != null && pending.petId().equals(petId) && Util.getMillis() < pending.expireAt()) {
             PENDING_RELEASES.remove(player.getUUID());
-            PetHomeMod.LOGGER.info("FreedomBell release player={} pet={}", player.getName().getString(), petId);
+            PHModLogger.debugLog("FreedomBell release player={} pet={}", player.getName().getString(), petId);
             releasePet(player, hand, target, itemstack);
         } else {
             PENDING_RELEASES.put(player.getUUID(), new PendingRelease(petId, Util.getMillis() + RELEASE_CONFIRM_WINDOW_MS));
-            PetHomeMod.LOGGER.info("FreedomBell pending player={} pet={}", player.getName().getString(), petId);
+            PHModLogger.debugLog("FreedomBell pending player={} pet={}", player.getName().getString(), petId);
             player.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_RELEASE_CONFIRM, target.getName()));
         }
         event.setCanceled(true);
@@ -388,15 +384,12 @@ public class PlayerInteractEntityHandler {
             modified.setTame(false);
             modified.setTameOwnerUUID(null);
         }
-        PHWorldData data = PHWorldData.get(pet.level());
-        if (data != null) {
-            data.removePetRecord(pet.getUUID());
-        }
+        PetCompassTracker.onPetReleased(pet);
         player.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_RELEASED, pet.getName()));
         if (!player.isCreative()) {
             itemstack.shrink(1);
         }
-        player.swing(hand);
+        player.swing(hand, SwingAnimation.DEFAULT, false);
     }
 
     /** 设置宠物主人 UUID：本模组改造实体与原版 TamableAnimal 两类归属载体兼容。 */
@@ -419,10 +412,10 @@ public class PlayerInteractEntityHandler {
     private static void handleEntityConversions(PlayerInteractEvent.EntityInteract event, Player player, InteractionHand hand, LivingEntity living, ItemStack itemstack) {
         boolean clientSide = living.level().isClientSide();
         // 马 -> 僵尸马 (烂苹果)
-        if (living.getType() == EntityType.HORSE && itemstack.is(PHItemRegistry.ROTTEN_APPLE)) {
-            if (EventHooks.canLivingConvert(living, EntityType.ZOMBIE_HORSE, (timer) -> {})) {
+        if (living.getType() == EntityTypes.HORSE && itemstack.is(PHItemRegistry.ROTTEN_APPLE)) {
+            if (EventHooks.canLivingConvert(living, EntityTypes.ZOMBIE_HORSE, (timer) -> {})) {
                 if (clientSide) {
-                    player.swing(hand);
+                    player.swing(hand, SwingAnimation.DEFAULT, false);
                 } else {
                     convertHorseToZombie(player, hand, (Horse) living, itemstack);
                 }
@@ -431,11 +424,11 @@ public class PlayerInteractEntityHandler {
             }
         }
         // 兔子 -> 邪恶兔子 (阴森胡萝卜)
-        else if (living.getType() == EntityType.RABBIT && itemstack.is(PHItemRegistry.SINISTER_CARROT)) {
+        else if (living.getType() == EntityTypes.RABBIT && itemstack.is(PHItemRegistry.SINISTER_CARROT)) {
             if (TameableUtils.isTamed(living) && TameableUtils.isPetOf(player, living) &&
-                    EventHooks.canLivingConvert(living, EntityType.RABBIT, (timer) -> {})) {
+                    EventHooks.canLivingConvert(living, EntityTypes.RABBIT, (timer) -> {})) {
                 if (clientSide) {
-                    player.swing(hand);
+                    player.swing(hand, SwingAnimation.DEFAULT, false);
                 } else {
                     convertRabbitToEvil(player, hand, (Rabbit) living, itemstack);
                 }
@@ -444,10 +437,10 @@ public class PlayerInteractEntityHandler {
             }
         }
         // 僵尸马 -> 骷髅马 (阴森胡萝卜)
-        else if (living.getType() == EntityType.ZOMBIE_HORSE && itemstack.is(PHItemRegistry.SINISTER_CARROT)) {
-            if (EventHooks.canLivingConvert(living, EntityType.SKELETON_HORSE, (timer) -> {})) {
+        else if (living.getType() == EntityTypes.ZOMBIE_HORSE && itemstack.is(PHItemRegistry.SINISTER_CARROT)) {
+            if (EventHooks.canLivingConvert(living, EntityTypes.SKELETON_HORSE, (timer) -> {})) {
                 if (clientSide) {
-                    player.swing(hand);
+                    player.swing(hand, SwingAnimation.DEFAULT, false);
                 } else {
                     convertZombieToSkeletonHorse(player, hand, (ZombieHorse) living, itemstack);
                 }
@@ -458,7 +451,7 @@ public class PlayerInteractEntityHandler {
     }
 
     private static void convertHorseToZombie(Player player, InteractionHand hand, Horse horse, ItemStack itemstack) {
-        player.swing(hand);
+        player.swing(hand, SwingAnimation.DEFAULT, false);
         horse.playSound(SoundEvents.HORSE_DEATH, 0.8F, horse.getVoicePitch());
         horse.playSound(SoundEvents.ZOMBIE_INFECT, 0.8F, horse.getVoicePitch());
 
@@ -476,7 +469,7 @@ public class PlayerInteractEntityHandler {
         horseExtras = horseOutput.buildResult();
         spawnSneezeParticles(horse);
 
-        ZombieHorse zombie = EntityType.ZOMBIE_HORSE.create(horse.level(), EntitySpawnReason.CONVERSION);
+        ZombieHorse zombie = EntityTypes.ZOMBIE_HORSE.create(horse.level(), EntitySpawnReason.CONVERSION);
 
         if (zombie != null) {
             transferBasicData(horse, zombie, horseExtras);
@@ -492,7 +485,7 @@ public class PlayerInteractEntityHandler {
 
     private static void convertRabbitToEvil(Player player, InteractionHand hand, Rabbit rabbit, ItemStack itemstack) {
         if (rabbit.getVariant() != Rabbit.Variant.EVIL) {
-            player.swing(hand);
+            player.swing(hand, SwingAnimation.DEFAULT, false);
             rabbit.playSound(SoundEvents.RABBIT_ATTACK, 0.8F, rabbit.getVoicePitch());
             rabbit.playSound(SoundEvents.ZOMBIE_INFECT, 0.8F, rabbit.getVoicePitch());
             ((RabbitAccessor) rabbit).invokeSetVariant(Rabbit.Variant.EVIL);
@@ -501,7 +494,7 @@ public class PlayerInteractEntityHandler {
     }
 
     private static void convertZombieToSkeletonHorse(Player player, InteractionHand hand, ZombieHorse horse, ItemStack itemstack) {
-        player.swing(hand);
+        player.swing(hand, SwingAnimation.DEFAULT, false);
         horse.playSound(SoundEvents.HORSE_DEATH, 0.8F, horse.getVoicePitch());
         horse.playSound(SoundEvents.ZOMBIE_INFECT, 0.8F, horse.getVoicePitch());
 
@@ -511,7 +504,7 @@ public class PlayerInteractEntityHandler {
         CompoundTag horseExtras = horseOutput.buildResult();
         spawnSneezeParticles(horse);
 
-        SkeletonHorse skeleton = EntityType.SKELETON_HORSE.create(horse.level(), EntitySpawnReason.CONVERSION);
+        SkeletonHorse skeleton = EntityTypes.SKELETON_HORSE.create(horse.level(), EntitySpawnReason.CONVERSION);
         if (skeleton != null) {
             transferBasicData(horse, skeleton, horseExtras);
             EventHooks.onLivingConvert(horse, skeleton);
@@ -557,8 +550,10 @@ public class PlayerInteractEntityHandler {
 
     // 辅助方法：生成粒子
     private static void spawnSneezeParticles(Entity entity) {
-        for (int i = 0; i < 6 + entity.level().getRandom().nextInt(5); i++) {
-            entity.level().addParticle(ParticleTypes.SNEEZE, entity.getRandomX(1.0F), entity.getRandomY(), entity.getRandomZ(1.0F), 0F, 0F, 0F);
+        if (entity.level() instanceof ServerLevel serverLevel) {
+            for (int i = 0; i < 6 + entity.level().getRandom().nextInt(5); i++) {
+                serverLevel.sendParticles(ParticleTypes.SNEEZE, entity.getRandomX(1.0F), entity.getRandomY(), entity.getRandomZ(1.0F), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
         }
     }
 
@@ -575,35 +570,39 @@ public class PlayerInteractEntityHandler {
     private static boolean handleRabbitHayBlock(PlayerInteractEvent.EntityInteract event, Player player, Rabbit rabbit, ItemStack stack) {
         if (stack.getItem() == Items.HAY_BLOCK) {
             if (TameableUtils.isTamed(rabbit) && rabbit.getHealth() < rabbit.getMaxHealth()) {
-                rabbit.heal(3);
-                if (!event.getEntity().isCreative()) {
-                    stack.shrink(1);
+                if (!rabbit.level().isClientSide()) {
+                    rabbit.heal(3);
+                    if (!event.getEntity().isCreative()) {
+                        stack.shrink(1);
+                    }
                 }
                 event.setCanceled(true);
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 return true;
             }
-            if (!TameableUtils.isTamed(rabbit) && !rabbit.level().isClientSide()) {
-                if (!event.getEntity().isCreative()) {
-                    stack.shrink(1);
-                }
-                rabbit.playSound(SoundEvents.FOX_EAT);
-                if (rabbit.getRandom().nextBoolean()) {
-                    for (int i = 0; i < 3; ++i) {
-                        double d0 = rabbit.getRandom().nextGaussian() * 0.02D;
-                        double d1 = rabbit.getRandom().nextGaussian() * 0.02D;
-                        double d2 = rabbit.getRandom().nextGaussian() * 0.02D;
-                        ((ServerLevel) rabbit.level()).sendParticles(ParticleTypes.HEART, rabbit.getRandomX(1.0D), rabbit.getRandomY() + 0.5D, rabbit.getRandomZ(1.0D), 3, d0, d1, d2, 0.02F);
+            if (!TameableUtils.isTamed(rabbit)) {
+                if (!rabbit.level().isClientSide()) {
+                    if (!event.getEntity().isCreative()) {
+                        stack.shrink(1);
                     }
-                    ((ModifiedToBeTameable) rabbit).setTame(true);
-                    ((ModifiedToBeTameable) rabbit).setTameOwnerUUID(player.getUUID());
-                    ((IComandableMob) rabbit).setCommand(1);
-                } else {
-                    for (int i = 0; i < 3; ++i) {
-                        double d0 = rabbit.getRandom().nextGaussian() * 0.02D;
-                        double d1 = rabbit.getRandom().nextGaussian() * 0.02D;
-                        double d2 = rabbit.getRandom().nextGaussian() * 0.02D;
-                        ((ServerLevel) rabbit.level()).sendParticles(ParticleTypes.SMOKE, rabbit.getRandomX(1.0D), rabbit.getRandomY() + 0.5D, rabbit.getRandomZ(1.0D), 3, d0, d1, d2, 0.02F);
+                    rabbit.playSound(SoundEvents.FOX_EAT);
+                    if (rabbit.getRandom().nextBoolean()) {
+                        for (int i = 0; i < 3; ++i) {
+                            double d0 = rabbit.getRandom().nextGaussian() * 0.02D;
+                            double d1 = rabbit.getRandom().nextGaussian() * 0.02D;
+                            double d2 = rabbit.getRandom().nextGaussian() * 0.02D;
+                            ((ServerLevel) rabbit.level()).sendParticles(ParticleTypes.HEART, rabbit.getRandomX(1.0D), rabbit.getRandomY() + 0.5D, rabbit.getRandomZ(1.0D), 3, d0, d1, d2, 0.02F);
+                        }
+                        ((ModifiedToBeTameable) rabbit).setTame(true);
+                        ((ModifiedToBeTameable) rabbit).setTameOwnerUUID(player.getUUID());
+                        ((IComandableMob) rabbit).setCommand(1);
+                    } else {
+                        for (int i = 0; i < 3; ++i) {
+                            double d0 = rabbit.getRandom().nextGaussian() * 0.02D;
+                            double d1 = rabbit.getRandom().nextGaussian() * 0.02D;
+                            double d2 = rabbit.getRandom().nextGaussian() * 0.02D;
+                            ((ServerLevel) rabbit.level()).sendParticles(ParticleTypes.SMOKE, rabbit.getRandomX(1.0D), rabbit.getRandomY() + 0.5D, rabbit.getRandomZ(1.0D), 3, d0, d1, d2, 0.02F);
+                        }
                     }
                 }
                 event.setCanceled(true);

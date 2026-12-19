@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.mixin;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import com.github.yzqdev.pethome.util.PHEntityDataAccessors;
 import com.github.yzqdev.pethome.server.NbtKeys;
 
@@ -94,7 +95,7 @@ public abstract class WolfMixin extends TamableAnimal implements IComandableMob 
             this.jumping = false;
             this.navigation.stop();
             this.setTarget((LivingEntity)null);
-            player.swing(hand, true);
+            player.swing(hand, SwingAnimation.DEFAULT, true);
             cir.setReturnValue(this.playerSetCommand(player, this));
         }
     }

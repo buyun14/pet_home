@@ -1,62 +1,25 @@
 package com.github.yzqdev.pethome.util;
 
-
-import com.github.yzqdev.pethome.PHConstants;
-import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.PetHomeMod;
-import net.minecraft.world.entity.animal.fox.Fox;
-import net.minecraft.world.entity.animal.rabbit.Rabbit;
-import net.minecraft.world.entity.animal.axolotl.Axolotl;
-import net.minecraft.world.entity.animal.frog.Frog;
 import com.github.yzqdev.pethome.datagen.PHEnchantments;
-import com.github.yzqdev.pethome.server.entity.HighlightedBlockEntity;
-import com.github.yzqdev.pethome.server.NbtKeys;
-import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
-import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
-import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NumericTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.*;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.util.LandRandomPos;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.common.Tags;
 
 import javax.annotation.Nullable;
-import java.util.*;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 宠物附魔读写与属性结算：citadel tag 里的附魔列表、实体级解析缓存读取、写入后的属性修饰符重算
@@ -73,7 +36,8 @@ final class PetEnchantmentUtils {
     /** 整表覆写附魔列表（addEnchant/clearEnchants 的共同出口）。副作用：置位项圈、写 20 tick 换项圈防抖、随后按前后差量重算属性。 */
     private static void setEnchantmentTag(LivingEntity enchanted, ListTag enchants) {
         CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-        Map<Identifier, Integer> prevEnchants = getEnchants(enchanted);
+        Map<Identifier, Integer> rawPrev = getEnchants(enchanted);
+        Map<Identifier, Integer> prevEnchants = rawPrev == null ? null : Map.copyOf(rawPrev);
         tag.put(PetDataKeys.ENCHANTMENT_TAG, enchants);
         tag.putInt(PetDataKeys.COLLAR_SWAP_COOLDOWN, 20);
         tag.putBoolean(PetDataKeys.COLLAR_TAG, true);
@@ -96,14 +60,11 @@ final class PetEnchantmentUtils {
         AttributeInstance speed = enchanted.getAttribute(Attributes.MOVEMENT_SPEED);
         var armor = enchanted.getAttribute(Attributes.ARMOR);
         var resistance = enchanted.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-        var enchantReg = enchanted.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        if (hasEnchant(enchanted, PHEnchantments.IMMATURITY_CURSE) || prevEnchants != null && prevEnchants.containsKey(PHEnchantments.IMMATURITY_CURSE.registry())) {
-            // 切换 Pose 以触发维度同步，让客户端立即看到幼年形态
-            enchanted.setPose(Pose.FALL_FLYING);
-            AgeableMob ageable = (AgeableMob) enchanted;
-            ageable.setBaby(true); // 直接设为幼年
+        boolean hasCurse = hasEnchant(enchanted, PHEnchantments.IMMATURITY_CURSE);
+        boolean hadCurse = prevEnchants != null && prevEnchants.containsKey(PHEnchantments.IMMATURITY_CURSE.identifier());
+        if ((hasCurse || hadCurse) && enchanted instanceof AgeableMob ageable) {
+            ageable.setBaby(hasCurse);
             enchanted.refreshDimensions();
-
         }
         if (armor != null && resistance != null) {
             AttributeModifier armorBoost = new AttributeModifier(PetDataKeys.ARMOR_BOOST_UUID, toughExtra * 3, AttributeModifier.Operation.ADD_VALUE);
@@ -174,15 +135,25 @@ final class PetEnchantmentUtils {
         return getEnchantLevel(entity, enchantment) > 0;
     }
 
+    /** 快速判断是否携带至少一个宠物附魔（未挂附件或无附魔键时不创建 ENCHANT_CACHE 附件）。 */
+    static boolean hasAnyEnchant(LivingEntity entity) {
+        CompoundTag live = CitadelEntityData.getExistingCitadelTagOrNull(entity);
+        if (live == null || !live.contains(PetDataKeys.ENCHANTMENT_TAG)) {
+            return false;
+        }
+        return !entity.getData(PHAttachments.ENCHANT_CACHE).rebuildIfStale(live).isEmpty();
+    }
+
     /**
      * 查宠物单个附魔等级（mixin/渲染/tick 热路径）。
      * 走 {@link PetEnchantCache}：只读当前附件实例并按引用比对，附件没换实例就不重扫 NBT；
      * 未挂附件或无该附魔返回 0。
      */
     static int getEnchantLevel(LivingEntity entity, ResourceKey<Enchantment> enchantment) {
-        // 实体级缓存：附魔集合只在 citadel 附件实例被替换时解析一次（setData/网络同步换引用）；
-        // 原先每次查询都经 getOrCreateCitadelTag 整 tag 拷贝再扫描（mixin/渲染/tick 热路径）
         CompoundTag live = CitadelEntityData.getExistingCitadelTagOrNull(entity);
+        if (live == null || !live.contains(PetDataKeys.ENCHANTMENT_TAG)) {
+            return 0;
+        }
         Integer level = entity.getData(PHAttachments.ENCHANT_CACHE).rebuildIfStale(live).get(enchantment.identifier());
         return level == null ? 0 : level;
     }
@@ -234,7 +205,7 @@ final class PetEnchantmentUtils {
 
 
         for (var entry : itemEnchantments.entrySet()) {
-            var en = entry.getKey().getKey().identifier();
+            var en = entry.getKey().unwrapKey().orElseThrow().identifier();
             var compound = storeEnchantment(en, entry.getIntValue());
             listTag.add(compound);
         }

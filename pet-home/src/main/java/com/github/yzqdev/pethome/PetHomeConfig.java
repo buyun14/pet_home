@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -17,7 +18,7 @@ import java.util.stream.Collectors;
 
 
 /**
- * COMMON 配置（NeoForge ModConfigSpec）：toml 字段定义与 public static 缓存字段并存——
+ * LOCAL 配置（NeoForge ModConfigSpec）：toml 字段定义与 public static 缓存字段并存——
  * 游戏代码只读 static 字段（集合默认给空集，配置加载前访问不 NPE），由 {@link #onLoad} 在配置加载/重载时刷新。
  */
 @EventBusSubscriber(modid = PetHomeMod.MODID)
@@ -28,7 +29,7 @@ public class PetHomeConfig {
 
     private static final ModConfigSpec.BooleanValue ROTTEN_APPLE = BUILDER.comment("true if apples can turn into rotten apples if they despawn").define("rotten_apple", true);
     private static final ModConfigSpec.BooleanValue MOBCATCHER_ONLY_TAMABLE_ANIMAL = BUILDER.comment("Mob catcher only catches tamable animal").define("mobcatcherOnlyTamableAnimal", true);
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> MOBCATCHER_BLACKLIST = BUILDER.comment("entities that can't be caught").defineListAllowEmpty("mobcatcherBlacklist", List.of("minecraft:painting"), () -> BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.PAINTING).toString(), PetHomeConfig::validateEntityTypesName);
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> MOBCATCHER_BLACKLIST = BUILDER.comment("entities that can't be caught").defineListAllowEmpty("mobcatcherBlacklist", List.of("minecraft:painting"), () -> BuiltInRegistries.ENTITY_TYPE.getKey(EntityTypes.PAINTING).toString(), PetHomeConfig::validateEntityTypesName);
     private static final ModConfigSpec.DoubleValue BLAZING_PROTECTION_LOOT_CHANCE = BUILDER.comment("percent chance of nether fortress loot table containing Blazing Protection book:").defineInRange("blazing_protection_loot_chance", 0.2D, 0.0, 1.0D);
     private static final ModConfigSpec.IntValue PETSTORE_VILLAGE_WEIGHT = BUILDER.comment("the spawn weight of the pet store in villages, set to 0 to disable it entirely").defineInRange("petstore_village_weight", 17, 0, 1000);
 
@@ -71,7 +72,7 @@ public class PetHomeConfig {
             .define("respectTeamRules", true);
     private static final ModConfigSpec.ConfigValue<List<? extends String>> CAN_HURT_PET_ITEM = BUILDER.comment("can hurt pet item").defineListAllowEmpty("can_hurt_pet_item", List.of(), () -> BuiltInRegistries.ITEM.getKey(Items.EGG).toString(), PetHomeConfig::validateItemName);
     private static final ModConfigSpec.ConfigValue<List<? extends String>> CAN_HURT_ALL_ITEM = BUILDER.comment("can always hurt item").defineListAllowEmpty("can_hurt_all", List.of(), () -> BuiltInRegistries.ITEM.getKey(Items.EGG).toString(), PetHomeConfig::validateItemName);
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> NO_PROTECTION_ENTITY = BUILDER.comment("can always hurt").defineListAllowEmpty("no_protection_entity", List.of(), () -> BuiltInRegistries.ENTITY_TYPE.getKey(EntityType.ZOMBIE).toString(), PetHomeConfig::validateEntityTypesName);
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> NO_PROTECTION_ENTITY = BUILDER.comment("can always hurt").defineListAllowEmpty("no_protection_entity", List.of(), () -> BuiltInRegistries.ENTITY_TYPE.getKey(EntityTypes.ZOMBIE).toString(), PetHomeConfig::validateEntityTypesName);
     ;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> OTHER_SHOULD_PROTECT_ENTITY = BUILDER.comment("other entities that can be protected").defineListAllowEmpty("other_should_protect_entity", List.of(), () -> "", PetHomeConfig::validateEntityTypesName);
     ;
@@ -143,11 +144,13 @@ public class PetHomeConfig {
 
 
     private static boolean validateEntityTypesName(Object obj) {
-        return obj instanceof String itemName && BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(itemName));
+        Identifier id = obj instanceof String name ? Identifier.tryParse(name) : null;
+        return id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id);
     }
 
     private static boolean validateItemName(final Object obj) {
-        return obj instanceof String itemName && BuiltInRegistries.ITEM.containsKey(Identifier.parse(itemName));
+        Identifier id = obj instanceof String name ? Identifier.tryParse(name) : null;
+        return id != null && BuiltInRegistries.ITEM.containsKey(id);
     }
 
 
@@ -222,7 +225,7 @@ public class PetHomeConfig {
         petInfoOverlayRequireShift = PET_INFO_OVERLAY_REQUIRE_SHIFT.get();
         petInfoOverlayIgnoreJade = PET_INFO_OVERLAY_IGNORE_JADE.get();
         debugMode = DEBUG_MODE.get();
-        mobcatcherBlackList = (MOBCATCHER_BLACKLIST.get()).stream().map((entityTypeName) -> BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(entityTypeName))).collect(Collectors.toSet());
+        mobcatcherBlackList = resolveEntityTypes(MOBCATCHER_BLACKLIST.get());
         respectTeamRules = RESPECT_TEAM_RULES.get();
         protectPetsFromOwner = PROTECT_PETS_FROM_OWNER.get();
         protectChildren = PROTECT_CHILDREN.get();
@@ -231,7 +234,6 @@ public class PetHomeConfig {
         displayHitWarning = DISPLAY_HIT_WARNING.get();
         protectTeamMembers = PROTECT_TEAM_MEMBERS.get();
         rottenApple = ROTTEN_APPLE.get();
-        blazingProtectionLootChance = BLAZING_PROTECTION_LOOT_CHANCE.get();
         petstoreVillageWeight = PETSTORE_VILLAGE_WEIGHT.get();
         sinisterCarrotLootChance = SINISTER_CARROT_LOOT_CHANCE.get();
         bubblingLootChance = BUBBLING_LOOT_CHANCE.get();
@@ -245,11 +247,27 @@ public class PetHomeConfig {
         voidCloudLootChance = VOID_CLOUD_LOOT_CHANCE.get();
         blazingProtectionLootChance = BLAZING_PROTECTION_LOOT_CHANCE.get();
 
-        noProtectionEntity = (NO_PROTECTION_ENTITY.get()).stream().map((entityTypeName) -> BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(entityTypeName))).collect(Collectors.toSet());
-        otherShouldProtectionEntity = (OTHER_SHOULD_PROTECT_ENTITY.get()).stream().map((entityTypeName) -> BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(entityTypeName))).collect(Collectors.toSet());
-        playerCantHurtEntity = (PLAYER_CANT_HURT_ENTITY.get()).stream().map((entityTypeName) -> BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(entityTypeName))).collect(Collectors.toSet());
-        canHurtPetItem = (CAN_HURT_PET_ITEM.get()).stream().map(i -> BuiltInRegistries.ITEM.getValue(Identifier.parse(i))).collect(Collectors.toSet());
-        canHurtAllItem = (CAN_HURT_ALL_ITEM.get()).stream().map(i -> BuiltInRegistries.ITEM.getValue(Identifier.parse(i))).collect(Collectors.toSet());
+        noProtectionEntity = resolveEntityTypes(NO_PROTECTION_ENTITY.get());
+        otherShouldProtectionEntity = resolveEntityTypes(OTHER_SHOULD_PROTECT_ENTITY.get());
+        playerCantHurtEntity = resolveEntityTypes(PLAYER_CANT_HURT_ENTITY.get());
+        canHurtPetItem = resolveItems(CAN_HURT_PET_ITEM.get());
+        canHurtAllItem = resolveItems(CAN_HURT_ALL_ITEM.get());
         TameableUtils.refreshSpeciesGates();
+    }
+
+    private static Set<EntityType<?>> resolveEntityTypes(List<? extends String> names) {
+        return names.stream()
+                .map(Identifier::tryParse)
+                .filter(id -> id != null)
+                .flatMap(id -> BuiltInRegistries.ENTITY_TYPE.getOptional(id).stream())
+                .collect(Collectors.toSet());
+    }
+
+    private static Set<Item> resolveItems(List<? extends String> names) {
+        return names.stream()
+                .map(Identifier::tryParse)
+                .filter(id -> id != null)
+                .flatMap(id -> BuiltInRegistries.ITEM.getOptional(id).stream())
+                .collect(Collectors.toSet());
     }
 }

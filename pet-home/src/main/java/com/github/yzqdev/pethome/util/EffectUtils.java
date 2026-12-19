@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.util;
 
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -13,7 +13,7 @@ public class EffectUtils {
         double z = entity.getZ();
 
 
-        LightningBolt lightning = new LightningBolt(EntityType.LIGHTNING_BOLT, entity.level());
+        LightningBolt lightning = new LightningBolt(EntityTypes.LIGHTNING_BOLT, entity.level());
         lightning.setPos(x + 10, y, z);
 
 

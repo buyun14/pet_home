@@ -2,7 +2,7 @@ package com.github.yzqdev.pethome.server.event;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.client.ClientGameEvents;
+import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.datagen.PHEnchantments;
 import com.github.yzqdev.pethome.mixin.ArrowAccessor;
 import com.github.yzqdev.pethome.server.PHDataComponents;
@@ -21,7 +21,7 @@ import com.github.yzqdev.pethome.util.TameableUtils;
 import com.github.yzqdev.pethome.worldgen.PetshopStructurePoolElement;
 import com.github.yzqdev.pethome.worldgen.VillageHouseManager;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -84,6 +84,8 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
@@ -119,11 +121,17 @@ public class ServerEvent {
 
 
 
-    public record TeleportingPet(Entity entity, ServerLevel targetLevel, UUID ownerUUID) {
-    }
+    private record TeleportingPet(Entity entity, ServerLevel targetLevel, UUID ownerUUID) {}
 
-    /** 跨维度宠物搬运队列：玩家换维度/罗盘召回写入，onServerTick 每 10 tick 用 create+restoreFrom+addDuringTeleport 重建实体（Entity#setLevel 已 protected）。 */
-    public static List<TeleportingPet> teleportingPets = new ArrayList<>();
+    private static final List<TeleportingPet> teleportingPets = new ArrayList<>();
+
+    @SubscribeEvent
+    public static void serverStopped(ServerStoppedEvent event) {
+        teleportingPets.clear();
+        COLLAR_TICK_TRACKER_MAP.clear();
+        PetCompassTeleport.clearPending();
+        PlayerInteractEntityHandler.clearPendingReleases();
+    }
 
     /**
      * xp_transfer 的玩家驱动实现：吸附玩家 10 格内非坐下、无仇恨宠物的经验球（近距给经验、远距施加吸力并让宠物追球），由 onServerTick 每 10 tick 对每个玩家调用。
@@ -203,62 +211,34 @@ public class ServerEvent {
         }
     }
 
-    /**
-     * 每 tick 收尾（服务端）：项圈防抖递减；召回队列只在主世界 tick 上按 20 tick 分频处理；
-     * 每 10 tick 分频——逐玩家跑 {@link #onWorldTick}（经验吸附），再处理 {@link #teleportingPets} 跨维度重建。
-     */
+    /** 各维度处理本地玩家，跨维度队列只在主世界处理一次。 */
     @SubscribeEvent
     public static void onServerTick(LevelTickEvent.Post tick) {
-        if (!tick.getLevel().isClientSide()) {
-            CollarTickTracker tracker = COLLAR_TICK_TRACKER_MAP.computeIfAbsent(tick.getLevel().dimension(), k -> new CollarTickTracker());
-            tracker.tick();
+        if (!(tick.getLevel() instanceof ServerLevel level)) return;
+        COLLAR_TICK_TRACKER_MAP.computeIfAbsent(level.dimension(), ignored -> new CollarTickTracker()).tick();
+        long time = level.getGameTime();
+        if (level.dimension() == Level.OVERWORLD && time % ChunkLoader.REFRESH_INTERVAL == 0) {
+            PetCompassTeleport.processRecallQueue(level.getServer(), time);
         }
-        // 宠物罗盘召回队列：全局队列只在主世界 tick 上处理（每 20 tick 一轮）
-        if (!tick.getLevel().isClientSide() && tick.getLevel().dimension() == Level.OVERWORLD && tick.getLevel().getGameTime() % 20 == 0) {
-            PetCompassTeleport.processRecallQueue(tick.getLevel().getServer(), tick.getLevel().getGameTime());
+        if (time % 10 != 0) return;
+        for (ServerPlayer player : level.players()) {
+            onWorldTick(player, level);
         }
-        if (tick.getLevel().getGameTime() % 10 != 0) return;
-        if (!tick.getLevel().isClientSide() && tick.getLevel() instanceof ServerLevel) {
-            for (var player : tick.getLevel().players()) {
-               if (player instanceof ServerPlayer serverPlayer){
-                   onWorldTick(serverPlayer,(ServerLevel) tick.getLevel());
-               }
+        if (level.dimension() != Level.OVERWORLD || teleportingPets.isEmpty()) return;
+        var pending = List.copyOf(teleportingPets);
+        teleportingPets.clear();
+        for (var request : pending) {
+            Entity pet = request.entity();
+            ServerLevel destination = request.targetLevel();
+            Player owner = destination.getPlayerByUUID(request.ownerUUID());
+            if (owner == null || !pet.isAlive() || !TameableUtils.isPetOf(owner, pet)) continue;
+            Vec3 safe = PetCompassTeleport.findSafeSpot(destination, pet, owner.position());
+            Entity arrived = pet.teleport(new TeleportTransition(destination, safe, Vec3.ZERO,
+                    pet.getYRot(), pet.getXRot(), TeleportTransition.DO_NOTHING));
+            if (arrived != null) {
+                arrived.fallDistance = 0;
+                arrived.setPortalCooldown();
             }
-            for (final var triple : teleportingPets) {
-                Entity entity = triple.entity();
-                ServerLevel endpointWorld = triple.targetLevel();
-                UUID ownerUUID = triple.ownerUUID();
-                entity.unRide();
-                Entity player = endpointWorld.getPlayerByUUID(ownerUUID);
-                if (player != null) {
-
-                    Entity teleportedEntity = entity.getType().create(endpointWorld, EntitySpawnReason.DIMENSION_TRAVEL);
-                    if (teleportedEntity != null) {
-                        teleportedEntity.restoreFrom(entity);
-                        Vec3 toPos = player.position();
-                        EntityDimensions dimensions = entity.getDimensions(entity.getPose());
-                        AABB suffocationBox = new AABB(-dimensions.width() / 2.0F, 0, -dimensions.width() / 2.0F, dimensions.width() / 2.0F, dimensions.height(), dimensions.width() / 2.0F);
-                        while (!endpointWorld.noCollision(entity, suffocationBox.move(toPos.x, toPos.y, toPos.z)) && toPos.y < 300) {
-                            toPos = toPos.add(0, 1, 0);
-                        }
-                        teleportedEntity.setPos(toPos.x, toPos.y, toPos.z);
-                        teleportedEntity.setYRot(entity.getYRot());
-                        teleportedEntity.setXRot(entity.getXRot());
-                        teleportedEntity.setYHeadRot(entity.getYHeadRot());
-                        teleportedEntity.fallDistance = 0.0F;
-                        teleportedEntity.setPortalCooldown();
-                        endpointWorld.addDuringTeleport(teleportedEntity);
-                    }
-                    entity.remove(Entity.RemovalReason.DISCARDED);
-                    // 跨维度重建完成后补发罗盘数据：召回入队时发的刷新包早于实际到位（宠物还在旧维度），
-                    // 此时才拿到新维度/新位置；GUI 开着时原位刷新，关闭时 handleData 不开屏
-                    if (player instanceof ServerPlayer serverPlayer) {
-                        PHModLogger.debugLog("[compass-debug] cross-dim pet arrived, resending compass data");
-                        PetCompassTracker.handleOpenRequest(serverPlayer);
-                    }
-                }
-            }
-            teleportingPets.clear();
         }
     }
 
@@ -266,7 +246,7 @@ public class ServerEvent {
     @SubscribeEvent
     public static void onEntityTravelToDimension(EntityTravelToDimensionEvent event) {
         if (!event.isCanceled()) {
-            if (event.getEntity().level() instanceof ServerLevel serverLevel && event.getEntity() instanceof Player) {
+            if (event.getEntity().level() instanceof ServerLevel serverLevel && event.getEntity() instanceof Player && event.getDimension() != serverLevel.dimension()) {
                 MinecraftServer server = serverLevel.getServer();
                 Level toLevel = server.getLevel(event.getDimension());
                 if (toLevel != null) {
@@ -279,7 +259,7 @@ public class ServerEvent {
     /** 玩家同维度传送（末影珍珠等）：同上筛选 20 格内可跟传宠物，落点窒息上探 + PORTAL 票据防未加载。 */
     @SubscribeEvent
     public static void onEntityTeleport(EntityTeleportEvent event) {
-        if (event.getEntity() instanceof Player) {
+        if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer) {
             teleportNearbyPets((Player) event.getEntity(), event.getPrev(), event.getTarget(), event.getEntity().level(), event.getEntity().level());
         }
     }
@@ -294,18 +274,13 @@ public class ServerEvent {
                 // toLevel 来自 server.getLevel()，跨维度时必为 ServerLevel
                 teleportingPets.add(new TeleportingPet(entity, (ServerLevel) toLevel, owner.getUUID()));
             } else {
-                EntityDimensions dimensions = entity.getDimensions(entity.getPose());
-                AABB suffocationBox = new AABB(-dimensions.width() / 2.0F, 0, -dimensions.width() / 2.0F, dimensions.width() / 2.0F, dimensions.height(), dimensions.width() / 2.0F);
-                while (!toLevel.noCollision(entity, suffocationBox.move(toPos.x, toPos.y, toPos.z)) && toPos.y < 300) {
-                    toPos = toPos.add(0, 1, 0);
-                }
+                Vec3 safe = PetCompassTeleport.findSafeSpot((ServerLevel) toLevel, entity, toPos);
                 entity.fallDistance = 0.0F;
-
-                ChunkPos chunkpos = ChunkPos.containing(BlockPos.containing(toPos.x, toPos.y, toPos.z));
+                ChunkPos chunkpos = ChunkPos.containing(BlockPos.containing(safe));
                 ServerLevel entityLevel = (ServerLevel) entity.level();
                 entityLevel.getChunkSource().addTicketWithRadius(TicketType.PORTAL, chunkpos, 0);
                 entity.level().getChunk(chunkpos.x(), chunkpos.z());
-                entity.teleportTo(toPos.x, toPos.y, toPos.z);
+                entity.teleportTo(safe.x, safe.y, safe.z);
                 entity.setPortalCooldown();
             }
         }
@@ -337,7 +312,7 @@ public class ServerEvent {
                         return;
                     }
                 }
-                if (TameableUtils.hasEnchant((LivingEntity) hit, PHEnchantments.DEFLECTION)) {
+                if (hit instanceof LivingEntity livingHit && TameableUtils.hasEnchant(livingHit, PHEnchantments.DEFLECTION)) {
                     event.setCanceled(true);
                     float xRot = event.getProjectile().getXRot();
                     float yRot = event.getProjectile().yRotO;
@@ -404,12 +379,14 @@ public class ServerEvent {
                         recallToLantern);
                 if (recallToLantern) {
                     UUID ownerUUID = TameableUtils.getOwnerUUIDOf(event.getEntity());
-                    String saveName = event.getEntity().hasCustomName() ? event.getEntity().getCustomName().getString() : "";
-                    PHWorldData data = PHWorldData.get(living.level());
-                    if (data != null) {
-                        // 26.1: Level#getDayTime 改为 getOverworldClockTime
-                        LanternRequest request = new LanternRequest(living.getUUID(), BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType()).toString(), ownerUUID, living.blockPosition(), event.getEntity().level().getOverworldClockTime(), saveName, living.level().dimension().identifier().toString());
-                        data.addLanternRequest(request);
+                    if (ownerUUID != null) {
+                        String saveName = event.getEntity().hasCustomName() ? event.getEntity().getCustomName().getString() : "";
+                        PHWorldData data = PHWorldData.get(living.level());
+                        if (data != null) {
+                            // 26.1: Level#getDayTime 改为 getOverworldClockTime
+                            LanternRequest request = new LanternRequest(living.getUUID(), BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType()).toString(), ownerUUID, living.blockPosition(), event.getEntity().level().getOverworldClockTime(), saveName, living.level().dimension().identifier().toString());
+                            data.addLanternRequest(request);
+                        }
                     }
                 }
             }
@@ -519,11 +496,11 @@ public class ServerEvent {
     private static MutableComponent getDescription(String baseKey, int level) {
         for (String keyType : KEY_TYPES) {
             String key = baseKey + keyType;
-            if (I18n.exists(key)) {
+            if (Language.getInstance().has(key)) {
                 return Component.translatable(key).withStyle(ChatFormatting.DARK_GRAY);
             }
             key = key + "." + level;
-            if (I18n.exists(key)) {
+            if (Language.getInstance().has(key)) {
                 return Component.translatable(key).withStyle(ChatFormatting.DARK_GRAY);
             }
         }
