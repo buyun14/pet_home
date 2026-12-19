@@ -12,7 +12,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-import java.util.HashMap;
+import java.util.EnumMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -20,8 +20,8 @@ public class PHBlockRegistry {
 
     public static final DeferredRegister.Blocks DEF_REG = DeferredRegister.createBlocks(PetHomeMod.MODID);
 
-    public static final HashMap<DyeColor, DeferredHolder<Item, PetbedItem>> PetBedItems = new HashMap<>();
-    public static final HashMap<DyeColor, DeferredHolder<Block, Block>> PET_BED_BLOCKS = new HashMap<>();
+    public static final EnumMap<DyeColor, DeferredHolder<Item, PetbedItem>> PetBedItems = new EnumMap<>(DyeColor.class);
+    public static final EnumMap<DyeColor, DeferredHolder<Block, Block>> PET_BED_BLOCKS = new EnumMap<>(DyeColor.class);
 
 
     public static final DeferredHolder<Block, Block> WAYWARD_LANTERN = registerBlockAndItem("wayward_lantern",
@@ -40,7 +40,7 @@ public class PHBlockRegistry {
 
     static {
         for (DyeColor color : DyeColors.COLORS.keySet()) {
-            String name = "pet_bed_" + color.name().toLowerCase();
+            String name = "pet_bed_" + color.getSerializedName();
             DeferredHolder<Block, Block> blockObj = DEF_REG.registerBlock(name,
                     props -> new PetBedBlock(props, color),
                     () -> PetBedBlock.makeProperties(color));

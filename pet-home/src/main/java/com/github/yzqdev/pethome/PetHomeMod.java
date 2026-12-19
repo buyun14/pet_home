@@ -10,6 +10,7 @@ import com.github.yzqdev.pethome.server.entity.PHVillagerRegistry;
 import com.github.yzqdev.pethome.server.item.PHItemRegistry;
 import com.github.yzqdev.pethome.server.misc.*;
 import com.github.yzqdev.pethome.util.PHAttachments;
+import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.worldgen.PHVillagePieceRegistry;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -44,10 +45,11 @@ public class PetHomeMod {
 
         PHLootRegistry.DEF_REG.register(modEventBus);
 
+        ChunkLoader.TICKETS.register(modEventBus);
         PHAttachments.ATTACHMENT_TYPES.register(modEventBus);
         PHAttachments.ENTITY_DATA_SERIALIZERS.register(modEventBus);
 
-        modContainer.registerConfig(ModConfig.Type.COMMON, PetHomeConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.LOCAL, PetHomeConfig.SPEC, MODID + "-common.toml");
 
     }
 

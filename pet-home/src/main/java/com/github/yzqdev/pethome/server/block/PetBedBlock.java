@@ -4,7 +4,6 @@ import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
 import com.github.yzqdev.pethome.server.misc.PHTagRegistry;
 import com.github.yzqdev.pethome.util.TameableUtils;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +45,7 @@ public class PetBedBlock extends BaseEntityBlock {
     private static Random random = new Random();
 
     public static BlockBehaviour.Properties makeProperties(DyeColor color) {
-        return Properties.of().mapColor(color).pushReaction(PushReaction.BLOCK).sound(SoundType.WOOD).strength(0.8F).noOcclusion();
+        return Properties.of().mapColor(color).pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.WOOD).strength(0.8F).noOcclusion();
     }
 
     public PetBedBlock(BlockBehaviour.Properties properties, DyeColor color) {
@@ -58,7 +57,6 @@ public class PetBedBlock extends BaseEntityBlock {
         if (TameableUtils.isTamed(entity) && !entity.getType().builtInRegistryHolder().is(PHTagRegistry.REFUSES_PET_BEDS) && !level.isClientSide() && PetHomeConfig.petBedRespawns) {
             if ((entity.tickCount + entity.getId()) % 10 == 0 && random.nextInt(6) == 0) {
                 TameableUtils.setPetBedPos((LivingEntity) entity, pos);
-                TameableUtils.setPetBedDimension((LivingEntity) entity, level.dimension().toString());
                 Vec3 look = new Vec3(0, 0, -entity.getBbWidth()).yRot((float) Math.toRadians(180f - entity.getYHeadRot()));
                 Vec3 vec3 = entity.getEyePosition().add(look);
                 Vec3 vec32 = look.scale(0.5F);
@@ -112,10 +110,6 @@ public class PetBedBlock extends BaseEntityBlock {
         return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return null;
-    }
 
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;

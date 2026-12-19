@@ -1,7 +1,6 @@
 package com.github.yzqdev.pethome.server.block;
 
 import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -48,7 +47,7 @@ public class WaywardLanternBlock extends BaseEntityBlock {
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     public static BlockBehaviour.Properties makeProperties() {
-        return Properties.of().mapColor(MapColor.COLOR_BLACK).pushReaction(PushReaction.BLOCK).sound(SoundType.LANTERN).strength(0.9F).lightLevel((i) -> 13).noOcclusion();
+        return Properties.of().mapColor(MapColor.COLOR_BLACK).pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.LANTERN).strength(0.9F).lightLevel((i) -> 13).noOcclusion();
     }
 
     public WaywardLanternBlock(BlockBehaviour.Properties properties) {
@@ -91,10 +90,6 @@ public class WaywardLanternBlock extends BaseEntityBlock {
         context.add(WATERLOGGED);
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return null;
-    }
 
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;

@@ -69,7 +69,7 @@ public class PetBedBlockEntity extends BlockEntity {
 
     /** 单只宠物复活：create + load 完整 NBT（保住原 UUID/PetId/驯服数据）→ 满血/名字/按床朝向放置 → 停留态 → 生成实体并通知在线主人。类型不存在或非 LivingEntity 返回 false（请求保留）。 */
     private static boolean addAndRemoveEntity(Level level, BlockPos pos, Direction dir, RespawnRequest request) {
-        EntityType type = request.getEntityType();
+        EntityType<?> type = request.getEntityType();
         if (type != null) {
             Entity entity = type.create(level, EntitySpawnReason.TRIGGERED);
             if (entity instanceof LivingEntity living) {
@@ -80,8 +80,8 @@ public class PetBedBlockEntity extends BlockEntity {
                 }
                 living.setPos(Vec3.upFromBottomCenterOf(pos, 0.8F));
                 living.setHealth(living.getMaxHealth());
-                if (!request.nametag().isEmpty()) {
-                    living.setCustomName(Component.translatable(request.nametag()));
+                if (!living.hasCustomName() && !request.nametag().isEmpty()) {
+                    living.setCustomName(Component.literal(request.nametag()));
                 }
                 switch (dir) {
                     case NORTH:
@@ -103,7 +103,7 @@ public class PetBedBlockEntity extends BlockEntity {
                 if (living instanceof TamableAnimal) {
                     ((TamableAnimal) living).setOrderedToSit(true);
                 }
-                level.addFreshEntity(living);
+                if (!level.addFreshEntity(living)) return false;
                 Entity owner = TameableUtils.getOwnerOf(entity);
                 if (owner instanceof Player) {
                     ((Player) owner).sendSystemMessage(Component.translatable("message.pet_home.respawn", entity.getName()));
@@ -116,13 +116,14 @@ public class PetBedBlockEntity extends BlockEntity {
 
     /** 床被拆后重置周边 10×5×10 格内绑定到本床的宠物：解绑其床坐标并通知主人。 */
     public void resetBedsForNearbyPets() {
-        Predicate<Entity> pet = (animal) -> TameableUtils.isTamed(animal) && TameableUtils.getPetBedPos((LivingEntity) animal) != null && TameableUtils.getPetBedPos((LivingEntity) animal).equals(this.getBlockPos());
-        List<LivingEntity> list = level.getEntitiesOfClass(LivingEntity.class, new AABB(this.getBlockPos().offset(-10, -5, -10).getCenter(), this.getBlockPos().offset(10, 5, 10).getCenter()), EntitySelector.NO_SPECTATORS.and(pet));
-        for (LivingEntity entity : list) {
-            Entity owner = TameableUtils.getOwnerOf(entity);
-            if (owner instanceof Player) {
-                ((Player) owner).sendSystemMessage(Component.translatable("message.pet_home.remove_respawn", entity.getName()));
-                TameableUtils.removePetBedPos(entity);
+        if (level == null || level.isClientSide()) return;
+        var area = AABB.ofSize(Vec3.atCenterOf(getBlockPos()), 20, 10, 20);
+        for (LivingEntity pet : level.getEntitiesOfClass(LivingEntity.class, area, EntitySelector.NO_SPECTATORS)) {
+            if (!TameableUtils.isTamed(pet) || !getBlockPos().equals(TameableUtils.getPetBedPos(pet))
+                    || !RespawnRequest.matchesDimension(TameableUtils.getPetBedDimension(pet), level.dimension())) continue;
+            TameableUtils.removePetBedPos(pet);
+            if (TameableUtils.getOwnerOf(pet) instanceof Player owner) {
+                owner.sendSystemMessage(Component.translatable("message.pet_home.remove_respawn", pet.getName()));
             }
         }
     }

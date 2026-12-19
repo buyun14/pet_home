@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.UUID;
 
 /**
@@ -45,8 +46,10 @@ public class LanternRequest {
         return this.entityType;
     }
 
-    public EntityType getEntityType() {
-        return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(this.entityType));
+    @Nullable
+    public EntityType<?> getEntityType() {
+        Identifier id = Identifier.tryParse(this.entityType);
+        return id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
     }
 
     public UUID getOwnerUUID() {
@@ -65,9 +68,11 @@ public class LanternRequest {
         return this.dimension;
     }
 
-    /** 把存档里的维度字符串解析回 {@code ResourceKey<Level>}（getServer().getLevel(...) 用）；字符串非法时抛异常，由调用方保证来源合法。 */
+    /** 把存档里的维度字符串解析回 {@code ResourceKey<Level>}；非法时返回 {@code null}。 */
+    @Nullable
     public ResourceKey<Level> getDimensionKey() {
-        return ResourceKey.create(Registries.DIMENSION, Identifier.parse(this.dimension));
+        Identifier id = Identifier.tryParse(this.dimension);
+        return id == null ? null : ResourceKey.create(Registries.DIMENSION, id);
     }
 
     public BlockPos getChunkPosition() {

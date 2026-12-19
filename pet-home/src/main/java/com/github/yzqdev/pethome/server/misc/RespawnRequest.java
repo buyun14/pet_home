@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 
-import java.util.Optional;
+import javax.annotation.Nullable;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -40,9 +40,15 @@ public record RespawnRequest(
     );
 
 
-    /** 解析实体类型；id 非法时 {@code BuiltInRegistries.ENTITY_TYPE.getValue} 返回原版默认（pig），不会抛异常。 */
+    /** 缺失模组实体时保留复活请求，避免按默认生物复活。 */
+    @Nullable
     public EntityType<?> getEntityType() {
-        return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(this.entityType));
+        return BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(entityType)).orElse(null);
+    }
+
+    public static boolean matchesDimension(String saved, ResourceKey<Level> key) {
+        // 旧版宠物床写入的是 ResourceKey.toString()。
+        return processDimension(key).equals(saved) || key.toString().equals(saved);
     }
 
     /** 维度键 → 存档字符串（26.1 用 {@code ResourceKey#identifier}，1.21 是 {@code location()}）。 */

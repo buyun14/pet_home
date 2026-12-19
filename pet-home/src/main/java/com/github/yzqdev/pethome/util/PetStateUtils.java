@@ -1,62 +1,12 @@
 package com.github.yzqdev.pethome.util;
 
-
-import com.github.yzqdev.pethome.PHConstants;
-import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.PetHomeMod;
-import net.minecraft.world.entity.animal.fox.Fox;
-import net.minecraft.world.entity.animal.rabbit.Rabbit;
-import net.minecraft.world.entity.animal.axolotl.Axolotl;
-import net.minecraft.world.entity.animal.frog.Frog;
 import com.github.yzqdev.pethome.datagen.PHEnchantments;
-import com.github.yzqdev.pethome.server.entity.HighlightedBlockEntity;
-import com.github.yzqdev.pethome.server.NbtKeys;
-import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
-import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
-import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NumericTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.util.Mth;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.util.LandRandomPos;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueOutput;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.common.Tags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 import javax.annotation.Nullable;
-import java.util.*;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 /**
  * 宠物状态与计时器：护盾/光环/音波/墙/威吓/无敌/冻结等计时器、暗影挥拳状态、宠物床坐标与维度
@@ -67,13 +17,13 @@ final class PetStateUtils {
     private PetStateUtils() {}
     /** 烈焰保护的剩余护盾格数（0..2×等级），由 EntityTickHandler 充能、EntityHurtHandler 消耗。 */
     static int getBlazingProtectionBars(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.getIntOr(PetDataKeys.BLAZING_PROTECTION_BARS, 0);
     }
 
     /** 烈焰保护下一格护盾的充能倒计时（tick）。 */
     static int getBlazingProtectionCooldown(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.getIntOr(PetDataKeys.BLAZING_PROTECTION_COOLDOWN, 0);
     }
 
@@ -108,7 +58,7 @@ final class PetStateUtils {
 
     /** 音波轰击的下次可施放时间戳（level game time，非倒计时）。 */
     static long getSonicboomAuraTime(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.getLongOr(PetDataKeys.Sonic_boom_TIME, 0L);
     }
 
@@ -120,7 +70,7 @@ final class PetStateUtils {
 
     /** 治愈光环的「受击冲能」标记（宠物或主人附近受伤时置 true，下一 tick 提前进入施法相位）。 */
     static boolean getHealingAuraImpulse(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.getBooleanOr(PetDataKeys.HEALING_AURA_IMPULSE, false);
     }
 
@@ -132,7 +82,7 @@ final class PetStateUtils {
 
     /** 念力墙冷却倒计时（tick），EntityTickHandler 控制组递减。 */
     static int getPsychicWallCooldown(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.getIntOr(PetDataKeys.PSYCHIC_WALL_COOLDOWN, 0);
     }
 
@@ -144,7 +94,7 @@ final class PetStateUtils {
 
     /** 暗影手/引力共用目标槽：存目标实体 id（-1 无），读写都经 citadel tag 同步给客户端渲染。 */
     static int getPetAttackTargetID(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return !tag.contains(PetDataKeys.ATTACK_TARGET_ENTITY) ? -1 : tag.getIntOr(PetDataKeys.ATTACK_TARGET_ENTITY, 0);
     }
 
@@ -156,6 +106,7 @@ final class PetStateUtils {
     }
 
     static void setPetAttackTarget(LivingEntity enchanted, int id) {
+        if (getPetAttackTargetID(enchanted) == id) return;
         CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
         tag.putInt(PetDataKeys.ATTACK_TARGET_ENTITY, id);
         PetDataSync.sync(enchanted, tag);
@@ -163,7 +114,7 @@ final class PetStateUtils {
 
     /** intimidation（威吓）剩余威吓 tick 数；&gt;0 期间只驱赶不重触发（scareRandomMonsters 里递减）。 */
     static int getIntimidationCooldown(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.getIntOr(PetDataKeys.INTIMIDATION_COOLDOWN, 0);
     }
 
@@ -176,7 +127,7 @@ final class PetStateUtils {
     /** immunity_frame 剩余无敌 tick（EntityInvulnerabilityCheck 消费）；未戴该附魔恒 0。 */
     static int getImmuneTime(LivingEntity enchanted) {
         if (PetEnchantmentUtils.hasEnchant(enchanted, PHEnchantments.IMMUNITY_FRAME)) {
-            CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+            CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
             return tag.getIntOr(PetDataKeys.IMMUNITY_TIME_TAG, 0);
         }
         return 0;
@@ -207,7 +158,7 @@ final class PetStateUtils {
 
     /** void_cloud 缓降期间把下落距离同步进 citadel tag（服务端写、客户端读，供粒子/渲染层使用）。 */
     static float getFallDistance(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.getFloatOr(PetDataKeys.FALL_DISTANCE_SYNC, 0.0F);
     }
 
@@ -220,8 +171,17 @@ final class PetStateUtils {
 
     /** 暗影手出拳间隔倒计时（tick，出拳置 5 递减）。 */
     static int getShadowPunchCooldown(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return tag.getIntOr(PetDataKeys.SHADOW_PUNCH_COOLDOWN, 0);
+    }
+
+    /** 一次出拳只替换一次附件，避免发送中间状态。 */
+    static void setShadowPunchState(LivingEntity pet, int cooldown, int[] progress, int[] striking) {
+        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(pet);
+        tag.putInt(PetDataKeys.SHADOW_PUNCH_COOLDOWN, cooldown);
+        tag.putIntArray(PetDataKeys.SHADOW_PUNCH_TIMES, progress.clone());
+        tag.putIntArray(PetDataKeys.SHADOW_PUNCH_STRIKING, striking.clone());
+        PetDataSync.sync(pet, tag);
     }
 
     static void setShadowPunchCooldown(LivingEntity enchanted, int time) {
@@ -232,42 +192,47 @@ final class PetStateUtils {
 
     /** 每只暗影手的出拳进度（0..10，数组按附魔等级对应各只手）；同步到客户端供 {@code ClientGameEvents.shadowPunchRenderData} 插值。 */
     static int[] getShadowPunchTimes(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-        return tag.getIntArray(PetDataKeys.SHADOW_PUNCH_TIMES).orElse(new int[0]);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
+        return tag.getIntArray(PetDataKeys.SHADOW_PUNCH_TIMES).map(int[]::clone).orElseGet(() -> new int[0]);
     }
 
     static void setShadowPunchTimes(LivingEntity enchanted, int[] times) {
         CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-        tag.putIntArray(PetDataKeys.SHADOW_PUNCH_TIMES, times);
+        tag.putIntArray(PetDataKeys.SHADOW_PUNCH_TIMES, times.clone());
         PetDataSync.sync(enchanted, tag);
     }
 
     /** 各只暗影手是否处于出拳中（0=收回，1=打出），与 {@link #getShadowPunchTimes} 一起构成状态机。 */
     static void setShadowPunchStriking(LivingEntity enchanted, int[] times) {
         CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-        tag.putIntArray(PetDataKeys.SHADOW_PUNCH_STRIKING, times);
+        tag.putIntArray(PetDataKeys.SHADOW_PUNCH_STRIKING, times.clone());
         PetDataSync.sync(enchanted, tag);
     }
 
     static int[] getShadowPunchStriking(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-        return tag.getIntArray(PetDataKeys.SHADOW_PUNCH_STRIKING).orElse(new int[0]);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
+        return tag.getIntArray(PetDataKeys.SHADOW_PUNCH_STRIKING).map(int[]::clone).orElseGet(() -> new int[0]);
     }
 
     /** 宠物绑定的宠物床坐标（存 citadel tag，{@code HasPetBed=false} 或坐标缺失时返回 {@code null}）。 */
     @Nullable
     static BlockPos getPetBedPos(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         if (tag.getBooleanOr(PetDataKeys.HAS_PET_BED, false) && tag.contains(PetDataKeys.PET_BED_X) && tag.contains(PetDataKeys.PET_BED_Y) && tag.contains(PetDataKeys.PET_BED_Z)) {
             return new BlockPos(tag.getIntOr(PetDataKeys.PET_BED_X, 0), tag.getIntOr(PetDataKeys.PET_BED_Y, 0), tag.getIntOr(PetDataKeys.PET_BED_Z, 0));
         }
         return null;
     }
 
-    /** 绑定宠物床（站上宠物床时调用）；只写坐标，维度由 {@link #setPetBedDimension} 单独写入。 */
+    /** 同一次同步写入坐标和维度。 */
     static void setPetBedPos(LivingEntity enchanted, BlockPos petBed) {
+        String dimension = enchanted.level().dimension().identifier().toString();
+        if (petBed.equals(getPetBedPos(enchanted)) && dimension.equals(getPetBedDimension(enchanted))) {
+            return;
+        }
         CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
         tag.putBoolean(PetDataKeys.HAS_PET_BED, true);
+        tag.putString(PetDataKeys.PET_BED_DIMENSION, dimension);
         tag.putInt(PetDataKeys.PET_BED_X, petBed.getX());
         tag.putInt(PetDataKeys.PET_BED_Y, petBed.getY());
         tag.putInt(PetDataKeys.PET_BED_Z, petBed.getZ());
@@ -283,7 +248,7 @@ final class PetStateUtils {
 
     /** 宠物床所在维度的字符串形式（如 {@code minecraft:overworld}）；未写入时按主世界处理。 */
     static String getPetBedDimension(LivingEntity enchanted) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
+        CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
         return !tag.contains(PetDataKeys.PET_BED_DIMENSION) ? "minecraft:overworld" : tag.getStringOr(PetDataKeys.PET_BED_DIMENSION, "");
     }
 

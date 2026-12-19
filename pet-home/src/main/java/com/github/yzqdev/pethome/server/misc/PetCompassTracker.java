@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.server.misc;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.PHConstants;
+import com.github.yzqdev.pethome.server.item.PHItemRegistry;
 import com.github.yzqdev.pethome.datagen.LangDefinition;
 import com.github.yzqdev.pethome.network.PetCompassDataPacket;
 import com.github.yzqdev.pethome.server.entity.RecallBallEntity;
@@ -20,7 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
@@ -87,92 +87,64 @@ public class PetCompassTracker {
         if (data == null) {
             return;
         }
-        UUID petId = ensurePetId(pet);
         UUID ownerUUID = TameableUtils.getOwnerUUIDOf(pet);
-        if (ownerUUID == null) {
-            return;
-        }
-        PetRecord updated = new PetRecord(
-                petId,
-                ownerUUID,
-                BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).toString(),
-                pet.getName().getString(),
-                pet.level().dimension().identifier().toString(),
-                pet.getBlockX(), pet.getBlockY(), pet.getBlockZ(),
-                pet.getUUID().toString(),
-                pet.level().getGameTime(),
-                true);
+        if (ownerUUID == null) return;
+        UUID petId = ensurePetId(pet);
+        String type = BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).toString();
+        String name = pet.getName().getString();
+        String dimension = pet.level().dimension().identifier().toString();
         PetRecord existing = data.getPetRecord(petId);
-        if (existing != null && sameData(existing, updated) && !existing.inBall) {
+        if (existing != null && existing.alive && !existing.inBall
+                && existing.ownerId.equals(ownerUUID) && existing.entityType.equals(type)
+                && existing.displayName.equals(name) && existing.dimension.equals(dimension)
+                && existing.x == pet.getBlockX() && existing.y == pet.getBlockY() && existing.z == pet.getBlockZ()
+                && existing.entityUuid.equals(pet.getStringUUID())) {
             return;
         }
-        // 宠物实体上线（含宝盒重建）：inBall 标记随之清除
-        if (existing != null) {
-            updated.inBall = false;
-        }
-        data.putPetRecord(updated);
+        data.putPetRecord(new PetRecord(petId, ownerUUID, type, name, dimension,
+                pet.getBlockX(), pet.getBlockY(), pet.getBlockZ(), pet.getStringUUID(), pet.level().getGameTime(), true));
     }
 
-    /** 宠物被召回宝盒收存：档案标记 inBall，位置/维度改为宝盒落点（实体已 discard，之后按宝盒定位）。 */
     public static void onPetCapturedByRecallBall(LivingEntity pet, RecallBallEntity ball) {
-        if (pet.level().isClientSide()) {
-            return;
-        }
-        UUID petId = getPetId(pet);
-        if (petId == null) {
-            return;
-        }
+        capture(pet, ball, "recall");
+    }
+
+    public static void onPetCapturedByNet(LivingEntity pet, @Nullable Entity container) {
+        capture(pet, container, "net");
+    }
+
+    private static void capture(LivingEntity pet, @Nullable Entity container, String kind) {
         PHWorldData data = PHWorldData.get(pet.level());
-        if (data == null) {
-            return;
+        if (data == null) return;
+        PetRecord record = data.getPetRecord(getPetId(pet));
+        if (record == null && TameableUtils.isTamed(pet)) {
+            updateRecord(pet);
+            UUID petId = getPetId(pet);
+            record = petId == null ? null : data.getPetRecord(petId);
         }
-        PetRecord record = data.getPetRecord(petId);
-        if (record == null) {
-            return;
-        }
+        if (record == null) return;
         record.inBall = true;
-        record.ballUuid = ball.getUUID().toString();
-        record.ballKind = "recall";
-        record.dimension = ball.level().dimension().identifier().toString();
-        record.x = ball.getBlockX();
-        record.y = ball.getBlockY();
-        record.z = ball.getBlockZ();
+        record.ballKind = kind;
+        record.ballUuid = container == null ? "" : container.getStringUUID();
+        if (container != null) setPosition(record, container);
         record.lastKnownTime = pet.level().getGameTime();
         data.putPetRecord(record);
     }
 
-    /**
-     * 宠物被宠物球（补兽网）收存：与宝盒同构地标记 inBall，位置改为「装宠物的物品」所在处。
-     * 宠物球里的宠物是 ItemEntity（掉落物）或已在玩家背包，故入参按 {@link Entity} 取落点——
-     * 无掉落物（直接进背包）时退化为玩家位置。不接这条链路时，档案会一直指向已 discard 的旧实体 UUID，
-     * 罗盘显示「状态：未加载」且召回走强载队列必然超时失败。
-     */
-    public static void onPetCapturedByNet(LivingEntity pet, @Nullable Entity container) {
-        if (pet.level().isClientSide()) {
+    private static void setPosition(PetRecord record, Entity entity) {
+        record.dimension = entity.level().dimension().identifier().toString();
+        record.x = entity.getBlockX();
+        record.y = entity.getBlockY();
+        record.z = entity.getBlockZ();
+    }
+
+    static void updateContainerPosition(PHWorldData data, PetRecord record, Entity container) {
+        if (data == null || (record.x == container.getBlockX() && record.y == container.getBlockY()
+                && record.z == container.getBlockZ() && record.dimension.equals(container.level().dimension().identifier().toString()))) {
             return;
         }
-        UUID petId = getPetId(pet);
-        if (petId == null) {
-            return;
-        }
-        PHWorldData data = PHWorldData.get(pet.level());
-        if (data == null) {
-            return;
-        }
-        PetRecord record = data.getPetRecord(petId);
-        if (record == null) {
-            return;
-        }
-        record.inBall = true;
-        if (container != null) {
-            record.ballUuid = container.getUUID().toString();
-            record.ballKind = "net";
-            record.dimension = container.level().dimension().identifier().toString();
-            record.x = container.getBlockX();
-            record.y = container.getBlockY();
-            record.z = container.getBlockZ();
-        }
-        record.lastKnownTime = pet.level().getGameTime();
+        setPosition(record, container);
+        record.lastKnownTime = container.level().getGameTime();
         data.putPetRecord(record);
     }
 
@@ -205,26 +177,53 @@ public class PetCompassTracker {
         }
     }
 
-    private static boolean sameData(PetRecord a, PetRecord b) {
-        return a.ownerId.equals(b.ownerId)
-                && a.entityType.equals(b.entityType)
-                && a.displayName.equals(b.displayName)
-                && a.dimension.equals(b.dimension)
-                && a.x == b.x && a.y == b.y && a.z == b.z
-                && a.entityUuid.equals(b.entityUuid)
-                && a.alive == b.alive;
+    /** 宠物放生：仅服务端按 PetId 移除罗盘档案。 */
+    public static void onPetReleased(LivingEntity pet) {
+        if (pet.level().isClientSide()) {
+            return;
+        }
+        UUID petId = getPetId(pet);
+        if (petId == null) {
+            return;
+        }
+        PHWorldData data = PHWorldData.get(pet.level());
+        if (data != null) {
+            data.removePetRecord(petId);
+        }
     }
 
-    // ==================== GUI 数据打包 ====================
+    static boolean canUseCompass(ServerPlayer player) {
+        return PetHomeConfig.petCompassEnable && player.isAlive() && player.isHolding(PHItemRegistry.PET_COMPASS.get());
+    }
 
-    /** 玩家右键罗盘（C2S pet_compass_open）：按 owner 打包档案 + 动态状态 + 配置开关，S2C 发回 */
+    @Nullable
+    static PetRecord ownedRecord(ServerPlayer player, CompoundTag tag) {
+        PHWorldData data = PHWorldData.get(player.level());
+        if (data == null) return null;
+        try {
+            PetRecord record = data.getPetRecord(UUID.fromString(tag.getStringOr("PetId", "")));
+            return record != null && record.ownerId.equals(player.getUUID()) ? record : null;
+        } catch (IllegalArgumentException invalidId) {
+            return null;
+        }
+    }
+
     public static void handleOpenRequest(ServerPlayer player) {
         if (!PetHomeConfig.petCompassEnable) {
             player.sendSystemMessage(Component.translatable("message.pet_home.pet_compass.disabled"));
-            return;
+        } else if (canUseCompass(player)) {
+            sendRecords(player, false);
         }
+    }
+
+    static void refresh(ServerPlayer player) {
+        if (canUseCompass(player)) sendRecords(player, true);
+    }
+
+    private static void sendRecords(ServerPlayer player, boolean refreshOnly) {
         PHWorldData data = PHWorldData.get(player.level());
         CompoundTag out = new CompoundTag();
+        out.putBoolean("RefreshOnly", refreshOnly);
         out.putBoolean("CfgToPet", PetHomeConfig.petCompassTeleportPlayerToPet);
         out.putBoolean("CfgToPlayer", PetHomeConfig.petCompassTeleportPetToPlayer);
         int count = 0;
@@ -240,8 +239,8 @@ public class PetCompassTracker {
                 entry.putLong("LastTime", record.lastKnownTime);
                 boolean loaded = false;
                 boolean alive = record.alive;
-                // 动态状态：实体在线则用实时位置（并顺手回写档案，保证「最后已知位置」新鲜）
-                Entity entity = findEntityByEntityUuid(player, record.entityUuid);
+                // 在线实体使用实时位置，收存状态按容器定位。
+                Entity entity = record.inBall ? null : findEntityByEntityUuid(player, record.entityUuid);
                 if (entity instanceof LivingEntity living && living.isAlive()) {
                     // 所有权校验：宠物被放生/转让后清除旧主档案
                     UUID liveOwner = TameableUtils.getOwnerUUIDOf(living);
@@ -272,26 +271,23 @@ public class PetCompassTracker {
                     entry.putInt("X", record.x);
                     entry.putInt("Y", record.y);
                     entry.putInt("Z", record.z);
-                    if (alive) {
+                    if (alive && !record.inBall) {
                         entry.putInt("Dist", (int) player.position().distanceTo(
-                                new BlockPos(record.x, record.y, record.z).getCenter()));
+                                Vec3.atCenterOf(new BlockPos(record.x, record.y, record.z))));
                     }
                     // 宝盒中的宠物：按宝盒实体定位（宝盒可能被水流/活塞移动过），找到则刷新档案坐标
                     if (record.inBall) {
                         Entity ball = findEntityByEntityUuid(player, record.ballUuid);
                         if (ball != null && ball.isAlive()) {
-                            record.dimension = ball.level().dimension().identifier().toString();
-                            record.x = ball.getBlockX();
-                            record.y = ball.getBlockY();
-                            record.z = ball.getBlockZ();
-                            data.putPetRecord(record);
+                            updateContainerPosition(data, record, ball);
+                            entry.putLong("LastTime", record.lastKnownTime);
                         }
                         entry.putString("Dim", record.dimension);
                         entry.putInt("X", record.x);
                         entry.putInt("Y", record.y);
                         entry.putInt("Z", record.z);
                         entry.putInt("Dist", (int) player.position().distanceTo(
-                                new BlockPos(record.x, record.y, record.z).getCenter()));
+                                Vec3.atCenterOf(new BlockPos(record.x, record.y, record.z))));
                     }
                 }
                 entry.putBoolean("Loaded", loaded);
@@ -321,15 +317,7 @@ public class PetCompassTracker {
         } catch (IllegalArgumentException e) {
             return true;
         }
-        // 服务器实例与玩家同进程，按档案维度解析目标 level；拿不到（维度失效）时保守判为「不失效」
-        MinecraftServer server = null;
-        if (player != null && player.level() instanceof ServerLevel sl) {
-            server = sl.getServer();
-        }
-        if (server == null) {
-            return false;
-        }
-        ServerLevel level = resolveServerLevel(server, record.dimension);
+        ServerLevel level = resolveServerLevel(player.level().getServer(), record.dimension);
         if (level == null) {
             return false;
         }
@@ -340,36 +328,20 @@ public class PetCompassTracker {
     }
 
     @Nullable
-    private static ServerLevel resolveServerLevel(MinecraftServer server, String dimension) {
-        try {
-            return server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(dimension)));
-        } catch (Exception e) {
-            return null;
-        }
+    static ServerLevel resolveServerLevel(MinecraftServer server, String dimension) {
+        Identifier id = Identifier.tryParse(dimension);
+        return id == null ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, id));
     }
 
-    /** 删除（遗忘）宠物档案：仅移除罗盘档案，不动实体本身——万一宠物其实还活着（如在别人那儿），删档只是不再显示。 服务端校验档案所有权，防伪造包删他人档案。 */
+    /** 仅允许删除本人已失效的档案，服务端重新检查区块状态。 */
     public static void handleForgetRequest(ServerPlayer player, CompoundTag tag) {
-        if (!PetHomeConfig.petCompassEnable) {
-            return;
-        }
-        UUID petId;
-        try {
-            petId = UUID.fromString(tag.getStringOr("PetId", ""));
-        } catch (IllegalArgumentException e) {
-            return;
-        }
-        PHWorldData data = PHWorldData.get(player.level());
-        if (data == null) {
-            return;
-        }
-        PetRecord record = data.getPetRecord(petId);
-        if (record == null || !record.ownerId.equals(player.getUUID())) {
-            return;
-        }
-        data.removePetRecord(petId);
+        if (!canUseCompass(player)) return;
+        PetRecord record = ownedRecord(player, tag);
+        if (record == null || !record.alive || record.inBall || !isRecordStale(player, record)
+                || findEntityByEntityUuid(player, record.entityUuid) != null) return;
+        PHWorldData.get(player.level()).removePetRecord(record.petId);
         player.sendSystemMessage(Component.translatable(LangDefinition.message("pet_compass.forgotten")));
-        handleOpenRequest(player);
+        refresh(player);
     }
 
     /**
@@ -404,7 +376,7 @@ public class PetCompassTracker {
     static Entity findEntityByEntityUuid(ServerPlayer player, String entityUuid) {
         try {
             UUID uuid = UUID.fromString(entityUuid);
-            return player.level() instanceof ServerLevel serverLevel ? serverLevel.getEntityInAnyDimension(uuid) : null;
+            return player.level().getEntityInAnyDimension(uuid);
         } catch (IllegalArgumentException e) {
             return null;
         }

@@ -2,13 +2,9 @@ package com.github.yzqdev.pethome.server.misc;
 
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
-import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -26,7 +22,7 @@ public class PHWorldData extends SavedData {
 
     private static final String NAME = "pet_home_world_data";
     private final List<RespawnRequest> respawnRequestList = new ArrayList<>();
-    private final List<LanternRequest> lanternRequestList = new ArrayList<>();
+    private final Map<UUID, LanternRequest> lanternRequests = new LinkedHashMap<>();
     /** 宠物罗盘档案：petId（永久身份）→ PetRecord。宠物死亡/复活只改字段不删档。 */
     private final Map<UUID, PetRecord> petRecords = new HashMap<>();
 
@@ -38,7 +34,7 @@ public class PHWorldData extends SavedData {
     private PHWorldData(List<RespawnRequest> respawnRequestList, List<LanternRequest> lanternRequestList, Map<String, PetRecord> petRecords) {
         super();
         this.respawnRequestList.addAll(respawnRequestList);
-        this.lanternRequestList.addAll(lanternRequestList);
+        lanternRequestList.forEach(request -> lanternRequests.put(request.getPetUUID(), request));
         petRecords.forEach((key, record) -> this.petRecords.put(UUID.fromString(key), record));
     }
 
@@ -58,7 +54,7 @@ public class PHWorldData extends SavedData {
     public static final Codec<PHWorldData> CODEC = RecordCodecBuilder.create(instance ->
             instance.group(
                     RespawnRequest.CODEC.listOf().optionalFieldOf("RespawnList", List.of()).forGetter(d -> d.respawnRequestList),
-                    LANTERN_REQUEST_CODEC.listOf().optionalFieldOf("LanternList", List.of()).forGetter(d -> d.lanternRequestList),
+                    LANTERN_REQUEST_CODEC.listOf().optionalFieldOf("LanternList", List.of()).forGetter(d -> List.copyOf(d.lanternRequests.values())),
                     Codec.unboundedMap(Codec.STRING, PetRecord.CODEC).optionalFieldOf("PetRecords", Map.of()).forGetter(d -> {
                         Map<String, PetRecord> out = new HashMap<>();
                         d.petRecords.forEach((petId, record) -> out.put(petId.toString(), record));
@@ -94,16 +90,16 @@ public class PHWorldData extends SavedData {
 
     /** 复活成功/床被拆时移除请求；标记存档脏。 */
     public void removeRespawnRequest(RespawnRequest request) {
-        this.respawnRequestList.remove(request);
-        setDirty();
+        if (respawnRequestList.remove(request)) {
+            setDirty();
+        }
     }
 
     /** 按「请求维度 + 床坐标」过滤复活请求（PetBedBlockEntity.tick 复活时用；请求的维度须与床所在维度一致才会在该床复活）。 */
     public List<RespawnRequest> getRespawnRequestsFor(Level level, BlockPos pos) {
         List<RespawnRequest> list = new ArrayList<>();
-        String dimension = level.dimension().toString();
         for (RespawnRequest request : this.respawnRequestList) {
-            if (dimension.equals(request.dimension()) && pos.equals(request.bedPosition())) {
+            if (pos.equals(request.bedPosition()) && RespawnRequest.matchesDimension(request.dimension(), level.dimension())) {
                 list.add(request);
             }
         }
@@ -112,26 +108,28 @@ public class PHWorldData extends SavedData {
 
     /** 记录一条走失宠物（实体随区块卸载且处于跟随态时由 ServerEvent.onEntityLeaveWorld 写入）；标记存档脏。 */
     public void addLanternRequest(LanternRequest request) {
-        this.lanternRequestList.add(request);
+        lanternRequests.put(request.getPetUUID(), request);
         setDirty();
     }
 
     /** 删除单条灯笼请求；标记存档脏。 */
     public void removeLanternRequest(LanternRequest request) {
-        this.lanternRequestList.remove(request);
-        setDirty();
+        if (lanternRequests.remove(request.getPetUUID(), request)) {
+            setDirty();
+        }
     }
 
-    /** 清除该宠物的全部灯笼请求（实体重新 join 世界时由 ServerEvent.onEntityJoinWorldEvent 调用，即使请求不存在也 setDirty）。 */
+    /** 清除该宠物的全部灯笼请求（实体重新 join 世界时由 ServerEvent.onEntityJoinWorldEvent 调用）。 */
     public void removeMatchingLanternRequests(UUID reloaded) {
-        this.lanternRequestList.removeIf(request -> request.getPetUUID().equals(reloaded));
-        setDirty();
+        if (lanternRequests.remove(reloaded) != null) {
+            setDirty();
+        }
     }
 
     /** 取某主人名下全部走失宠物的灯笼请求（灯笼 tick 按 64 格内玩家拉取）。 */
     public List<LanternRequest> getLanternRequestsFor(UUID uuid) {
         List<LanternRequest> list = new ArrayList<>();
-        for (LanternRequest request : this.lanternRequestList) {
+        for (LanternRequest request : lanternRequests.values()) {
             if (uuid.equals(request.getOwnerUUID())) {
                 list.add(request);
             }

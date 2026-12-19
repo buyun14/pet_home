@@ -39,7 +39,6 @@ public class CitadelEntityData {
      * 内容与当前附件相等时直接返回（no-op，不触发同步）；否则 {@code setData} 换成传入实例——
      * NeoForge 对 synced 附件的 setData 会自动把新值广播给所有追踪者（并给新观察者做初始同步）。
      * 副作用：换实例使 {@link PetEnchantCache} 的引用比对失效，下次查询重建缓存。
-     * 与 {@link TameableUtils#sync} 的区别：本方法不做客户端→服务端的 C2S 上行。
      */
     public static void setCitadelTag(LivingEntity entity, CompoundTag tag) {
         CompoundTag current = entity.getExistingDataOrNull(PHAttachments.PETHOME_DATA);

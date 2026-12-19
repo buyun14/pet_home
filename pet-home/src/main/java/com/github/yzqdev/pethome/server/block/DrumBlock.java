@@ -5,7 +5,6 @@ package com.github.yzqdev.pethome.server.block;
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.github.yzqdev.pethome.server.misc.PHSoundRegistry;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
@@ -54,10 +53,6 @@ public class DrumBlock extends BaseEntityBlock {
         this.registerDefaultState(this.stateDefinition.any().setValue(COMMAND, 0).setValue(POWERED, Boolean.valueOf(false)));
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return null;
-    }
 
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> context) {
         context.add(COMMAND, POWERED);

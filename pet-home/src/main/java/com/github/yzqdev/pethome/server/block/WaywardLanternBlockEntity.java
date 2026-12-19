@@ -4,19 +4,20 @@ package com.github.yzqdev.pethome.server.block;
 import com.github.yzqdev.pethome.PHModLogger;
 import com.github.yzqdev.pethome.server.misc.LanternRequest;
 import com.github.yzqdev.pethome.server.misc.PHWorldData;
+import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -62,21 +63,9 @@ public class WaywardLanternBlockEntity extends BlockEntity {
         super(PHTileEntityRegistry.WAYWARD_LANTERN.get(), pos, state);
     }
 
-    /**
-     * 灯笼被破坏或随区块卸载时，释放本灯笼强载的区块——FORCED 票据随存档持久化，
-     * 不在这里释放会永久残留（对齐 1.20 侧的 setRemoved 清理）。
-     */
     @Override
     public void setRemoved() {
-        if (this.level instanceof ServerLevel serverLevel) {
-            for (WorkingRequest working : this.workingRequests) {
-                ServerLevel targetLevel = getTargetLevel(serverLevel, working.request);
-                if (targetLevel != null) {
-                    loadChunksAround(targetLevel, working.request.getChunkPosition(), false);
-                }
-            }
-        }
-        this.workingRequests.clear();
+        workingRequests.clear();
         super.setRemoved();
     }
 
@@ -126,31 +115,56 @@ public class WaywardLanternBlockEntity extends BlockEntity {
                     iterator.remove();
                     continue;
                 }
-                loadChunksAround(targetLevel, request.getChunkPosition(), true);
+                if (working.ticksWaiting % ChunkLoader.REFRESH_INTERVAL == 0) {
+                    ChunkLoader.refresh(targetLevel, request.getChunkPosition(), 1);
+                }
                 Entity entityFromChunk = targetLevel.getEntity(request.getPetUUID());
                 working.ticksWaiting++;
                 // 强载区块内的实体要等几个 tick 才加载完，需多等几拍再取
                 if (entityFromChunk != null || working.ticksWaiting > ENTITY_LOAD_TIMEOUT) {
                     working.ticksWaiting = 0;
                     if (entityFromChunk != null) {
+                        if (!entityFromChunk.isAlive() || !request.getOwnerUUID().equals(TameableUtils.getOwnerUUIDOf(entityFromChunk))) {
+                            te.finishedRequests.add(request.getPetUUID());
+                            iterator.remove();
+                            continue;
+                        }
                         BlockPos putAt = getPlaceFor(entityFromChunk, serverLevel, pos, level.getRandom());
                         // 传送前清零下落距离（跨维度路径 restoreFrom 会复制旧值，放后面就无效了）
                         entityFromChunk.fallDistance = 0.0F;
+                        Entity arrived;
                         if (targetLevel == serverLevel) {
                             entityFromChunk.teleportTo(putAt.getX() + 0.5F, putAt.getY(), putAt.getZ() + 0.5F);
+                            arrived = entityFromChunk;
                         } else {
-                            // 跨维度：原版 teleportTo(ServerLevel, ...) 内部走 TeleportTransition 重建实体
-                            entityFromChunk.teleportTo(serverLevel, putAt.getX() + 0.5F, putAt.getY(), putAt.getZ() + 0.5F, Set.of(), entityFromChunk.getYRot(), entityFromChunk.getXRot(), false);
+                            // 跨维度：走 TeleportTransition 重建实体并取回新实例
+                            arrived = entityFromChunk.teleport(new TeleportTransition(
+                                    serverLevel,
+                                    new Vec3(putAt.getX() + 0.5D, putAt.getY(), putAt.getZ() + 0.5D),
+                                    Vec3.ZERO,
+                                    entityFromChunk.getYRot(),
+                                    entityFromChunk.getXRot(),
+                                    TeleportTransition.DO_NOTHING));
                         }
-                        // 用 owner UUID 在灯笼所在维度解析主人（跨维度传送后实体已重建，不能再用旧实例的 owner 引用）
-                        UUID ownerUUID = TameableUtils.getOwnerUUIDOf(entityFromChunk);
-                        Entity owner = ownerUUID != null ? serverLevel.getPlayerByUUID(ownerUUID) : null;
-                        if (owner instanceof Player) {
-                            ((Player) owner).sendSystemMessage(Component.translatable("message.pet_home.wayward_lantern_return", entityFromChunk.getName()));
+                        if (arrived == null) {
+                            working.attempts++;
+                            if (working.attempts >= MAX_ATTEMPTS) {
+                                te.abandonedRequests.add(request.getPetUUID());
+                                iterator.remove();
+                            }
+                            continue;
+                        }
+                        if (arrived instanceof LivingEntity living) {
+                            PetCompassTracker.updateRecord(living);
+                        }
+                        // 用请求中的 owner UUID 在灯笼所在维度解析主人（跨维度传送后实体已重建）
+                        Entity owner = serverLevel.getPlayerByUUID(request.getOwnerUUID());
+                        if (owner instanceof Player ownerPlayer) {
+                            ownerPlayer.sendSystemMessage(Component.translatable("message.pet_home.wayward_lantern_return", arrived.getName()));
                         }
                         te.finishedRequests.add(request.getPetUUID());
                         te.abandonedRequests.remove(request.getPetUUID());
-                        PHModLogger.debugLog("[lantern-debug] 灯笼 {} 已把 {} 传送回来", pos, entityFromChunk.getName().getString());
+                        PHModLogger.debugLog("[lantern-debug] 灯笼 {} 已把 {} 传送回来", pos, arrived.getName().getString());
                     } else {
                         working.attempts++;
                         if (working.attempts >= MAX_ATTEMPTS) {
@@ -160,7 +174,6 @@ public class WaywardLanternBlockEntity extends BlockEntity {
                             PHModLogger.debugLog("[lantern-debug] 灯笼 {} 放弃请求 {}（{}/{} 轮未在 {} 找到实体，区块 {}）", pos, request.getPetUUID(), working.attempts, MAX_ATTEMPTS, request.getDimension(), request.getChunkPosition());
                         }
                     }
-                    loadChunksAround(targetLevel, request.getChunkPosition(), false);
                 }
             }
         }
@@ -168,24 +181,8 @@ public class WaywardLanternBlockEntity extends BlockEntity {
 
     @Nullable
     private static ServerLevel getTargetLevel(ServerLevel anyLevel, LanternRequest request) {
-        return anyLevel.getServer().getLevel(request.getDimensionKey());
-    }
-
-    /** 按请求维度的区块坐标强载/卸载 3×3 区块（{@code load=false} 时释放）。 */
-    private static void loadChunksAround(ServerLevel serverLevel, BlockPos center, boolean load) {
-        // 26.1: ChunkPos 是 record（无 BlockPos 构造器、x/z 私有），直接用方块坐标算区块坐标
-        int centerChunkX = center.getX() >> 4;
-        int centerChunkZ = center.getZ() >> 4;
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
-                ChunkPos at = new ChunkPos(centerChunkX + i, centerChunkZ + j);
-                if (load) {
-                    ChunkLoader.forceLoadChunk(serverLevel, at);
-                } else {
-                    ChunkLoader.unloadChunk(serverLevel, at);
-                }
-            }
-        }
+        var key = request.getDimensionKey();
+        return key == null ? null : anyLevel.getServer().getLevel(key);
     }
 
     /** 灯笼 64 格内的玩家（拉取其名下灯笼请求的范围判定）。 */
@@ -226,9 +223,6 @@ public class WaywardLanternBlockEntity extends BlockEntity {
             }
             if (targetLevel.noCollision(entity.getType().getSpawnAABB(at.getX() + 0.5F, at.getY(), at.getZ() + 0.5F))) {
                 return at;
-            }
-            if (entity.isInWall()) {
-                return lanternPos.above();
             }
         }
         return lanternPos.above();
