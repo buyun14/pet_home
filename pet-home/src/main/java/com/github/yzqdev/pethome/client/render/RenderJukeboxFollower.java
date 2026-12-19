@@ -61,7 +61,7 @@ public class RenderJukeboxFollower
             CameraRenderState camera) {
         super.submit(state, poseStack, submitNodeCollector, camera);
         poseStack.pushPose();
-        poseStack.mulPose(
+        poseStack.rotate(
                 new org.joml.Quaternionf()
                         .rotateY(Mth.lerp(state.partialTick, state.yRotO, state.yRot) * Mth.DEG_TO_RAD));
         poseStack.translate(0, 0.1F, 0);

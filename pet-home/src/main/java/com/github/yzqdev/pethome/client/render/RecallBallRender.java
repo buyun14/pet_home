@@ -48,9 +48,9 @@ public class RecallBallRender extends EntityRenderer<RecallBallEntity, RecallBal
     public void submit(RecallBallRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         super.submit(state, poseStack, submitNodeCollector, camera);
         poseStack.pushPose();
-        poseStack.mulPose(new Quaternionf().rotateX(180F * ((float) Math.PI / 180F)));
-        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(state.partialTick, state.yRotO, state.yRot)));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(state.partialTick, state.xRotO, state.xRot)));
+        poseStack.rotate(new Quaternionf().rotateX(180F * ((float) Math.PI / 180F)));
+        poseStack.rotate(Axis.YP.rotationDegrees(Mth.lerp(state.partialTick, state.yRotO, state.yRot)));
+        poseStack.rotate(Axis.ZP.rotationDegrees(Mth.lerp(state.partialTick, state.xRotO, state.xRot)));
 
         this.recallBallModel.animateBall(state.open, state.finished);
         poseStack.translate(0, -1.65F, 0);
@@ -58,7 +58,7 @@ public class RecallBallRender extends EntityRenderer<RecallBallEntity, RecallBal
         // 原版 ModelPart 体系：renderToBuffer 即可渲染；submitModel 延迟绘制时才调 setupAnim，
         // 动画须在 submit 前就位（RecallBallRenderState 每实体独立，多实例安全）
         submitNodeCollector.submitModel(this.recallBallModel, Unit.INSTANCE, poseStack, renderType,
-                state.lightCoords, OverlayTexture.NO_OVERLAY, 0, null);
+                state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
         poseStack.popPose();
     }
 }

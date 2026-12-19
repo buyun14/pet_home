@@ -25,9 +25,9 @@ public class ChainLightningRender extends EntityRenderer<ChainLightningEntity, C
     }
 
     @Override
-    public boolean shouldRender(ChainLightningEntity entity, Frustum frustum, double x, double y, double z) {
+    public boolean shouldRender(ChainLightningEntity entity, Frustum frustum, double x, double y, double z, float partialTicks) {
         Entity next = entity.getFromEntity();
-        return next != null && frustum.isVisible(entity.getBoundingBox().minmax(next.getBoundingBox())) || super.shouldRender(entity, frustum, x, y, z);
+        return next != null && frustum.isVisible(entity.getBoundingBox().minmax(next.getBoundingBox())) || super.shouldRender(entity, frustum, x, y, z, partialTicks);
     }
 
     @Override

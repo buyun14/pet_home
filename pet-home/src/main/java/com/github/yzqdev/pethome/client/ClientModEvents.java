@@ -1,6 +1,7 @@
 package com.github.yzqdev.pethome.client;
 
 
+import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
 import com.github.yzqdev.pethome.util.ClientMobTooltip;
 import com.github.yzqdev.pethome.util.ItemMobTooltip;
@@ -12,7 +13,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 
 
-@EventBusSubscriber(value = Dist.CLIENT)
+@EventBusSubscriber(modid = PetHomeMod.MODID, value = Dist.CLIENT)
 public class ClientModEvents {
     @SubscribeEvent
     public static void registerModels(EntityRenderersEvent.RegisterRenderers event) {

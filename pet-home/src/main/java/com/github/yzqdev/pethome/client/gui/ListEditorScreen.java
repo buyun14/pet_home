@@ -228,7 +228,7 @@ public class ListEditorScreen extends Screen {
     // 丢弃还没填内容的空行；写回内存（落盘由 DropCraftConfigScreen.saveSpecs 统一做）
     working.removeIf(String::isEmpty);
     commit();
-    this.minecraft.setScreen(parent);
+    this.minecraft.gui.setScreen(parent);
   }
 
   @Override

@@ -98,7 +98,7 @@ final class GeoPetOverlayLayer extends GeoRenderLayer {
         }
 
         if (!state.hasPose(Pose.SLEEPING)) {
-            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyRot));
+            poseStack.rotate(Axis.YP.rotationDegrees(180.0F - bodyRot));
         }
 
         if (state.deathTime > 0.0F) {
@@ -107,19 +107,19 @@ final class GeoPetOverlayLayer extends GeoRenderLayer {
             if (fall > 1.0F) {
                 fall = 1.0F;
             }
-            poseStack.mulPose(Axis.ZP.rotationDegrees(fall * 90.0F));
+            poseStack.rotate(Axis.ZP.rotationDegrees(fall * 90.0F));
         } else if (state.isAutoSpinAttack) {
-            poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F - state.xRot));
-            poseStack.mulPose(Axis.YP.rotationDegrees(state.ageInTicks * -75.0F));
+            poseStack.rotate(Axis.XP.rotationDegrees(-90.0F - state.xRot));
+            poseStack.rotate(Axis.YP.rotationDegrees(state.ageInTicks * -75.0F));
         } else if (state.hasPose(Pose.SLEEPING)) {
             Direction bedOrientation = state.bedOrientation;
             float angle = bedOrientation != null ? sleepDirectionToRotation(bedOrientation) : bodyRot;
-            poseStack.mulPose(Axis.YP.rotationDegrees(angle));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F));
-            poseStack.mulPose(Axis.YP.rotationDegrees(270.0F));
+            poseStack.rotate(Axis.YP.rotationDegrees(angle));
+            poseStack.rotate(Axis.ZP.rotationDegrees(90.0F));
+            poseStack.rotate(Axis.YP.rotationDegrees(270.0F));
         } else if (state.isUpsideDown) {
             poseStack.translate(0.0F, (state.boundingBoxHeight + 0.1F) / entityScale, 0.0F);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
+            poseStack.rotate(Axis.ZP.rotationDegrees(180.0F));
         }
     }
 

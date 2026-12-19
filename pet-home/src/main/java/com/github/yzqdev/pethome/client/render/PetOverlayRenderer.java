@@ -92,7 +92,16 @@ public final class PetOverlayRenderer {
         AABB aabb = new AABB(
                 state.x - 0.5, state.y - 0.5, state.z - 0.5, state.x + 0.5, state.y + 0.5, state.z + 0.5);
         List<LivingEntity> entities = level.getEntitiesOfClass(LivingEntity.class, aabb, e -> e.getType() == state.entityType);
-        return entities.isEmpty() ? null : entities.get(0);
+        LivingEntity closest = null;
+        double bestDist = Double.MAX_VALUE;
+        for (LivingEntity candidate : entities) {
+            double dist = candidate.distanceToSqr(state.x, state.y, state.z);
+            if (dist < bestDist) {
+                bestDist = dist;
+                closest = candidate;
+            }
+        }
+        return closest;
     }
 
     /**
@@ -133,16 +142,16 @@ public final class PetOverlayRenderer {
                 float f2 = (float) (-(Mth.atan2(d1, d4) * (180F / Math.PI)));
 
                 poseStack.pushPose();
-                poseStack.mulPose(Axis.YN.rotationDegrees(bodyYaw));
-                poseStack.mulPose(Axis.YP.rotationDegrees(f1));
-                poseStack.mulPose(Axis.XP.rotationDegrees(f2));
+                poseStack.rotate(Axis.YN.rotationDegrees(bodyYaw));
+                poseStack.rotate(Axis.YP.rotationDegrees(f1));
+                poseStack.rotate(Axis.XP.rotationDegrees(f2));
                 poseStack.pushPose();
                 float bob1 = (float) Math.sin(realAge * 0.5F) * 0.05F;
                 float bob2 = (float) Math.sin(realAge * 0.3F) * 0.09F - 0.03F;
                 float bob3 = (float) Math.cos(realAge * 0.1F) * 0.05F;
                 poseStack.translate(
                         bob1, 1.25F - state.boundingBoxHeight * 0.5F - bob2, -state.boundingBoxWidth - 0.125F - bob3);
-                poseStack.mulPose(Axis.XN.rotationDegrees(90));
+                poseStack.rotate(Axis.XN.rotationDegrees(90));
                 poseStack.scale(1.6F, 1.6F, 3.0F);
 
                 ItemStackRenderState itemState = new ItemStackRenderState();
@@ -180,8 +189,8 @@ public final class PetOverlayRenderer {
                     LIGHTNING_RENDER.update(living, bolt, partialTicks);
                 }
                 poseStack.pushPose();
-                poseStack.mulPose(Axis.YN.rotationDegrees(bodyYaw));
-                poseStack.mulPose(Axis.XN.rotationDegrees(180));
+                poseStack.rotate(Axis.YN.rotationDegrees(bodyYaw));
+                poseStack.rotate(Axis.XN.rotationDegrees(180));
                 poseStack.pushPose();
                 poseStack.translate(-x, -y, -z);
                 LIGHTNING_RENDER.renderOwner(living, partialTicks, poseStack, submitNodeCollector);
@@ -198,8 +207,8 @@ public final class PetOverlayRenderer {
                 && TameableUtils.getFallDistance(living) >= 3.0F) {
             poseStack.pushPose();
             poseStack.translate(0.4F, 1.25F + state.boundingBoxHeight, 0.2F);
-            poseStack.mulPose(Axis.YN.rotationDegrees(bodyYaw));
-            poseStack.mulPose(Axis.XN.rotationDegrees(180));
+            poseStack.rotate(Axis.YN.rotationDegrees(bodyYaw));
+            poseStack.rotate(Axis.XN.rotationDegrees(180));
             for (int i = 0; i < CLOUD_COUNT; i++) {
                 float xSin = (float) Math.sin(realAge * 0.05F + i * 2) * 0.1F;
                 float ySin = (float) Math.cos(realAge * 0.05F + i * 2) * 0.1F;
@@ -253,9 +262,9 @@ public final class PetOverlayRenderer {
 
                 poseStack.pushPose();
                 if (punching != null) {
-                    poseStack.mulPose(Axis.YN.rotationDegrees(bodyYaw));
-                    poseStack.mulPose(Axis.YP.rotationDegrees(f1));
-                    poseStack.mulPose(Axis.XP.rotationDegrees(f2));
+                    poseStack.rotate(Axis.YN.rotationDegrees(bodyYaw));
+                    poseStack.rotate(Axis.YP.rotationDegrees(f1));
+                    poseStack.rotate(Axis.XP.rotationDegrees(f2));
                 }
                 poseStack.pushPose();
                 poseStack.translate(handTranslate.x, handTranslate.y, handTranslate.z);
@@ -270,8 +279,7 @@ public final class PetOverlayRenderer {
                         PHRenderTypes.SHADOW_HAND_ENTITY,
                         lightCoords,
                         LivingEntityRenderer.getOverlayCoords(state, 0),
-                        0,
-                        null);
+                        0);
                 poseStack.popPose();
                 poseStack.popPose();
 
@@ -291,11 +299,11 @@ public final class PetOverlayRenderer {
                 float separation =
                         360.0F / (TameableUtils.getEnchantLevel(living, PHEnchantments.BLAZING_PROTECTION) * 2.0F);
                 poseStack.pushPose();
-                poseStack.mulPose(Axis.YN.rotationDegrees(bodyYaw));
+                poseStack.rotate(Axis.YN.rotationDegrees(bodyYaw));
                 for (int i = 0; i < bars; i++) {
                     f1 += separation;
                     poseStack.pushPose();
-                    poseStack.mulPose(Axis.YP.rotationDegrees(f1));
+                    poseStack.rotate(Axis.YP.rotationDegrees(f1));
                     float bob = (float) Math.sin(realAge * 0.6F + Math.toRadians(separation * i)) * 0.15F - 0.07F;
                     poseStack.translate(0, 0.4F - state.boundingBoxHeight * 0.5F - bob, -state.boundingBoxWidth - 0.2F);
                     // 多条烈焰条共用一个模型实例：submitModel 携带各自 rotY，延迟绘制时
@@ -307,8 +315,7 @@ public final class PetOverlayRenderer {
                             RenderTypes.entityTranslucentEmissive(BLAZE_TEXTURE),
                             240,
                             LivingEntityRenderer.getOverlayCoords(state, 0),
-                            0,
-                            null);
+                            0);
                     poseStack.popPose();
                 }
                 poseStack.popPose();
@@ -324,9 +331,9 @@ public final class PetOverlayRenderer {
                 float healscale = (Math.min(time, 20) / 20F) * 2.2F * pulse;
                 poseStack.pushPose();
                 poseStack.translate(0, 1.8F - state.boundingBoxHeight * 0.5F, 0);
-                poseStack.mulPose(Axis.YN.rotationDegrees(bodyYaw));
-                poseStack.mulPose(Axis.YP.rotationDegrees(realAge * 3));
-                poseStack.mulPose(Axis.XP.rotationDegrees(90));
+                poseStack.rotate(Axis.YN.rotationDegrees(bodyYaw));
+                poseStack.rotate(Axis.YP.rotationDegrees(realAge * 3));
+                poseStack.rotate(Axis.XP.rotationDegrees(90));
                 poseStack.scale(3 * healscale, 3 * healscale, 3 * healscale);
                 submitNodeCollector.submitCustomGeometry(
                         poseStack,

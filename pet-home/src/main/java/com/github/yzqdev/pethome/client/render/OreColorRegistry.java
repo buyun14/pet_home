@@ -54,15 +54,16 @@ public class OreColorRegistry {
         float count = 0;
         int uMax = image.contents().width();
         int vMax = image.contents().height();
-        for (float i = 0; i < uMax; i++)
-            for (float j = 0; j < vMax; j++) {
-                int alpha = image.getPixelRGBA(0, (int) i, (int) j) >> 24 & 0xFF;
-                if (alpha == 0) {
+        var pixels = image.contents().getOriginalImage();
+        for (int i = 0; i < uMax; i++)
+            for (int j = 0; j < vMax; j++) {
+                int pixel = pixels.getPixel(i, j);
+                if ((pixel >>> 24) == 0) {
                     continue;
                 }
-                float localRed = image.getPixelRGBA(0, (int) i, (int) j) >> 0 & 0xFF;
-                float localGreen = image.getPixelRGBA(0, (int) i, (int) j) >> 8 & 0xFF;
-                float localBlue = image.getPixelRGBA(0, (int) i, (int) j) >> 16 & 0xFF;
+                int localRed = (pixel >>> 16) & 255;
+                int localGreen = (pixel >>> 8) & 255;
+                int localBlue = pixel & 255;
                 if (Math.abs(Math.max(localRed, Math.max(localGreen, localBlue)) - Math.min(localRed, Math.min(localGreen, localBlue))) < 10) {
                     continue;
                 }
@@ -72,7 +73,7 @@ public class OreColorRegistry {
                 count++;
             }
         // 求平均颜色
-        return new Color((int) (red / count), (int) (green / count), (int) (blue / count));
+        return count == 0 ? Color.WHITE : new Color((int) (red / count), (int) (green / count), (int) (blue / count));
     }
 
     private static TextureAtlasSprite getTextureAtlas(BlockState state) {

@@ -57,12 +57,12 @@ public class PetCompassScreen extends Screen {
         if (tag == null || minecraft.player == null) {
             return;
         }
-        if (minecraft.screen instanceof PetCompassScreen openScreen) {
+        if (minecraft.gui.screen() instanceof PetCompassScreen openScreen) {
             openScreen.applyData(tag);
-        } else {
+        } else if (!tag.getBooleanOr("RefreshOnly", false)) {
             PetCompassScreen screen = new PetCompassScreen();
             screen.applyData(tag);
-            minecraft.setScreen(screen);
+            minecraft.gui.setScreen(screen);
         }
     }
 

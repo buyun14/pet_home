@@ -40,8 +40,8 @@ public class RenderGiantBubble extends EntityRenderer<GiantBubbleEntity, EntityR
         float bubbleWobbleXZ = (float) Math.sin(age * 0.3F) * 0.2F;
         float bubbleWobbleY = (float) Math.cos(age * 0.3F) * 0.2F;
         poseStack.scale(2.6F + bubbleWobbleXZ, 2.6F + bubbleWobbleY, 2.6F + bubbleWobbleXZ);
-        poseStack.mulPose(camera.orientation);
-        poseStack.mulPose(new Quaternionf().rotateY(180F * ((float) Math.PI / 180F)));
+        poseStack.rotate(camera.orientation);
+        poseStack.rotate(new Quaternionf().rotateY(180F * ((float) Math.PI / 180F)));
 
         var renderType = RenderTypes.entityCutout(TEXTURE);
         submitNodeCollector.submitCustomGeometry(poseStack, renderType, (pose, buffer) -> {

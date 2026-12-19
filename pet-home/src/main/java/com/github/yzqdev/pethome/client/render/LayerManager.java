@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.client.render;
 
+import net.minecraft.world.entity.EntityTypes;
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.compat.geckolib.GeoOverlayCompat;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -17,13 +18,8 @@ public class LayerManager {
         return ModList.get().isLoaded("geckolib");
     }
 
-    public static boolean canApply(EntityType<?> type) {
-        // 原版没有提供「实体类型是否继承自某个任意父类」的查询手段，只能一律放行，由调用方 try/catch 兜底
-        return true;
-    }
-
-    public static void addLayerIfApplicable(EntityType<? extends LivingEntity> entityType, EntityRenderersEvent.AddLayers event) {
-        if (entityType == EntityType.ENDER_DRAGON) {
+    public static void addLayerIfApplicable(EntityType<?> entityType, EntityRenderersEvent.AddLayers event) {
+        if (entityType == EntityTypes.ENDER_DRAGON) {
             return;
         }
 
@@ -39,9 +35,6 @@ public class LayerManager {
                 // 原版 layer 体系挂不上）：适配层按 GeckoLib 公开 API withRenderLayer 挂载
                 PetHomeMod.LOGGER.debug(
                         "Applied pet overlays via GeckoLib compat to {}",
-                        BuiltInRegistries.ENTITY_TYPE.getKey(entityType));
-            } else {
-                PetHomeMod.LOGGER.warn("Could not apply pet overlays layer to {}. Renderer is not a LivingEntityRenderer.",
                         BuiltInRegistries.ENTITY_TYPE.getKey(entityType));
             }
         } catch (Exception e) {

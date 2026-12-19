@@ -42,7 +42,7 @@ public class RenderPsychicWall extends EntityRenderer<PsychicWallEntity, Psychic
 
         poseStack.pushPose();
         float f = state.size;
-        poseStack.mulPose(state.direction.getOpposite().getRotation());
+        poseStack.rotate(state.direction.getOpposite().getRotation());
         poseStack.scale(f * 0.5F, f * 0.5F, f * 0.5F);
 
         // 两层均整幅 UV 0..1 映射贴满墙面（四版统一），生长动画由上面的 scale 完成

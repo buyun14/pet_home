@@ -47,7 +47,7 @@ public class RenderHighlightedBlock extends EntityRenderer<HighlightedBlockEntit
         poseStack.translate(0, 0.5F, 0);
         // 原版 ModelPart 体系：submitModel 延迟绘制（setupAnim 由 ModelFeatureRenderer 调用，静态模型为空实现）
         submitNodeCollector.submitModel(this.highlightedBlockModel, Unit.INSTANCE, poseStack,
-                RenderTypes.outline(TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, 0, null);
+                RenderTypes.outline(TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
         poseStack.popPose();
     }
 }

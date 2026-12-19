@@ -24,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 public class PhantomParticleGroup extends ParticleGroup<PhantomParticleGroup.PhantomParticle> {
 
   /** 自定义粒子组类型：PH 前缀避免与原版冲突。 */
-  public static final ParticleRenderType PHANTOM = new ParticleRenderType("PH_PHANTOM");
+  public static final ParticleRenderType PHANTOM = new ParticleRenderType("PH_PHANTOM", "PH");
 
   public PhantomParticleGroup(ParticleEngine engine) {
     super(engine);

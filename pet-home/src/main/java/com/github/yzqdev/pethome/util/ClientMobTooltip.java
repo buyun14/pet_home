@@ -10,24 +10,31 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.TagValueInput;
 
+import javax.annotation.Nullable;
+
 public class ClientMobTooltip implements ClientTooltipComponent {
     private final Component name;
     private final CompoundTag entityTag;
-    private final String id;
+    @Nullable
+    private final EntityType<?> entityType;
+    @Nullable
+    private Level cachedLevel;
+    @Nullable
+    private LivingEntity cachedEntity;
 
     public ClientMobTooltip(ItemMobTooltip itemMobTooltip) {
-
         var tag = itemMobTooltip.compoundTag();
         String id = tag.getStringOr("id", "");
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id));
-        this.id = id;
-        this.name = type.getDescription();
+        Identifier parsed = Identifier.tryParse(id);
+        this.entityType = parsed == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(parsed).orElse(null);
+        this.name = this.entityType != null ? this.entityType.getDescription() : Component.literal(id);
         this.entityTag = tag;
     }
 
@@ -45,22 +52,25 @@ public class ClientMobTooltip implements ClientTooltipComponent {
     @Override
     public void extractImage(Font font, int pX, int pY, int w, int h, GuiGraphicsExtractor guiGraphics) {
         Level world = Minecraft.getInstance().level;
-        if (world == null) {
+        if (world == null || this.entityType == null) {
             return;
         }
-        String id = this.entityTag.getStringOr("id", "");
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id));
-        LivingEntity livingEntity = (LivingEntity) type.create(world, EntitySpawnReason.COMMAND);
-        if (livingEntity != null) {
-            livingEntity.setOnGround(true);
-            var tagValue = TagValueInput.create(ProblemReporter.DISCARDING, world.registryAccess(), this.entityTag);
-            livingEntity.load(tagValue);
-
-
+        if (this.cachedLevel != world) {
+            this.cachedLevel = world;
+            this.cachedEntity = null;
+            Entity created = this.entityType.create(world, EntitySpawnReason.COMMAND);
+            if (created instanceof LivingEntity livingEntity) {
+                livingEntity.setOnGround(true);
+                var tagValue = TagValueInput.create(ProblemReporter.DISCARDING, world.registryAccess(), this.entityTag);
+                livingEntity.load(tagValue);
+                this.cachedEntity = livingEntity;
+            }
+        }
+        if (this.cachedEntity != null) {
             float xAngle = (float) ((System.currentTimeMillis() / 25.0) % 720) / 20.0F;
             int width = this.getWidth(font);
             InventoryScreen.renderEntityInInventoryFollowsAngle(guiGraphics,
-                    pX, pY, pX + width, pY + this.getHeight(font), 25, 0.0625F, xAngle, 0.0F, livingEntity);
+                    pX, pY, pX + width, pY + this.getHeight(font), 25, 0.0625F, xAngle, 0.0F, this.cachedEntity);
         }
     }
 }

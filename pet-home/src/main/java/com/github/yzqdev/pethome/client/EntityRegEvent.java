@@ -45,43 +45,7 @@ public class EntityRegEvent {
 
 
     @SubscribeEvent
-    
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
-
-        List<EntityType<? extends LivingEntity>> entityTypes = ImmutableList.copyOf(
-                BuiltInRegistries.ENTITY_TYPE.stream()
-                        .filter(LayerManager::canApply)
-//                        .filter(DefaultAttributes::hasSupplier)
-                        .map(entityType -> (EntityType<? extends LivingEntity>) entityType)
-                        .collect(Collectors.toList()));
-        entityTypes.forEach((entityType -> {
-            Identifier key = BuiltInRegistries.ENTITY_TYPE.getKey(entityType);
-            if (key != null) {
-                String modId = key.getNamespace(); // 获取所属 Mod 的 ID（原版为 "minecraft"）
-                if (!modId.equals("minecraft")) {
-                    PHModLogger.debugLog("[layer-debug] EntityType: {} | Mod: {}", key, modId);
-                }
-            }
-            LayerManager.addLayerIfApplicable(entityType, event);
-        }));
+        event.getEntityTypes().forEach(type -> LayerManager.addLayerIfApplicable(type, event));
     }
-
-    @SubscribeEvent
-    public static void registerLayer(EntityRenderersEvent.RegisterLayerDefinitions event) {
-//        event.registerLayerDefinition(ElfModel.LAYER, ElfModel::createBodyLayer);
-
-    }
-
-    @SubscribeEvent
-    public static void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
-
-
-    }
-
-    @SubscribeEvent
-    public static void addEntityAttributes(EntityAttributeCreationEvent event) {
-
-    }
-
-
 }

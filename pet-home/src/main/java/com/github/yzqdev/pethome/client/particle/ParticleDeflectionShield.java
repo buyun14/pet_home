@@ -72,8 +72,8 @@ public class ParticleDeflectionShield extends PhantomParticleGroup.PhantomPartic
       poseStack.pushPose();
       poseStack.translate(rel.x, rel.y + this.yLift, rel.z);
       // 护盾绕 X 轴立起 45°，随淡入/淡出在 0°~45° 间摆动（xRot + 45*(fadeIn-fadeOut)）
-      poseStack.mulPose(Axis.YP.rotationDegrees(this.yRot));
-      poseStack.mulPose(Axis.XN.rotationDegrees(this.xRot));
+      poseStack.rotate(Axis.YP.rotationDegrees(this.yRot));
+      poseStack.rotate(Axis.XN.rotationDegrees(this.xRot));
       poseStack.scale(this.scale, this.scale, this.scale);
       this.itemState.submit(poseStack, collector, 240, OverlayTexture.NO_OVERLAY, 0);
       poseStack.popPose();

@@ -64,7 +64,6 @@ public class LayerPetOverlays
                 LivingEntityRenderer.getOverlayCoords(state, 0),
                 color,
                 null,
-                0,
-                null);
+                0);
     }
 }

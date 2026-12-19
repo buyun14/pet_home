@@ -45,7 +45,7 @@ public class RenderFeather extends EntityRenderer<FeatherEntity, FeatherRenderSt
         if (player != null) {
             state.mainArm = player.getMainArm();
             state.mainHandItem = player.getMainHandItem();
-            state.attackAnim = player.getAttackAnim(partialTicks);
+            state.attackAnim = player.getSwingAnimation(partialTicks);
             state.yBodyRotO = player.yBodyRotO;
             state.yBodyRot = player.yBodyRot;
             state.xo = player.xo;
@@ -75,8 +75,8 @@ public class RenderFeather extends EntityRenderer<FeatherEntity, FeatherRenderSt
         // 渲染羽毛物品本身
         poseStack.pushPose();
         poseStack.translate(0, 0.1F, 0);
-        poseStack.mulPose(camera.orientation);
-        poseStack.mulPose(new Quaternionf().rotateZ(35F * ((float) Math.PI / 180F)));
+        poseStack.rotate(camera.orientation);
+        poseStack.rotate(new Quaternionf().rotateZ(35F * ((float) Math.PI / 180F)));
         net.minecraft.client.renderer.item.ItemStackRenderState itemStackRenderState = new net.minecraft.client.renderer.item.ItemStackRenderState();
         if (this.feather == null) {
             this.feather = new ItemStack(Items.FEATHER);
@@ -109,7 +109,7 @@ public class RenderFeather extends EntityRenderer<FeatherEntity, FeatherRenderSt
                 // 26.1：getNearPlane 的参数是 FOV 角度（不是 partialTick），误传会让杆尖偏移≈0、线画到准星上
                 float fov = (float) Minecraft.getInstance().options.fov().get().intValue();
                 double d7 = 960.0D / (double) fov;
-                Vec3 vec3 = Minecraft.getInstance().gameRenderer.getMainCamera().getNearPlane(fov).getPointOnPlane((float) i * 0.525F, -0.1F);
+                Vec3 vec3 = Minecraft.getInstance().gameRenderer.mainCamera().getNearPlane(fov).getPointOnPlane((float) i * 0.525F, -0.1F);
                 vec3 = vec3.scale(d7);
                 vec3 = vec3.yRot(f1 * 0.5F);
                 vec3 = vec3.xRot(-f1 * 0.7F);
@@ -132,7 +132,7 @@ public class RenderFeather extends EntityRenderer<FeatherEntity, FeatherRenderSt
             float f6 = (float) (d6 - d8);
 
             // 26.1: leash 渲染类型要求顶点带 UV2（光照），改用原版钓线的 lines() 渲染类型
-            float width = Minecraft.getInstance().gameRenderer.getGameRenderState().windowRenderState.appropriateLineWidth;
+            float width = Minecraft.getInstance().gameRenderer.gameRenderState().windowRenderState.appropriateLineWidth;
             submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.lines(), (pose, buffer) -> {
                 PoseStack.Pose posestack$pose1 = pose;
                 int j = 16;

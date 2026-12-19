@@ -8,15 +8,13 @@ import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleGroupsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -28,7 +26,7 @@ import java.util.WeakHashMap;
  * @date time 2025/1/9 8:27
  * @modified By:
  */
-@EventBusSubscriber(value = Dist.CLIENT)
+@EventBusSubscriber(modid = PetHomeMod.MODID, value = Dist.CLIENT)
 public class ClientGameEvents {
     /** 暗影手出拳进度的客户端插值数据（WeakHashMap 随实体回收）。只能客户端写；服务端写无人消费且泄漏。 */
     public static Map<Entity, int[]> shadowPunchRenderData = new WeakHashMap<>();
@@ -117,7 +115,11 @@ public class ClientGameEvents {
     }
 
     @SubscribeEvent
-    public static void onAttackEntityFromClientEvent(InputEvent.InteractionKeyMappingTriggered event) {
+    public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        var soundManager = Minecraft.getInstance().getSoundManager();
+        DISC_JOCKEY_SOUND_MAP.values().forEach(soundManager::stop);
+        DISC_JOCKEY_SOUND_MAP.clear();
+        shadowPunchRenderData.clear();
     }
 
 }

@@ -2,16 +2,16 @@ package com.github.yzqdev.pethome.client.render;
 
 
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.AddressMode;
-import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -21,43 +21,25 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import org.joml.Matrix4f;
 
-/**
- * 26.1: RenderStateShard/CompositeState 体系已被 RenderPipeline + RenderSetup 取代。
- * 原有的 TexturingStateShard 改为 {@link TextureTransform}。
- * 对应 1.21 的 RENDERTYPE_GLINT_SHADER + LEQUAL 深度测试的自定义发光管线在此注册
- * （见 {@link #registerPipelines}，由 ClientModEvents 在 RegisterRenderPipelinesEvent 时调用）。
- */
 public class PHRenderTypes {
 
-    // 1.21: RENDERTYPE_GLINT_SHADER + LIGHTNING_TRANSPARENCY + LEQUAL_DEPTH_TEST（灵能墙/治疗光环的叠加发光）
-    public static final RenderPipeline GLOW_LIGHTNING_GLEQU = RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET, RenderPipelines.FOG_SNIPPET, RenderPipelines.GLOBALS_SNIPPET)
+    // 使用 26.3 的绑定组和默认反向深度测试，保留闪电混合效果。
+    public static final RenderPipeline GLOW_LIGHTNING_GLEQU = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
             .withLocation(Identifier.parse(PetHomeMod.MODID + ":pipeline/glow_lightning_glequ"))
             .withVertexShader("core/glint")
             .withFragmentShader("core/glint")
-            .withSampler("Sampler0")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .withCull(false)
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
-            .withVertexFormat(DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(DepthStencilState.DEFAULT)
             .build();
 
-    // 暗影之手：对齐 1.21 RENDERTYPE_ENTITY_GLINT_SHADER + COLOR_DEPTH_WRITE + 默认深度 + 无透明系数。
-    // 组合复刻 26.1 原版 RenderPipelines.ENERGY_SWIRL（core/entity + APPLY_TEXTURE_MATRIX 贴图动画 +
-    // EMISSIVE + NO_OVERLAY + NO_CARDINAL_LIGHTING），但颜色目标改为不透明 DEFAULT（energy_swirl 是
-    // ADDITIVE，这里实体不透明覆盖）；深度用 DepthStencilState.DEFAULT（26.1 无反转 Z，即 LEQUAL+写深度，
-    // 与 1.21 语义一致，隔墙不可见）。不得用 core/glint：其输出乘 (1-fog)×GlintAlpha，不透明黑手发灰。
-    public static final RenderPipeline SHADOW_HAND_PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+    // 复用原版能量旋涡的纹理变换和自发光着色器，暗影之手使用不透明混合。
+    public static final RenderPipeline SHADOW_HAND_PIPELINE = RenderPipeline.builder(RenderPipelines.ENERGY_SWIRL_SNIPPET)
             .withLocation(Identifier.parse(PetHomeMod.MODID + ":pipeline/shadow_hand"))
-            .withVertexShader("core/entity")
-            .withFragmentShader("core/entity")
-            .withShaderDefine("EMISSIVE")
-            .withShaderDefine("NO_OVERLAY")
-            .withShaderDefine("NO_CARDINAL_LIGHTING")
-            .withShaderDefine("APPLY_TEXTURE_MATRIX")
-            .withSampler("Sampler0")
             .withColorTargetState(ColorTargetState.DEFAULT)
-            .withCull(false)
-            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.QUADS)
             .withDepthStencilState(DepthStencilState.DEFAULT)
             .build();
 

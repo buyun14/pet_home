@@ -585,7 +585,7 @@ public class PetHomeConfigScreen extends Screen {
     if (entry instanceof ConfigEntry.ScreenEntry screenEntry) {
       return Button.builder(
               Component.literal(screenEntry.getSummary()),
-              b -> this.minecraft.setScreen(screenEntry.open(this)))
+              b -> this.minecraft.gui.setScreen(screenEntry.open(this)))
           .bounds(x, y, VALUE_WIDTH, 20)
           .build();
     }
@@ -702,7 +702,7 @@ public class PetHomeConfigScreen extends Screen {
     if (PetHomeConfig.SPEC.isLoaded()) {
       PetHomeConfig.SPEC.save();
     }
-    this.minecraft.setScreen(parent);
+    this.minecraft.gui.setScreen(parent);
   }
 
   @Override
