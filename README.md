@@ -32,19 +32,19 @@ With this mod installed, no more will your pets have to sit out battles, explora
 - Conversion chain: feed a **Rotten Apple** to a horse to turn it into a **Zombie Horse**, then a **Sinister Carrot** to turn it into a **Skeleton Horse**.
 - Pets support the **command system** (sit / follow / wander); the **Command Drum** block broadcasts the command to all of your pets nearby (also triggerable by redstone).
 
-### Pet collar & 40 pet enchantments
-Craft a **Collar Tag**, put it on your pet and apply pet enchantment books to it. The 40 pet enchantments include:
+### Pet collar & 43 pet enchantments
+Craft a **Collar Tag**, put it on your pet and apply pet enchantment books to it. The 43 pet enchantments include:
 
 - **Combat**: Chain Lightning, Sonic Boom, Shadow Hands, Psychic Wall, Magnetic, Vampire, Frost Fang, Warping Bite, Paralysis, Chaos, Violent, Share, Intimidation
 - **Survival**: Health Boost, Tough, Fireproof, Immunity Frame, Deflection, Blazing Protection, Poison Resistance, Bubbling, Void Cloud, Total Recall, Health Siphon, Healing Aura, Rejuvenation, Amphibious
-- **Utility**: Speedster, Night Vision, Linked Inventory, XP Transfer, Ore Scenting, Shepherd, Gluttonous, Insight, Defusal
+- **Utility**: Speedster, Night Vision, Linked Inventory, XP Transfer, Ore Scenting, Herding, Gluttonous, Insight, Defusal, Charisma, Disc Jockey, Muffled, Tethered Teleport
 - **Curses**: Blight Curse, Infamy Curse, Immaturity Curse
 
 ### Items & blocks
 - **Pet Bed** (16 colors): home for your pets, remembers where they belong.
 - **Wayward Lantern**: pets that are far away or unloaded will be teleported back next to the lantern.
 - **Feather on a Stick**: works like a fishing rod, but reels your pets in.
-- **Net / Net Launcher**: capture mobs and release them where you want.
+- **Net / Net Launcher**: capture mobs and release them where you want; the launcher's capture mode consumes an empty Net.
 - **Deed of Ownership**: transfers pet ownership (releasing is now done via **Freedom Bell**).
 - **Freedom Bell**: release your own pet with double-click confirmation.
 - **Pet Compass**: view all of your pets, their status and coordinates, and recall or teleport to them.
@@ -81,6 +81,20 @@ Owners can't hurt their pets, pets can't hurt each other, babies are protected, 
 - Removed the client-to-server full pet-data overwrite packet in favor of NeoForge server-side synced attachments.
 - Added server-side GameTest regression tests covering pet records, ownership, recall tickets, pet bed lookup, friendly fire, enchantment cache, and corrupt data safety.
 - Fixed pet release record cleanup, horse owner clearing, cross-dimension lantern recall handling, `IMMATURITY_CURSE` cache aliasing, and unenchanted mob tick overhead.
+- Handheld nets and launchers share capture and release checks. A handheld net changes in place and keeps the pet if spawning fails. Projectiles read legacy `itemNbt` saves and store the item only once in new saves.
+
+### Build and verify locally
+
+Use JDK 25 and run these commands from the repository root. On Windows use `gradlew.bat` in place of `./gradlew`.
+
+| Command | Purpose |
+| --- | --- |
+| `./gradlew clean build` | Build for Minecraft 26.3 and NeoForge 26.3.0.119 in `pet-home/build/libs/` |
+| `./gradlew :pet-home:runGameTestServer` | Run the server regression suite in a separate test world |
+| `./gradlew :pet-home:runClient` | Check screens and rendering in the development client |
+| `./gradlew :pet-home:runData` | Regenerate recipes, loot, tags, translations and models |
+
+After changing a generator, run `runData` before building. Commit new and updated files under `pet-home/src/generated/resources/` with the source changes. Exclude `.cache/`.
 
 ## some pictures
 ![has petbed](https://cdn.modrinth.com/data/cached_images/ec137249f938c6170a7cc6fa85d66d76339d44d4.png)
