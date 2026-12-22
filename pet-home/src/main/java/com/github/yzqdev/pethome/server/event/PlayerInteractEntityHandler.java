@@ -131,12 +131,13 @@ public class PlayerInteractEntityHandler {
         if (netItem.getType() != Type.EMPTY) {
             return false;
         }
-        if (!target.isAlive() || NetItem.containsEntity(itemstack) || !NetItem.canCatchMob(target)) {
-            event.setCanceled(true);
-            return true;
+        if (!target.isAlive() || NetItem.containsEntity(itemstack) || !NetItem.canCatchMob(target)
+                || !NetItem.canCaptureBy(player, target)) {
+            // 让原版/物品自身继续处理失败情况，避免“事件被吞掉但宠物没被抓”的假成功。
+            return false;
         }
-        if (!level.isClientSide()) {
-            NetItem.captureEntity(player, hand, target, itemstack);
+        if (!level.isClientSide() && !NetItem.captureEntity(player, hand, target, itemstack)) {
+            return false;
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);

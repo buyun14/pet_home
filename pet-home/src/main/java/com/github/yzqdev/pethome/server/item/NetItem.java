@@ -1,37 +1,41 @@
 package com.github.yzqdev.pethome.server.item;
 
-import net.minecraft.world.item.component.SwingAnimation;
-import net.minecraft.world.entity.EntityTypes;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.datagen.LangDefinition;
 import com.github.yzqdev.pethome.server.PHDataComponents;
 import com.github.yzqdev.pethome.server.entity.NetEntity;
 import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.util.ItemMobTooltip;
-import com.mojang.logging.LogUtils;
-import com.mojang.serialization.JsonOps;
+import com.github.yzqdev.pethome.util.TameableUtils;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -39,17 +43,6 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
-import org.slf4j.Logger;
-
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.function.Consumer;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
 
 /**
  * 捕网物品（{@code type} 区分空网 {@code EMPTY} 与装了实体的网 {@code HAS_MOB}，是两个注册物品）。
@@ -58,7 +51,6 @@ import com.google.gson.JsonParser;
  */
 public class NetItem extends Item {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
     private final Type type;
 
     public NetItem(Type type, Properties properties) {
@@ -80,54 +72,56 @@ public class NetItem extends Item {
             return InteractionResult.FAIL;
         }
         ItemStack stack = context.getItemInHand();
-        if (world.isClientSide() || !containsEntity(stack)) {
-            return InteractionResult.FAIL;
-        }
-
-        Entity entity = getEntityFromStack(stack, world, true);
-        if (entity == null) {
-            return InteractionResult.FAIL;
-        }
-        BlockPos blockPos = context.getClickedPos();
-        entity.snapTo(blockPos.getX() + 0.5, blockPos.getY() + 1, blockPos.getZ() + 0.5, 0, 0);
-        stack.set(PHDataComponents.ENTITY_HOLDER, null);
-        world.addFreshEntity(entity);
-        context.getItemInHand().shrink(1);
+        if (!containsEntity(stack)) return InteractionResult.FAIL;
+        if (world.isClientSide()) return InteractionResult.SUCCESS;
+        if (!releaseAt(stack, world, context.getClickedPos())) return InteractionResult.FAIL;
+        stack.shrink(1);
         if (player.isCreative()) {
             player.setItemInHand(context.getHand(), new ItemStack(PHItemRegistry.NET_ITEM.get()));
         }
 
-
         return InteractionResult.SUCCESS;
     }
 
-    public static boolean captureEntity(Player player, InteractionHand hand, Entity target, ItemStack itemstack) {
-        if (player.level().isClientSide() || target instanceof Player || !target.isAlive() || containsEntity(itemstack) || !canCatchMob(target)) {
-            return false;
-        }
-        ItemStack newStack = new ItemStack(PHItemRegistry.NET_HAS_ITEM.get());
-        CompoundTag nbt = getNBTfromEntity(target);
-        ItemStack newerStack = newStack.split(1);
-        newerStack.set(PHDataComponents.ENTITY_HOLDER, nbt);
+    /** 手持和发射器共用。仅在实体成功加入世界后才允许消耗生物球。 */
+    public static boolean releaseAt(ItemStack stack, Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel server) || !containsEntity(stack)) return false;
+        Entity entity = getEntityFromStack(stack, server, true);
+        if (entity == null || server.getEntityInAnyDimension(entity.getUUID()) != null) return false;
+        entity.snapTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
+        return server.addFreshEntity(entity);
+    }
 
+    /** 只制作带有完整实体数据的生物球。调用方负责在交付成功后移除原实体。 */
+    public static ItemStack prepareCapture(@Nullable Player player, Entity target) {
+        if (player == null || player.level().isClientSide() || player.level() != target.level()
+                || !target.isAlive() || !canCatchMob(target) || !canCaptureBy(player, target)) {
+            return ItemStack.EMPTY;
+        }
+        CompoundTag nbt = getNBTfromEntity(target);
+        if (nbt == null) return ItemStack.EMPTY;
+        ItemStack filled = new ItemStack(PHItemRegistry.NET_HAS_ITEM.get());
+        filled.set(PHDataComponents.ENTITY_HOLDER, nbt);
+        return filled;
+    }
+
+    public static boolean captureEntity(Player player, InteractionHand hand, Entity target, ItemStack itemstack) {
+        if (player.getItemInHand(hand) != itemstack || !itemstack.is(PHItemRegistry.NET_ITEM)
+                || containsEntity(itemstack)) return false;
+        ItemStack filled = prepareCapture(player, target);
+        if (filled.isEmpty()) return false;
+
+        // 捕网不可堆叠，直接替换原槽位，背包已满也无需生成掉落物。
         player.swing(hand, SwingAnimation.DEFAULT, false);
-        player.setItemInHand(hand, newStack);
-        if (!player.addItem(newerStack)) {
-            ItemEntity itemEntity = new ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), newerStack);
-            player.level().addFreshEntity(itemEntity);
-            // 背包满→掉落物：罗盘按掉落物定位；直接进背包时退化为玩家位置
-            if (target instanceof LivingEntity capturedPet) {
-                PetCompassTracker.onPetCapturedByNet(capturedPet, itemEntity);
-            }
-        } else if (target instanceof LivingEntity capturedPet) {
-            PetCompassTracker.onPetCapturedByNet(capturedPet, player);
+        player.setItemInHand(hand, filled);
+        if (target instanceof LivingEntity pet) {
+            PetCompassTracker.onPetCapturedByNet(pet, player);
         }
         target.discard();
         player.getCooldowns().addCooldown(itemstack, 5);
         return true;
     }
 
-    /** 抓捕实体：仅服务端，玩家/黑名单实体不可抓；抓捕后网放背包（放不下落地）并给 5 tick 冷却。PlayerInteractEntityHandler 有同逻辑的入口版本（HIGHEST 优先级先行）。 */
     @Override
     public @NotNull InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (this.type == Type.EMPTY) {
@@ -135,9 +129,6 @@ public class NetItem extends Item {
         }
         return super.interactLivingEntity(stack, player, target, hand);
     }
-
-    // 已警告过的解析失败实体名，避免每帧 getName 刷日志；三侧原版均未初始化（NPE），此处补上
-    static Set<String> warned = new HashSet<>();
 
     /** 装了实体的网作为掉落物的逐 tick 更新：常亮 + 免疫（防被烧毁/炸毁丢实体），掉出世界底部时悬停在 minY 不消失。 */
     @Override
@@ -147,6 +138,10 @@ public class NetItem extends Item {
         }
         if (!entity.isInvulnerable()) {
             entity.setPermanentlyInvulnerable(true);
+        }
+        if (containsEntity(stack) && entity.getAge() != -32768) {
+            // A captured pet must never be lost to the normal five-minute item despawn timer.
+            entity.setUnlimitedLifetime();
         }
         Vec3 position = entity.position();
         int minY = entity.level().getMinY();
@@ -167,7 +162,7 @@ public class NetItem extends Item {
                 String id = holder.getStringOr("id", "");
                 builder.accept(resolveEntityName(id));
                 builder.accept(Component.translatable(LangDefinition.health_text)
-                        .append(": " + String.format("%.1f", (getEntityData(stack).getDoubleOr("Health", 0.0)))));
+                        .append(": " + String.format("%.1f", (holder.getDoubleOr("Health", 0.0)))));
             }
         } else {
             super.appendHoverText(stack, context, tooltip, builder, tooltipFlag);
@@ -194,20 +189,9 @@ public class NetItem extends Item {
 
     public static Component getNameFromStoredEntity(ItemStack stack) {
         CompoundTag holder = getEntityData(stack);
-        if (holder.contains("CustomName")) {
-            String s = holder.getStringOr("CustomName", "");
-            try {
-                JsonElement jsonElement = JsonParser.parseString(s);
-                return ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, jsonElement).getOrThrow();
-            } catch (Exception exception) {
-                if (!warned.contains(s)) {
-                    LOGGER.warn("Failed to parse entity custom name {}", s, exception);
-                    warned.add(s);
-                }
-            }
-        }
-        String id = holder.getStringOr("id", "");
-        return resolveEntityName(id).copy().withStyle(ChatFormatting.AQUA);
+        // 26.3 的自定义名称是原生 NBT 组件，可能包含样式或翻译键。
+        return holder.read("CustomName", ComponentSerialization.CODEC)
+                .orElseGet(() -> resolveEntityName(getEntityID(holder)).copy().withStyle(ChatFormatting.AQUA));
     }
 
     private static Component resolveEntityName(String rawId) {
@@ -229,7 +213,7 @@ public class NetItem extends Item {
             return nameC;
         } else {
 
-            return ((MutableComponent) nameC.copy())
+            return nameC.copy()
                     .append(" (")
                     .append(getNameFromStoredEntity(stack))
                     .append(")");
@@ -237,9 +221,9 @@ public class NetItem extends Item {
     }
 
     public NetEntity createNet(Level worldIn, LivingEntity shooter, ItemStack stack) {
-        ItemStack newStack = stack.copy();
-        newStack.setCount(1);
-        return new NetEntity(shooter.getX(), shooter.getY() + 1.25, shooter.getZ(), worldIn, newStack);
+        NetEntity net = new NetEntity(shooter.getX(), shooter.getY() + 1.25, shooter.getZ(), worldIn, stack);
+        net.setOwner(shooter);
+        return net;
     }
 
     // 辅助方法
@@ -260,24 +244,31 @@ public class NetItem extends Item {
         return type == EntityTypes.PLAYER || PetHomeConfig.mobcatcherBlackList.contains(type);
     }
 
-    /** 抓捕资格：玩家永不可抓；{@code mobcatcherOnlyTamableAnimal} 开启时仅 TamableAnimal 可抓，关闭时仅黑名单排除。 */
+    /**
+     * 是否允许玩家 {@code player} 抓捕 {@code livingEntity}：未被驯服的目标人人可抓；
+     * 已驯服目标只允许其主人抓捕，避免用网带走其他玩家的宠物。
+     */
+    public static boolean canCaptureBy(Player player, Entity livingEntity) {
+        if (player == null || livingEntity == null || livingEntity instanceof Player) {
+            return false;
+        }
+        UUID owner = TameableUtils.getOwnerUUIDOf(livingEntity);
+        if (owner == null && livingEntity instanceof OwnableEntity ownable && ownable.getOwnerReference() != null) {
+            owner = ownable.getOwnerReference().getUUID();
+        }
+        // Untamed/wild targets have no owner and may be captured by anyone; owned targets only by their owner.
+        return owner == null || owner.equals(player.getUUID());
+    }
+
+    /** 抓捕资格：玩家永不可抓；{@code mobcatcherOnlyTamableAnimal} 开启时仅可驯服/有主实体可抓，关闭时仅黑名单排除。 */
     public static boolean canCatchMob(Entity livingEntity) {
         var type = livingEntity.getType();
         if (PetHomeConfig.mobcatcherOnlyTamableAnimal) {
-            if (livingEntity instanceof TamableAnimal && !(isBlacklisted(type))) {
-                return true;
-            } else {
-                return false;
-            }
+            return !isBlacklisted(type)
+                    && (TameableUtils.couldBeTamed(livingEntity) || livingEntity instanceof OwnableEntity);
         } else {
-            if (isBlacklisted(type)) {
-                return false;
-            } else {
-                return true;
-            }
-
+            return !isBlacklisted(type);
         }
-
     }
 
     /** 从 NBT 构造实体（{@code withInfo} 时 load 完整数据，恢复血量/驯服状态等）；类型未知返回 {@code null}。 */
@@ -299,15 +290,24 @@ public class NetItem extends Item {
 
     @Nullable
     public static Entity getEntityFromStack(ItemStack stack, Level world, boolean withInfo) {
-        return getEntityFromNBT(stack.get(PHDataComponents.ENTITY_HOLDER), world, withInfo);
+        return containsEntity(stack) ? getEntityFromNBT(getEntityData(stack), world, withInfo) : null;
     }
 
-    /** 序列化实体为完整 NBT（save 而非 saveWithoutId，带 UUID/位置，放出时原样恢复）；ProblemReporter 记录问题不抛出。 */
+    /**
+     * 序列化实体为完整 NBT（带 UUID/位置，放出时原样恢复）。
+     * 使用 {@code saveAsPassenger} 绕过原版“骑乘中的实体不保存”的规则，否则捕获骑乘目标会得到空标签并丢失宠物。
+     *
+     * @return 序列化失败时返回 {@code null}，调用方不得丢弃原实体
+     */
+    @Nullable
     public static CompoundTag getNBTfromEntity(Entity entity) {
         try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(entity.problemPath(), com.github.yzqdev.pethome.PHConstants.LOG)) {
             TagValueOutput output = TagValueOutput.createWithContext(reporter, entity.registryAccess());
-            entity.save(output);
-            return output.buildResult();
+            if (!entity.saveAsPassenger(output)) {
+                return null;
+            }
+            CompoundTag result = output.buildResult();
+            return result.isEmpty() ? null : result;
         }
     }
 }

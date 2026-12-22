@@ -3,6 +3,8 @@ package com.github.yzqdev.pethome.server.item;
 import com.github.yzqdev.pethome.datagen.LangDefinition;
 import com.github.yzqdev.pethome.server.PHDataComponents;
 import com.github.yzqdev.pethome.server.entity.NetEntity;
+import java.util.function.Consumer;
+import javax.annotation.Nonnull;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -19,9 +21,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
-
-import javax.annotation.Nonnull;
-import java.util.function.Consumer;
 
 /**
  * 捕网发射器：蓄力发射 {@link NetEntity} 投射物。潜行右键切换抓捕/发射模式
@@ -41,69 +40,32 @@ public class NetLauncherItem extends Item {
 
     }
 
-    /**
-     * Called when the player stops using an Item (stops holding the right mouse button).
-     */
     @Override
-    public boolean releaseUsing(ItemStack stack, Level worldIn, LivingEntity entityLiving, int timeLeft) {
-        if (entityLiving instanceof Player player) {
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity user, int timeLeft) {
+        if (!(user instanceof Player player)) return false;
+        int charge = getUseDuration(stack, player) - timeLeft;
+        float speed = getNetVelocity(charge);
+        if (charge < 0 || speed < 0.1F) return false;
+        if (level.isClientSide()) return true;
 
-
-            int i = this.getUseDuration(stack, player) - timeLeft;
-            if (i < 0) {
-                return false;
-            }
-
-
-            float f = getNetVelocity(i);
-
-            if (f >= 0.1) {
-//获取包含实体的球
-
-                if (!worldIn.isClientSide()) {
-
-                    if (isCaptureMode(stack)) {
-                        ItemStack netStack = new ItemStack(PHItemRegistry.NET_ITEM.get());
-
-                        if (netStack.getItem() instanceof NetItem netItem) {
-                            NetEntity netEntity = netItem.createNet(worldIn, player, netStack);
-                            netEntity.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, f * 3.0F, 0);
-
-                            worldIn.addFreshEntity(netEntity);
-                            stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-                        }
-                    } else {
-                        ItemStack netWithEntityStack = this.findNet(player);
-                        if (netWithEntityStack.isEmpty()) {
-                            player.sendSystemMessage(Component.translatable(LangDefinition.no_net_entity_text));
-                            return false;
-                        }
-
-                        if (netWithEntityStack.getItem() instanceof NetItem netItem) {
-                            NetEntity netEntity = netItem.createNet(worldIn, player, netWithEntityStack);
-                            netEntity.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, f * 3.0F, 0);
-
-                            worldIn.addFreshEntity(netEntity);
-                            stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-
-                            netWithEntityStack.shrink(1);
-
-
-                        }
-                    }
-
-                }
-
-                worldIn.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.0F, 1.0F);
-
-
-            }
-
+        boolean capture = isCaptureMode(stack);
+        ItemStack ammo = capture ? findEmptyNet(player) : findNet(player);
+        if (!(ammo.getItem() instanceof NetItem net)) {
+            player.sendSystemMessage(Component.translatable(capture
+                    ? LangDefinition.no_empty_net_text : LangDefinition.no_net_entity_text));
+            return false;
         }
+
+        NetEntity projectile = net.createNet(level, player, ammo);
+        projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0, speed * 3, 0);
+        if (!level.addFreshEntity(projectile)) return false;
+        ammo.shrink(1);
+        stack.hurtAndBreak(1, player, player.getUsedItemHand() == InteractionHand.MAIN_HAND
+                ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1, 1);
         return true;
     }
-
-
 
     @Override
     public @NotNull ItemStack getDefaultInstance() {
@@ -127,7 +89,6 @@ public class NetLauncherItem extends Item {
         return 72000;
     }
 
-
     /**
      * Called when the equipped item is right clicked.
      */
@@ -136,23 +97,15 @@ public class NetLauncherItem extends Item {
     public InteractionResult use(Level worldIn, Player player, @Nonnull InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isCrouching()) {
-
-            boolean capture = isCaptureMode(stack);
-            stack.set(PHDataComponents.RELEASE_MODE, capture);
-            player.sendSystemMessage(capture ? RELEASE : CAPTURE);
-            return InteractionResult.SUCCESS;
-        }
-        if (isCaptureMode(stack)) {
-            player.startUsingItem(hand);
-            return InteractionResult.SUCCESS;
+            if (!worldIn.isClientSide()) {
+                boolean release = isCaptureMode(stack);
+                stack.set(PHDataComponents.RELEASE_MODE, release);
+                player.sendSystemMessage(release ? RELEASE : CAPTURE);
+            }
         } else {
-
             player.startUsingItem(hand);
-            return InteractionResult.SUCCESS;
-
         }
-
-
+        return InteractionResult.SUCCESS;
     }
 
     public static final Component CAPTURE = Component.translatable(LangDefinition.capturing_text).withStyle(ChatFormatting.GREEN);
@@ -170,29 +123,36 @@ public class NetLauncherItem extends Item {
     /** 当前是否为抓捕模式：无 {@code RELEASE_MODE} 组件或值为 false 时视为抓捕（默认模式）。 */
     public static boolean isCaptureMode(ItemStack stack) {
 
-        return (!stack.has(PHDataComponents.RELEASE_MODE)) || Boolean.FALSE.equals(stack.get(PHDataComponents.RELEASE_MODE));
+        return !stack.getOrDefault(PHDataComponents.RELEASE_MODE, false);
     }
 
-    /** 发射模式找"有实体的网"：主手→副手→遍历背包，找不到返回 EMPTY（releaseUsing 会提示失败）。 */
+    /** 释放模式找"有实体的网"：副手→主手→遍历背包，找不到返回 EMPTY（releaseUsing 会提示失败）。 */
     protected ItemStack findNet(Player player) {
-        ItemStack stack = player.getMainHandItem();
+        return findNet(player, true);
+    }
 
-        if (isFilledNet(player.getItemInHand(InteractionHand.OFF_HAND))) {
-            return player.getItemInHand(InteractionHand.OFF_HAND);
-        } else if (isFilledNet(player.getItemInHand(InteractionHand.MAIN_HAND))) {
-            return player.getItemInHand(InteractionHand.MAIN_HAND);
-        } else {
-            for (int i = 0; i < player.getInventory().getContainerSize(); ++i) {
-                ItemStack itemstack = player.getInventory().getItem(i);
+    /** 抓捕模式找空网：发射器不再凭空生成弹药，必须消耗背包中的空网。 */
+    protected ItemStack findEmptyNet(Player player) {
+        return findNet(player, false);
+    }
 
-                if (isFilledNet(itemstack)) {
-                    return itemstack;
-                }
+    private ItemStack findNet(Player player, boolean filled) {
+        ItemStack offhand = player.getItemInHand(InteractionHand.OFF_HAND);
+        if (filled ? isFilledNet(offhand) : isEmptyNet(offhand)) {
+            return offhand;
+        }
+        ItemStack mainhand = player.getItemInHand(InteractionHand.MAIN_HAND);
+        if (filled ? isFilledNet(mainhand) : isEmptyNet(mainhand)) {
+            return mainhand;
+        }
+        for (int i = 0; i < player.getInventory().getContainerSize(); ++i) {
+            ItemStack itemstack = player.getInventory().getItem(i);
+            if (filled ? isFilledNet(itemstack) : isEmptyNet(itemstack)) {
+                return itemstack;
             }
         }
         return ItemStack.EMPTY;
     }
-
 
     public static boolean isEmptyNet(ItemStack stack) {
         return stack.getItem() instanceof NetItem && !NetItem.containsEntity(stack);
