@@ -116,6 +116,8 @@ public class PetCompassTracker {
     private static void capture(LivingEntity pet, @Nullable Entity container, String kind) {
         PHWorldData data = PHWorldData.get(pet.level());
         if (data == null) return;
+        // 宠物已被收进宝盒/捕网，不再需要灯笼召回旧实体。
+        data.removeMatchingLanternRequests(pet.getUUID());
         PetRecord record = data.getPetRecord(getPetId(pet));
         if (record == null && TameableUtils.isTamed(pet)) {
             updateRecord(pet);
@@ -161,11 +163,13 @@ public class PetCompassTracker {
         if (data == null) {
             return;
         }
+        // 死亡/放生后旧实体不会重新 join，必须主动撤销可能残留的灯笼请求。
+        data.removeMatchingLanternRequests(pet.getUUID());
         PetRecord record = data.getPetRecord(petId);
         if (record == null) {
             return;
         }
-        if (TameableUtils.getPetBedPos(pet) != null) {
+        if (PetHomeConfig.petBedRespawns && TameableUtils.getPetBedPos(pet) != null) {
             // 有宠物床：标记待复活，档案保留
             if (record.alive) {
                 record.alive = false;
@@ -188,6 +192,7 @@ public class PetCompassTracker {
         }
         PHWorldData data = PHWorldData.get(pet.level());
         if (data != null) {
+            data.removeMatchingLanternRequests(pet.getUUID());
             data.removePetRecord(petId);
         }
     }

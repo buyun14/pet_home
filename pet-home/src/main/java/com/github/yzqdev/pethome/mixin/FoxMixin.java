@@ -112,7 +112,10 @@ public abstract class FoxMixin extends Animal implements ModifiedToBeTameable, I
     }
 
     public void setTame(boolean value){
-
+        if (!value) {
+            this.entityData.set(DATA_TRUSTED_ID_0, Optional.empty());
+            this.entityData.set(DATA_TRUSTED_ID_1, Optional.empty());
+        }
     }
 
     @Inject(
@@ -154,7 +157,15 @@ public abstract class FoxMixin extends Animal implements ModifiedToBeTameable, I
     }
 
     public void setTameOwnerUUID(@Nullable UUID uuid){
-        addTrustedEntity(EntityReference.of(uuid));
+        if (uuid == null) {
+            this.entityData.set(DATA_TRUSTED_ID_0, Optional.empty());
+            this.entityData.set(DATA_TRUSTED_ID_1, Optional.empty());
+            return;
+        }
+        // Keep the owner in a deterministic slot: a second owner/transfer must
+        // replace the old trusted entry instead of leaving it in slot 0.
+        this.entityData.set(DATA_TRUSTED_ID_0, Optional.of(EntityReference.of(uuid)));
+        this.entityData.set(DATA_TRUSTED_ID_1, Optional.empty());
     }
 
     @Nullable

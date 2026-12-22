@@ -177,9 +177,10 @@ public class EntityHurtHandler {
                     victim.stopRiding();
 
                     if (victim.level() instanceof ServerLevel victimLevel && victimLevel.addFreshEntity(recallBall)) {
-                        victim.discard();
                         // 罗盘档案标记「宝盒中」，位置改为宝盒落点（否则罗盘找不到实体、召回必失败）
                         PetCompassTracker.onPetCapturedByRecallBall(victim, recallBall);
+                        // capture 需要宠物仍存活以便懒建档；先建档再 discard。
+                        victim.discard();
                     }
                     flag = true;
                     event.setCanceled(true);
@@ -193,6 +194,9 @@ public class EntityHurtHandler {
      * 处理宠物作为攻击方的附魔逻辑
      */
     private static void handlePetOffensiveEnchants(LivingIncomingDamageEvent event, LivingEntity attacker, boolean alreadyTriggeredDefensive) {
+        if (alreadyTriggeredDefensive || event.isCanceled()) {
+            return;
+        }
         var victim = event.getEntity();
         if (!TameableUtils.isTamed(attacker)) return;
 

@@ -128,8 +128,16 @@ public class RecallBallEntity extends Entity {
                         if (level().addFreshEntity(alive)) {
                             this.entityData.set(FINISHED, true);
                             this.entityData.set(OPENED, false);
+                        } else {
+                            // 生成失败时关闭开合状态，避免每 tick 重复尝试；玩家可再次右键重试。
+                            this.entityData.set(OPENED, false);
                         }
+                    } else {
+                        this.entityData.set(OPENED, false);
                     }
+                } else {
+                    // 缺少对应模组/实体类型时不要每 tick 空转；保留数据并允许稍后重试。
+                    this.entityData.set(OPENED, false);
                 }
             }
         }

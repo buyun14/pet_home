@@ -115,6 +115,16 @@ public class PetBedBlock extends BaseEntityBlock {
         return RenderShape.MODEL;
     }
 
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        // 玩家破坏走 ServerEvent（带 goodbye 消息）；爆炸/活塞/指令等路径也必须清理请求和周边绑定。
+        if (!(level.getBlockState(pos).getBlock() instanceof PetBedBlock)) {
+            PetBedBlockEntity.removeAllRequestsFor(level, pos, null);
+            PetBedBlockEntity.resetBedsForNearbyPets(level, pos);
+        }
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -126,4 +136,3 @@ public class PetBedBlock extends BaseEntityBlock {
         return level.isClientSide() ? null : createTickerHelper(type, PHTileEntityRegistry.PET_BED.get(), PetBedBlockEntity::tick);
     }
 }
-

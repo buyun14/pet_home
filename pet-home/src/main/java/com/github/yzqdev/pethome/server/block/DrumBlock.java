@@ -68,11 +68,14 @@ public class DrumBlock extends BaseEntityBlock {
         if (player.isShiftKeyDown()) {
             return InteractionResult.PASS;
         } else {
-            int currentCommand = state.getValue(COMMAND);
-            level.setBlockAndUpdate(pos, state.cycle(COMMAND));
-            int count = issueCommand(level, pos, currentCommand, player.getUUID());
-            if (count > 0) {
-                player.sendSystemMessage(Component.translatable("message.pet_home.drum_command_" + currentCommand, count));
+            BlockState nextState = state.cycle(COMMAND);
+            level.setBlockAndUpdate(pos, nextState);
+            int nextCommand = nextState.getValue(COMMAND);
+            if (!level.isClientSide()) {
+                int count = issueCommand(level, pos, nextCommand, player.getUUID());
+                if (count > 0) {
+                    player.sendSystemMessage(Component.translatable("message.pet_home.drum_command_" + nextCommand, count));
+                }
             }
             player.playSound(PHSoundRegistry.DRUM.get(), 3, 0.3F + 0.4F * random.nextFloat());
             level.gameEvent(player, GameEvent.NOTE_BLOCK_PLAY, pos);
@@ -88,6 +91,9 @@ public class DrumBlock extends BaseEntityBlock {
     }
 
     public int issueCommand(Level level, BlockPos pos, int command, UUID issuer) {
+        if (level.isClientSide()) {
+            return 0;
+        }
         int count = 0;
         if (issuer != null) {
             Predicate<Entity> tames = (animal) -> TameableUtils.isTamed((LivingEntity) animal) && TameableUtils.getOwnerUUIDOf(animal) != null && TameableUtils.getOwnerUUIDOf(animal).equals(issuer);
@@ -99,12 +105,10 @@ public class DrumBlock extends BaseEntityBlock {
                     count++;
                 }
                 if (animal instanceof TamableAnimal) {
-                    if (command != 0) {
-                        ((TamableAnimal) animal).setOrderedToSit(command == 1);
-                        ((TamableAnimal) animal).setInSittingPose(command == 1);
-                        if (!(animal instanceof IComandableMob)) {
-                            count++;
-                        }
+                    ((TamableAnimal) animal).setOrderedToSit(command == 1);
+                    ((TamableAnimal) animal).setInSittingPose(command == 1);
+                    if (!(animal instanceof IComandableMob)) {
+                        count++;
                     }
                 }
                 animal.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0));

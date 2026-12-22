@@ -407,7 +407,7 @@ public class ServerEvent {
         if (TameableUtils.isTamed(event.getEntity())) {
 
             BlockPos bedPos = TameableUtils.getPetBedPos(event.getEntity());
-            if (bedPos != null) {
+            if (bedPos != null && PetHomeConfig.petBedRespawns) {
 
                 TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, event.getEntity().registryAccess());
                 event.getEntity().saveWithoutId(output);
