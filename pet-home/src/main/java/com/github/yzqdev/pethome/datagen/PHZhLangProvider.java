@@ -337,6 +337,7 @@ public class PHZhLangProvider extends LanguageProvider {
         add(LangDefinition.release_text, "释放");
         add(LangDefinition.health_text, "生命值");
         add(LangDefinition.no_net_entity_text, "没有可以释放的生物球");
+        add(LangDefinition.no_empty_net_text, "没有可用的空生物球");
         add(LangDefinition.net_launcher_tip, "[按住shift然后右击,可以切换释放和捕捉状态]");
         add(LangDefinition.net_launcher_default_only_tamable, "默认只能捕捉可驯服的生物,可以在配置文件修改");
         add(LangDefinition.mobcatcherOnlyTamableAnimal_conf, "生物球只能捕捉可驯服的生物");
@@ -375,6 +376,8 @@ public class PHZhLangProvider extends LanguageProvider {
         add(LangDefinition.tough_loot_chance_conf, "稳固附魔书概率");
         add(LangDefinition.muffled_loot_chance_conf_tooltip, "安静附魔书在远古城市宝箱中的概率");
         add(LangDefinition.muffled_loot_chance_conf, "安静附魔书概率");
+        add(LangDefinition.void_cloud_loot_chance_conf_tooltip, "虚空之云附魔书在(末地城)宝箱中的概率");
+        add(LangDefinition.void_cloud_loot_chance_conf, "虚空之云附魔书概率");
         add(LangDefinition.network_failed, "网络错误,%s");
         add(LangDefinition.killer_bunny, "杀手兔");
     }

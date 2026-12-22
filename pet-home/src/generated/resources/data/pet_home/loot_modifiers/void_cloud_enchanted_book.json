@@ -1,0 +1,9 @@
+{
+  "type": "pet_home:ph_loot_modifier",
+  "condition": {
+    "type": "neoforge:loot_table_id",
+    "loot_table_id": "minecraft:chests/end_city_treasure"
+  },
+  "loot_type": "void_cloud",
+  "priority": 0
+}

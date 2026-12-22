@@ -12,7 +12,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import java.util.Arrays;
 
 /**
- * 40 种宠物附魔的 {@code ResourceKey<Enchantment>} 常量表。虽在 datagen 包，但为<b>运行时类</b>：
+ * 43 种宠物附魔的 {@code ResourceKey<Enchantment>} 常量表。虽在 datagen 包，但为<b>运行时类</b>：
  * 服务端全部附魔逻辑（事件/mixin/工具类）以此按键查附魔，字段名与注册路径以 {@code PHDatapackProvider} 生成的 JSON 为准（注意 SonicBoom/XP_Transfer 命名大小写不统一）。
  */
 public class PHEnchantments {

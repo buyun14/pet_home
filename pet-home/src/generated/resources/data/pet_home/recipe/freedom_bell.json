@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "c": "minecraft:iron_chain",
+    "g": "#c:ingots/gold"
+  },
+  "pattern": [
+    " g ",
+    "g g",
+    " c "
+  ],
+  "result": {
+    "id": "pet_home:freedom_bell"
+  }
+}

@@ -69,6 +69,7 @@ public interface LangDefinition {
     String release_text = text("releasing");
     String health_text = text("health");
     String no_net_entity_text = text("no_net_entity");
+    String no_empty_net_text = text("no_empty_net");
     String net_launcher_tip = text("net_launcher_tip");
     String net_launcher_default_only_tamable = text("net_launcher_default_only_tamable");
     String network_failed = text("network_failed");
@@ -144,6 +145,8 @@ public interface LangDefinition {
     String tough_loot_chance_conf_tooltip = configTooltip("tough_loot_chance");
     String muffled_loot_chance_conf = config("muffled_loot_chance");
     String muffled_loot_chance_conf_tooltip = configTooltip("muffled_loot_chance");
+    String void_cloud_loot_chance_conf = config("void_cloud_loot_chance");
+    String void_cloud_loot_chance_conf_tooltip = configTooltip("void_cloud_loot_chance");
 
     // NeoForge 配置界面（ConfigurationScreen）所需：新开关标签+tooltip、列表项编辑按钮、屏幕标题与分节键
     String tameable_axolotls_conf = config("tameable_axolotls");

@@ -169,6 +169,8 @@ publishMods {
 }
 tasks.processResources {
     from(rootProject.file("LICENSE"))
+    // Datagen's incremental cache is not part of the mod and must not ship in the jar.
+    exclude(".cache/**")
 }
 
 tasks.withType<JavaCompile>().configureEach {

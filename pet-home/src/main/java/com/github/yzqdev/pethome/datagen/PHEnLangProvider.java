@@ -374,6 +374,7 @@ public class PHEnLangProvider extends LanguageProvider {
         add(LangDefinition.release_text, "Release");
         add(LangDefinition.health_text, "Health");
         add(LangDefinition.no_net_entity_text, "No creature available to release");
+        add(LangDefinition.no_empty_net_text, "No empty Capture Ball available");
         add(LangDefinition.net_launcher_tip, "[Hold Shift + Right Click to toggle between Capture and Release modes]");
         add(LangDefinition.net_launcher_default_only_tamable, "By default, only tamable mobs can be captured (configurable in settings file).");
         add(LangDefinition.mobcatcherOnlyTamableAnimal_conf, "Only tamable mobs can be captured");
@@ -411,6 +412,8 @@ public class PHEnLangProvider extends LanguageProvider {
         add(LangDefinition.tough_loot_chance_conf, "Tough Enchantment Chance");
         add(LangDefinition.muffled_loot_chance_conf_tooltip, "Probability of Muffled enchantment book appearing in Ancient City chests");
         add(LangDefinition.muffled_loot_chance_conf, "Muffled Enchantment Chance");
+        add(LangDefinition.void_cloud_loot_chance_conf_tooltip, "Probability of Void Cloud enchantment book appearing in End City chests");
+        add(LangDefinition.void_cloud_loot_chance_conf, "Void Cloud Enchantment Chance");
         add(LangDefinition.network_failed,"Network Failed, %s");
         add(LangDefinition.killer_bunny,"Killer bunny");
     }

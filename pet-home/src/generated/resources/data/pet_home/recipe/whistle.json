@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "b": "minecraft:bamboo",
+    "c": "#c:ingots/copper",
+    "l": "minecraft:leather"
+  },
+  "pattern": [
+    "b",
+    "c",
+    "l"
+  ],
+  "result": {
+    "id": "pet_home:whistle"
+  }
+}
