@@ -60,6 +60,8 @@ public class ClientMobTooltip implements ClientTooltipComponent {
             this.cachedEntity = null;
             Entity created = this.entityType.create(world, EntitySpawnReason.COMMAND);
             if (created instanceof LivingEntity livingEntity) {
+                // Client-only previews never receive a spawn packet. Rendering requires a nonzero ID.
+                livingEntity.setId(-1);
                 livingEntity.setOnGround(true);
                 var tagValue = TagValueInput.create(ProblemReporter.DISCARDING, world.registryAccess(), this.entityTag);
                 livingEntity.load(tagValue);
