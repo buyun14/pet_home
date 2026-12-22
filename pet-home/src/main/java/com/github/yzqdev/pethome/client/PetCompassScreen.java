@@ -171,12 +171,10 @@ public class PetCompassScreen extends Screen {
         int screenRowTop = layout.listTop() + this.state.rowTop(entryIndex) - scrollY;
         int buttonY =
                 screenRowTop + (this.state.rowHeightOf(entry) - CompassListRenderer.BUTTON_HEIGHT) / 2;
-        // 与渲染端 renderRows 的 listLeft 同一套偏移（LIST_MARGIN + ITEM_LEFT_MARGIN），保证按钮命中与绘制一致
-        int buttonX =
-                layout.listLeft()
-                        + CompassListState.ITEM_LEFT_MARGIN
-                        + layout.rowWidth()
-                        - CompassListRenderer.BUTTON_WIDTH;
+        // 与渲染端 renderRows 共用同一套按钮几何，避免只开启召回按钮时命中区域偏移。
+        int rowLeft = layout.listLeft() + CompassListState.ITEM_LEFT_MARGIN;
+        int buttonX = CompassListRenderer.toPetButtonX(rowLeft, layout.rowWidth());
+        int recallButtonX = CompassListRenderer.toPlayerButtonX(buttonX, this.cfgToPet);
 
         // 失效条目的删除按钮（占最右侧，与传送按钮同位）；第一次点进待确认态，再点才发包
         if (entry.stale()) {
@@ -194,7 +192,7 @@ public class PetCompassScreen extends Screen {
                 && CompassListRenderer.isInButton(
                 mouseX,
                 mouseY,
-                buttonX - CompassListRenderer.BUTTON_WIDTH - CompassListRenderer.BUTTON_GAP,
+                recallButtonX,
                 buttonY)) {
             CompassPacket.sendAction(entry.petId(), "to_player");
             return;

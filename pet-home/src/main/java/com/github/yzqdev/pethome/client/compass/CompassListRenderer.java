@@ -323,14 +323,23 @@ public final class CompassListRenderer {
             int buttonY,
             int mouseX,
             int mouseY) {
-        int buttonX = left + rowWidth - BUTTON_WIDTH;
+        int toPetX = toPetButtonX(left, rowWidth);
         if (cfgToPet) {
-            renderButton(graphics, font, "button_tp", buttonX, buttonY, mouseX, mouseY);
-            buttonX -= BUTTON_WIDTH + BUTTON_GAP;
+            renderButton(graphics, font, "button_tp", toPetX, buttonY, mouseX, mouseY);
         }
         if (cfgToPlayer) {
-            renderButton(graphics, font, "button_recall", buttonX, buttonY, mouseX, mouseY);
+            renderButton(graphics, font, "button_recall", toPlayerButtonX(toPetX, cfgToPet), buttonY, mouseX, mouseY);
         }
+    }
+
+    /** 行内最右侧按钮（传送到宠物）的 X；命中与渲染共用。 */
+    public static int toPetButtonX(int left, int rowWidth) {
+        return left + rowWidth - BUTTON_WIDTH;
+    }
+
+    /** 召回按钮的 X：只有“传送到宠物”按钮存在时才左移一格；命中与渲染共用。 */
+    public static int toPlayerButtonX(int toPetX, boolean cfgToPet) {
+        return toPetX - (cfgToPet ? BUTTON_WIDTH + BUTTON_GAP : 0);
     }
 
     /** 行内「传送/召回」按钮的绘制（蓝色系）；命中判定用 {@link #isInButton}。 */

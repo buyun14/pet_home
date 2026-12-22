@@ -363,6 +363,14 @@ public class PetHomeConfigScreen extends Screen {
             () -> PetHomeConfig.specMuffled().getDefault(),
             0d,
             1d));
+    loot.add(
+        doubleEntry(
+            Component.translatable(LangDefinition.void_cloud_loot_chance_conf),
+            () -> PetHomeConfig.voidCloudLootChance,
+            v -> PetHomeConfig.specVoidCloud().set(v),
+            () -> PetHomeConfig.specVoidCloud().getDefault(),
+            0d,
+            1d));
     categories.add(new Category(Component.translatable(LangDefinition.GUI_CAT_LOOT_NAME), loot));
   }
 
@@ -409,7 +417,7 @@ public class PetHomeConfigScreen extends Screen {
         current ->
             new ListEditorScreen(
                 current, Component.translatable(editorTitleKey), get, list -> set.accept(list)),
-        () -> set.accept(new ArrayList<>()));
+        () -> set.accept(new ArrayList<>(def.get())));
   }
 
   private static <T> ConfigEntry.FieldAccess<T> specAccess(
