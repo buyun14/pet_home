@@ -1,56 +1,80 @@
 package com.github.yzqdev.pethome;
 
 import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.server.block.DrumBlock;
+import com.github.yzqdev.pethome.server.block.PHBlockRegistry;
+import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
+import com.github.yzqdev.pethome.server.entity.NetEntity;
+import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
 import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.server.item.PHItemRegistry;
 import com.github.yzqdev.pethome.server.misc.LanternRequest;
 import com.github.yzqdev.pethome.server.misc.PHWorldData;
 import com.github.yzqdev.pethome.server.misc.PetCompassTeleport;
+import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.server.misc.RespawnRequest;
+import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.util.FriendlyFireCommon;
+import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.PHAttachments;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.mojang.authlib.GameProfile;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
-import com.github.yzqdev.pethome.util.ChunkLoader;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.TicketStorage;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.function.Consumer;
-
 @EventBusSubscriber(modid = PetHomeMod.MODID)
 public final class PetHomeGameTests {
-    private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.of(
-            "pet_records", PetHomeGameTests::petRecords,
-            "recall_ownership", PetHomeGameTests::recallOwnership,
-            "pet_bed", PetHomeGameTests::petBed,
-            "recall_ticket", PetHomeGameTests::recallTicket,
-            "pet_release_cleanup", PetHomeGameTests::petReleaseCleanup,
-            "friendly_fire_and_ownership", PetHomeGameTests::friendlyFireAndOwnership,
-            "enchant_cache_and_immaturity", PetHomeGameTests::enchantCacheAndImmaturity,
-            "corrupt_data_safety", PetHomeGameTests::corruptDataSafety);
+    private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.ofEntries(
+            Map.entry("pet_records", PetHomeGameTests::petRecords),
+            Map.entry("recall_ownership", PetHomeGameTests::recallOwnership),
+            Map.entry("pet_bed", PetHomeGameTests::petBed),
+            Map.entry("recall_ticket", PetHomeGameTests::recallTicket),
+            Map.entry("pet_release_cleanup", PetHomeGameTests::petReleaseCleanup),
+            Map.entry("friendly_fire_and_ownership", PetHomeGameTests::friendlyFireAndOwnership),
+            Map.entry("enchant_cache_and_immaturity", PetHomeGameTests::enchantCacheAndImmaturity),
+            Map.entry("corrupt_data_safety", PetHomeGameTests::corruptDataSafety),
+            Map.entry("net_entity_serialization", PetHomeGameTests::netEntitySerialization),
+            Map.entry("drum_command_and_state", PetHomeGameTests::drumCommandAndState),
+            Map.entry("fox_ownership", PetHomeGameTests::foxOwnership),
+            Map.entry("net_launcher_ammo", PetHomeGameTests::netLauncherAmmo),
+            Map.entry("net_release", PetHomeGameTests::netRelease),
+            Map.entry("net_capture_rules", PetHomeGameTests::netCaptureRules));
 
     private static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(PetHomeMod.MODID, path);
@@ -125,9 +149,9 @@ public final class PetHomeGameTests {
         data.addRespawnRequest(request);
         data.addRespawnRequest(legacy);
         var requests = data.getRespawnRequestsFor(level, bed);
-        data.removeRespawnRequest(request);
-        data.removeRespawnRequest(legacy);
         helper.assertTrue(requests.contains(request) && requests.contains(legacy), "Bed lookup lost a save format");
+        PetBedBlockEntity.removeAllRequestsFor(level, bed, null);
+        helper.assertTrue(data.getRespawnRequestsFor(level, bed).isEmpty(), "Removed bed kept respawn requests");
         helper.succeed();
     }
 
@@ -217,6 +241,169 @@ public final class PetHomeGameTests {
                 BlockPos.ZERO, 0L, "", "not a valid id");
         helper.assertTrue(badRequest.getDimensionKey() == null, "Invalid dimension should return null");
         helper.assertTrue(badRequest.getEntityType() == null, "Unknown lantern entity type should return null");
+        helper.succeed();
+    }
+
+    private static void netEntitySerialization(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "net_owner"));
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        wolf.tame(owner);
+        var name = Component.literal("小白").withStyle(ChatFormatting.GOLD);
+        wolf.setCustomName(name);
+        var filled = NetItem.prepareCapture(owner, wolf);
+        helper.assertTrue(name.equals(NetItem.getNameFromStoredEntity(filled)), "Net lost the styled pet name");
+        var net = new NetEntity(0, 1, 0, level, filled);
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        net.saveWithoutId(output);
+        CompoundTag saved = output.buildResult();
+        helper.assertTrue(saved.contains("Item") && !saved.contains("itemNbt"), "Expected one copy of the net");
+        NetEntity loaded = PHEntityRegistry.NET_ENTITY.get().create(level, EntitySpawnReason.COMMAND);
+        helper.assertTrue(loaded != null, "NetEntity could not be created");
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        helper.assertTrue(NetItem.containsEntity(loaded.getItem())
+                && ItemStack.matches(filled, loaded.getItem()), "NetEntity lost its pet");
+        saved.put("itemNbt", saved.get("Item"));
+        saved.remove("Item");
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        helper.assertTrue(ItemStack.matches(filled, loaded.getItem()), "Lost legacy net contents");
+        helper.succeed();
+    }
+
+    private static void netLauncherAmmo(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "net_launcher"));
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        wolf.tame(player);
+        player.snapTo(wolf.getX(), wolf.getY(), wolf.getZ(), 0, 0);
+        var launcher = PHItemRegistry.NET_LAUNCHER_ITEM.get();
+        var stack = launcher.getDefaultInstance();
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var filled = NetItem.prepareCapture(player, wolf);
+        player.setItemInHand(InteractionHand.OFF_HAND, filled);
+        int remaining = launcher.getUseDuration(stack, player) - 20;
+        helper.assertTrue(!launcher.releaseUsing(stack, level, player, remaining),
+                "Capture mode fired without an empty net");
+        helper.assertTrue(stack.getDamageValue() == 0 && NetItem.containsEntity(filled),
+                "Failed shot consumed durability or the stored pet");
+        var empty = new ItemStack(PHItemRegistry.NET_ITEM.get());
+        player.getInventory().setItem(1, empty);
+        helper.assertTrue(launcher.releaseUsing(stack, level, player, remaining), "Failed to fire inventory net");
+        helper.assertTrue(empty.isEmpty() && !filled.isEmpty() && NetItem.containsEntity(filled),
+                "Capture mode consumed the wrong net");
+        helper.succeed();
+    }
+
+    private static void netRelease(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "net_release"));
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        wolf.tame(owner);
+        var id = wolf.getUUID();
+        var hand = InteractionHand.MAIN_HAND;
+        var pos = wolf.blockPosition();
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        var duplicate = NetItem.prepareCapture(owner, wolf);
+        owner.setItemInHand(hand, duplicate);
+        var item = (NetItem) duplicate.getItem();
+        helper.assertTrue(item.useOn(new UseOnContext(owner, hand, hit)) == InteractionResult.FAIL,
+                "Recreated a pet whose UUID was still loaded");
+        helper.assertTrue(!duplicate.isEmpty() && NetItem.containsEntity(duplicate), "Failed release consumed the pet");
+
+        var empty = new ItemStack(PHItemRegistry.NET_ITEM.get());
+        owner.setItemInHand(hand, empty);
+        helper.assertTrue(NetItem.captureEntity(owner, hand, wolf, empty), "Owner capture failed");
+        helper.assertTrue(wolf.isRemoved() && NetItem.containsEntity(owner.getItemInHand(hand)), "Missing captured wolf");
+        helper.assertTrue(item.useOn(new UseOnContext(owner, hand, hit)) == InteractionResult.SUCCESS, "Release failed");
+        var restored = level.getEntity(id);
+        helper.assertTrue(restored != null && owner.getUUID().equals(TameableUtils.getOwnerUUIDOf(restored)),
+                "Released pet lost UUID or owner");
+        helper.assertTrue(!NetItem.containsEntity(owner.getItemInHand(hand)), "Successful release duplicated the pet");
+        helper.succeed();
+    }
+
+    private static void drumCommandAndState(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "drum_owner"));
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        wolf.tame(owner);
+
+        BlockPos pos = helper.absolutePos(BlockPos.ZERO);
+        level.setBlock(pos, PHBlockRegistry.DRUM.get().defaultBlockState(), 3);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+
+        BlockState state = level.getBlockState(pos);
+        state.useWithoutItem(level, owner, hit);
+        helper.assertTrue(level.getBlockState(pos).getValue(DrumBlock.COMMAND) == 1, "Drum state did not advance");
+        helper.assertTrue(((IComandableMob) wolf).getCommand() == 1, "Drum executed the stale command");
+        helper.assertTrue(wolf.isOrderedToSit(), "Stay command did not sit the wolf");
+
+        state = level.getBlockState(pos);
+        state.useWithoutItem(level, owner, hit);
+        helper.assertTrue(((IComandableMob) wolf).getCommand() == 2, "Second click did not select follow");
+
+        state = level.getBlockState(pos);
+        state.useWithoutItem(level, owner, hit);
+        helper.assertTrue(((IComandableMob) wolf).getCommand() == 0, "Third click did not select wander");
+        helper.assertTrue(!wolf.isOrderedToSit(), "Wander command did not clear sitting");
+        helper.succeed();
+    }
+
+    private static void foxOwnership(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var fox = helper.spawn(EntityTypes.FOX, 0, 1, 0);
+        var ownerA = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "fox_owner_a"));
+        var ownerB = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "fox_owner_b"));
+        ModifiedToBeTameable modified = (ModifiedToBeTameable) fox;
+
+        modified.setTameOwnerUUID(ownerA.getUUID());
+        helper.assertTrue(modified.isTame(), "Fox with an owner should be tamed");
+        helper.assertTrue(ownerA.getUUID().equals(modified.getTameOwnerUUID()), "Fox owner was not set");
+
+        modified.setTameOwnerUUID(ownerB.getUUID());
+        helper.assertTrue(ownerB.getUUID().equals(modified.getTameOwnerUUID()), "Fox transfer kept the old owner");
+
+        modified.setTameOwnerUUID(null);
+        helper.assertTrue(!modified.isTame(), "Fox release left the fox tamed");
+        helper.assertTrue(modified.getTameOwnerUUID() == null, "Fox release left an owner UUID");
+        helper.succeed();
+    }
+
+    private static void netCaptureRules(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var ownerA = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "net_owner_a"));
+        var ownerB = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "net_owner_b"));
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        wolf.tame(ownerA);
+
+        helper.assertTrue(NetItem.canCaptureBy(ownerA, wolf), "Owner should capture their own pet");
+        helper.assertTrue(!NetItem.canCaptureBy(ownerB, wolf), "Another player must not capture the pet");
+        helper.assertTrue(!NetItem.canCaptureBy(ownerA, ownerB), "Players must not be capturable");
+        var otherNet = new ItemStack(PHItemRegistry.NET_ITEM.get());
+        ownerB.setItemInHand(InteractionHand.MAIN_HAND, otherNet);
+        helper.assertTrue(!NetItem.captureEntity(ownerB, InteractionHand.MAIN_HAND, wolf, otherNet),
+                "Another player captured a pet through the direct item path");
+        helper.assertTrue(wolf.isAlive(), "Rejected capture discarded the pet");
+        var projectile = new NetEntity(wolf.getX(), wolf.getY(), wolf.getZ(), level,
+                new ItemStack(PHItemRegistry.NET_ITEM.get())) {
+            void hitWolf() {
+                onHit(new EntityHitResult(wolf));
+            }
+        };
+        projectile.hitWolf();
+        helper.assertTrue(wolf.isAlive() && projectile.isRemoved(), "Ownerless projectile captured a pet");
+
+        var horse = helper.spawn(EntityTypes.HORSE, 2, 1, 0);
+        var fox = helper.spawn(EntityTypes.FOX, 3, 1, 0);
+        helper.assertTrue(NetItem.canCatchMob(horse), "Horse should be a valid tameable capture target");
+        helper.assertTrue(NetItem.canCatchMob(fox), "Converted tameable fox should be a valid capture target");
+
+        // A pet riding a vehicle must still serialize with its id instead of producing empty NBT.
+        var boat = helper.spawn(EntityTypes.OAK_BOAT, 4, 1, 0);
+        helper.assertTrue(wolf.startRiding(boat, true, false), "Wolf failed to board test boat");
+        CompoundTag passengerTag = NetItem.getNBTfromEntity(wolf);
+        helper.assertTrue(passengerTag != null && "minecraft:wolf".equals(NetItem.getEntityID(passengerTag)),
+                "Passenger pet serialization lost its entity id");
         helper.succeed();
     }
 }
