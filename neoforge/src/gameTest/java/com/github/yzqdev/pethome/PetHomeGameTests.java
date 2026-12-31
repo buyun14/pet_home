@@ -73,6 +73,7 @@ public final class PetHomeGameTests {
             Map.entry("platform_callbacks", PlatformGameTests::callbacks),
             Map.entry("compass_protocol", PlatformGameTests::compassProtocol),
             Map.entry("legacy_world_data", SaveCompatibilityTests::legacyWorldData),
+            Map.entry("legacy_config", SaveCompatibilityTests::legacyConfig),
             Map.entry("compass_query", PetHomeGameTests::compassQuery),
             Map.entry("pet_transfer", PetHomeGameTests::petTransfer),
             Map.entry("pet_records", PetHomeGameTests::petRecords),

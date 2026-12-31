@@ -2,6 +2,7 @@ package com.github.yzqdev.pethome;
 
 import com.github.yzqdev.pethome.client.compass.CompassPacket;
 import com.github.yzqdev.pethome.compass.CompassQuery;
+
 import com.github.yzqdev.pethome.pet.PetResidence;
 import com.github.yzqdev.pethome.pet.identity.PetIdentity;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
@@ -399,5 +400,23 @@ final class PetTravelGameTests {
         wolf.discard();
         data.removePetRecord(record.petId());
         helper.succeed();
+    }
+
+    static void noRespawn(GameTestHelper helper) {
+        var config = com.github.yzqdev.pethome.platform.PlatformServices.get().config();
+        helper.assertTrue(!config.petBedRespawns() && !config.petCompassTeleportPlayerToPet()
+                && !config.petCompassTeleportPetToPlayer() && config.recallSettings().whistleRange() == 32
+                && !config.recallSettings().lanternCrossDimension(), "Hardcore preset did not apply");
+        var wolf = helper.spawn(EntityTypes.WOLF, 1, 1, 1);
+        wolf.tame(owner(helper));
+        TameableUtils.setPetBedPos(wolf, wolf.blockPosition());
+        PetLifecycleService.onJoin(wolf);
+        var data = PHWorldData.get(helper.getLevel());
+        var id = PetIdentity.getPetId(wolf);
+        helper.assertTrue(data.getPetRecord(id).home().isPresent(), "Disabled respawn prevented home registration");
+        PetLifecycleService.onPetDeath(wolf);
+        helper.assertTrue(data.getPetRecord(id) == null && !data.hasRespawnRequestFor(wolf.getUUID()),
+                "Disabled respawn still queued a pet");
+        wolf.discard();
     }
 }

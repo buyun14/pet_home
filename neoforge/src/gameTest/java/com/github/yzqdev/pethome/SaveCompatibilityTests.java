@@ -1,5 +1,7 @@
 package com.github.yzqdev.pethome;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
+import com.github.yzqdev.pethome.recall.RecallSettings;
 import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.storage.RespawnRequest;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -47,7 +49,7 @@ final class SaveCompatibilityTests {
                 && record.ballKind().equals("recall") && record.home().isEmpty() && record.command() == -1, "Legacy record defaults changed");
         helper.assertTrue(world.getPetRecordsFor(owner).contains(record), "Missing owner index");
         var lantern = world.getLanternRequestsFor(owner).getFirst();
-        helper.assertTrue(lantern.getDimension().equals("minecraft:overworld"), "Old lantern dimension changed");
+        helper.assertTrue(!lantern.isPaused() && lantern.getDimension().equals("minecraft:overworld"), "Old lantern dimension changed");
         var encoded = PHWorldData.CODEC.encodeStart(NbtOps.INSTANCE, world).getOrThrow();
         helper.assertTrue(tag.equals(encoded), "Old save fields changed: " + encoded);
         var entity = new UUID(0, 3);
@@ -63,6 +65,42 @@ final class SaveCompatibilityTests {
         helper.assertTrue(world.hasRespawnRequestFor(entity), "Removed another bed's request");
         world.removeRespawnRequest(duplicate);
         helper.assertTrue(!world.hasRespawnRequestFor(entity), "Stale respawn index");
+        helper.succeed();
+    }
+
+    static void legacyConfig(GameTestHelper helper) {
+        var old = CommentedConfig.inMemory();
+        old.set("teleportPlayerToPet", false);
+        old.set("teleportPetToPlayer", true);
+        old.set("pet_bed_respawns", false);
+        PetHomeConfig.SPEC.correct(old);
+        helper.assertTrue(Boolean.FALSE.equals(old.get("teleportPlayerToPet"))
+                && Boolean.TRUE.equals(old.get("teleportPetToPlayer"))
+                && Boolean.FALSE.equals(old.get("pet_bed_respawns")), "Legacy settings overwritten");
+        helper.assertTrue(Integer.valueOf(128).equals(old.get("whistleRange"))
+                && Boolean.FALSE.equals(old.get("whistleLoadChunks"))
+                && Integer.valueOf(16).equals(old.get("lanternRadius")), "Recall defaults missing");
+        old.set("lanternOwnerRange", 19);
+        PetHomeConfig.SPEC.correct(old);
+        helper.assertTrue(Integer.valueOf(19).equals(old.get("lanternOwnerRange")), "Custom lantern radius overwritten");
+
+        var original = PetHomeConfig.recallSettings;
+        boolean toPet = PetHomeConfig.specTeleportPlayerToPet().get();
+        boolean toPlayer = PetHomeConfig.specRecallPetToPlayer().get();
+        boolean respawns = PetHomeConfig.specPetBedRespawns().get();
+        try {
+            PetHomeConfig.applyPreset(RecallSettings.Preset.HARDCORE);
+            PetHomeConfig.refreshCachedValues();
+            PetTravelGameTests.noRespawn(helper);
+        } finally {
+            PetHomeConfig.specTeleportPlayerToPet().set(toPet);
+            PetHomeConfig.specRecallPetToPlayer().set(toPlayer);
+            PetHomeConfig.specPetBedRespawns().set(respawns);
+            PetHomeConfig.WHISTLE_RANGE.set(original.whistleRange());
+            PetHomeConfig.WHISTLE_LOAD_CHUNKS.set(original.whistleLoadChunks());
+            PetHomeConfig.LANTERN_CROSS_DIMENSION.set(original.lanternCrossDimension());
+            PetHomeConfig.refreshCachedValues();
+        }
         helper.succeed();
     }
 }

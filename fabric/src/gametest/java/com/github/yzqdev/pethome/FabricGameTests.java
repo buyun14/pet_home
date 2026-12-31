@@ -258,4 +258,50 @@ public class FabricGameTests {
         helper.getLevel().explode(null, origin.x, origin.y, origin.z, 0.1F, Level.ExplosionInteraction.NONE);
         helper.runAfterDelay(3, helper::succeed);
     }
+
+    @GameTest
+    public void legacyConfig(GameTestHelper helper) throws IOException {
+        var spec = PetHomeConfig.SPEC;
+        var original = spec.getFile();
+        var dir = Files.createTempDirectory("pet-home-config-");
+        var legacy = dir.resolve("pet_home-common.toml");
+        var current = dir.resolve("pet_home.toml");
+        try {
+            Files.writeString(legacy, """
+                    teleportPlayerToPet = false
+                    teleportPetToPlayer = true
+                    pet_bed_respawns = false
+                    """);
+            spec.load(current);
+            PetHomeConfig.refreshCachedValues();
+            helper.assertTrue(!PetHomeConfig.petCompassTeleportPlayerToPet && PetHomeConfig.petCompassTeleportPetToPlayer
+                    && !PetHomeConfig.petBedRespawns, "Legacy settings overwritten");
+            helper.assertTrue(Files.isRegularFile(legacy) && Files.readString(current).contains("whistleRange = 128")
+                    && !PetHomeConfig.recallSettings.whistleLoadChunks(), "Legacy migration lost defaults");
+
+            Files.writeString(current, """
+                    [general]
+                    teleportPlayerToPet = true
+                    teleportPetToPlayer = false
+                    pet_bed_respawns = true
+                    lanternOwnerRange = 19
+                    """);
+            spec.load(current);
+            PetHomeConfig.refreshCachedValues();
+            helper.assertTrue(PetHomeConfig.petCompassTeleportPlayerToPet && !PetHomeConfig.petCompassTeleportPetToPlayer
+                    && PetHomeConfig.petBedRespawns && PetHomeConfig.recallSettings.lanternOwnerRange() == 19,
+                    "Current file did not override legacy values");
+            PetHomeConfig.applyPreset(com.github.yzqdev.pethome.recall.RecallSettings.Preset.HARDCORE);
+            PetHomeConfig.refreshCachedValues();
+            PetTravelGameTests.noRespawn(helper);
+            helper.assertTrue(PetHomeConfig.recallSettings.lanternOwnerRange() == 19, "Preset touched unrelated settings");
+        } finally {
+            spec.load(original);
+            PetHomeConfig.refreshCachedValues();
+            Files.deleteIfExists(current);
+            Files.deleteIfExists(legacy);
+            Files.deleteIfExists(dir);
+        }
+        helper.succeed();
+    }
 }
