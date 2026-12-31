@@ -115,7 +115,7 @@
   "enchantment.pet_home.speedster": "Speedster",
   "enchantment.pet_home.speedster.desc": "Increases pet's movement speed",
   "enchantment.pet_home.tethered_teleport": "Tethered Teleport",
-  "enchantment.pet_home.tethered_teleport.desc": "Pet will teleport with its owner, even across dimensions.",
+  "enchantment.pet_home.tethered_teleport.desc": "Nearby pets set to Follow can teleport with their owner, even across dimensions.",
   "enchantment.pet_home.total_recall": "Total Recall",
   "enchantment.pet_home.total_recall.desc": "If an attack would leave the pet at 2 health or less, it attempts to enter a recall orb.",
   "enchantment.pet_home.tough": "Tough",

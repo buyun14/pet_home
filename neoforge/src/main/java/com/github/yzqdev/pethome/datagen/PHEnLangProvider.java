@@ -216,7 +216,7 @@ public class PHEnLangProvider extends LanguageProvider {
         addEnchant(PHEnchantments.PSYCHIC_WALL, "Psychic Wall", "Pet summons a wall of psychic energy during combat to provide cover, level determines size of wall and length of the effect");
         addEnchant(PHEnchantments.INTIMIDATION, "Intimidation", "Pet can scare away hostile mobs with its fearsome appearance, level determines range and frequency of effect");
         addEnchant(PHEnchantments.BLIGHT_CURSE, "Curse of Blight", "About every 10 seconds, the pet may destroy nearby plants or degrade soil, affecting up to 3 blocks.");
-        addEnchant(PHEnchantments.TETHERED_TELEPORT, "Tethered Teleport", "Pet will teleport with its owner, even across dimensions.");
+        addEnchant(PHEnchantments.TETHERED_TELEPORT, "Tethered Teleport", "Nearby pets set to Follow can teleport with their owner, even across dimensions.");
         addEnchant(PHEnchantments.IMMATURITY_CURSE, "Curse of Immaturity", "Keeps pets that can grow up in their baby form.");
         addEnchant(PHEnchantments.BLAZING_PROTECTION, "Blazing Shield", "Stores 2 rechargeable shield charges per level. Each charge blocks one attack from a living attacker and can knock them back and set them on fire.");
         addEnchant(PHEnchantments.HEALING_AURA, "Healing Aura", "Pet will ocassionally heal owner and other pets around it, level determines strength of healing effect.");

@@ -216,7 +216,7 @@ public class PHZhLangProvider extends LanguageProvider {
         addEnchant(PHEnchantments.PSYCHIC_WALL, "心理墙", "战斗时召唤临时屏障。等级越高，屏障越大，持续越久。");
         addEnchant(PHEnchantments.INTIMIDATION, "恐吓", "吓跑附近的敌对生物。");
         addEnchant(PHEnchantments.BLIGHT_CURSE, "枯萎诅咒", "每隔约 10 秒，宠物可能使附近的植物消失或让土壤退化，每次最多影响 3 个方块。");
-        addEnchant(PHEnchantments.TETHERED_TELEPORT, "连接传送", "宠物随主人传送，可跨越维度。");
+        addEnchant(PHEnchantments.TETHERED_TELEPORT, "连接传送", "附近处于跟随状态的宠物可随主人传送，支持跨维度。");
         addEnchant(PHEnchantments.IMMATURITY_CURSE, "变小诅咒", "让能成长的宠物保持幼年形态。");
         addEnchant(PHEnchantments.BLAZING_PROTECTION, "烈焰护盾", "每级提供 2 格可恢复的护盾。消耗 1 格抵挡一次生物攻击，并可击退和点燃攻击者。");
         addEnchant(PHEnchantments.HEALING_AURA, "治疗之息", "不时为主人和附近的宠物提供生命恢复效果。");

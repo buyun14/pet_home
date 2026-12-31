@@ -115,7 +115,7 @@
   "enchantment.pet_home.speedster": "瞬速行者",
   "enchantment.pet_home.speedster.desc": "提高宠物的移动速度。",
   "enchantment.pet_home.tethered_teleport": "连接传送",
-  "enchantment.pet_home.tethered_teleport.desc": "宠物随主人传送，可跨越维度。",
+  "enchantment.pet_home.tethered_teleport.desc": "附近处于跟随状态的宠物可随主人传送，支持跨维度。",
   "enchantment.pet_home.total_recall": "全面召回",
   "enchantment.pet_home.total_recall.desc": "若一次生物攻击会使宠物的生命值降至 2 点或以下，宠物会尝试进入召回宝盒。",
   "enchantment.pet_home.tough": "稳固",
