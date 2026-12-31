@@ -38,6 +38,11 @@ import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 public class FabricGameTests {
+    @GameTest(maxTicks = 12000)
+    public void crossRescue(GameTestHelper helper) {
+        PetTravelGameTests.crossRescue(helper);
+    }
+
     @GameTest
     public void recallBudget(GameTestHelper helper) {
         PetTravelGameTests.recallBudget(helper);

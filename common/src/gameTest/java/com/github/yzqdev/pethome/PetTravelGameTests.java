@@ -3,11 +3,11 @@ package com.github.yzqdev.pethome;
 import com.github.yzqdev.pethome.client.compass.CompassPacket;
 import com.github.yzqdev.pethome.compass.CompassQuery;
 import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
-
 import com.github.yzqdev.pethome.pet.PetResidence;
 import com.github.yzqdev.pethome.pet.identity.PetIdentity;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.pet.lifecycle.PetRecordMaintenance;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.recall.PetRecallService;
 import com.github.yzqdev.pethome.recall.RecallBudget;
@@ -29,6 +29,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -405,7 +407,7 @@ final class PetTravelGameTests {
     }
 
     static void noRespawn(GameTestHelper helper) {
-        var config = com.github.yzqdev.pethome.platform.PlatformServices.get().config();
+        var config = PlatformServices.get().config();
         helper.assertTrue(!config.petBedRespawns() && !config.petCompassTeleportPlayerToPet()
                 && !config.petCompassTeleportPetToPlayer() && config.recallSettings().whistleRange() == 32
                 && !config.recallSettings().lanternCrossDimension(), "Hardcore preset did not apply");
@@ -479,6 +481,74 @@ final class PetTravelGameTests {
                 == RecallBudget.Result.BUSY, "Freed a slot before its ticket expired");
         helper.assertTrue(budget.request(level, second, now + ChunkLoader.TICKET_LIFETIME, 1)
                 == RecallBudget.Result.WAITING, "Expired slot blocked other owners");
+        helper.succeed();
+    }
+
+    static void crossRescue(GameTestHelper helper) {
+        var source = helper.getLevel().getServer().getLevel(Level.END);
+        var start = new BlockPos(128, 160, 128);
+        source.getChunkAt(start);
+        ChunkLoader.refresh(source, start, 0);
+        helper.runAfterDelay(1, new Runnable() {
+            @Override
+            public void run() {
+                if (source.isPositionEntityTicking(start)) {
+                    rescueFromEnd(helper, source, start);
+                } else {
+                    if (helper.getTick() % 20 == 0) ChunkLoader.refresh(source, start, 0);
+                    helper.runAfterDelay(1, this::run);
+                }
+            }
+        });
+    }
+
+    private static void rescueFromEnd(GameTestHelper helper, ServerLevel source, BlockPos start) {
+        var level = helper.getLevel();
+        var owner = owner(helper);
+        var data = PHWorldData.get(level);
+        var service = data.lanternService();
+        var bed = helper.absolutePos(new BlockPos(1, 1, 1)).above(26);
+        var floor = bed.north().below();
+        var power = bed.south().above();
+        owner.setPos(Vec3.atCenterOf(bed));
+        var wolf = EntityTypes.WOLF.create(source, EntitySpawnReason.COMMAND);
+        wolf.tame(owner);
+        wolf.setPos(Vec3.atCenterOf(start));
+        ((IComandableMob) wolf).setCommand(2);
+        TameableUtils.setPetBedPos(wolf, bed);
+        TameableUtils.setPetBedDimension(wolf, level.dimension().identifier().toString());
+        helper.assertTrue(source.addFreshEntity(wolf), "Foreign dimension pet missing");
+        var petId = PetIdentity.getPetId(wolf);
+        try {
+            level.setBlockAndUpdate(bed, block("pet_bed_white").defaultBlockState());
+            level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+            place(helper, bed.south(), owner);
+            PetLifecycleService.onLeave(wolf);
+            var lost = data.getLanternRequest(wolf.getUUID());
+            helper.assertTrue(lost != null && lost.getDimensionKey() == Level.END, "Wrong source dimension");
+            long now = level.getGameTime();
+            for (int t = 0; t < 100; t += 10) service.sample(owner, data, now + t);
+            int limit = PlatformServices.get().config().recallSettings().recallTransfersPerTick();
+            for (int i = 0; i < limit; i++) data.budget().tryMove(now + 100, limit);
+            service.sample(owner, data, now + 100);
+            helper.assertTrue(service.working(lost) && source.getEntity(wolf.getUUID()) == wolf, "Bypassed move cap");
+            level.setBlockAndUpdate(power, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            service.advance(owner, data, now + 101);
+            helper.assertTrue(!service.working(lost) && data.getLanternRequest(wolf.getUUID()) == lost
+                    && source.getEntity(wolf.getUUID()) == wolf, "Redstone failed to interrupt a pending rescue");
+            level.removeBlock(power, false);
+            for (int t = 110; t <= 250; t += 10) service.sample(owner, data, now + t);
+            var arrived = (LivingEntity) level.getEntity(wolf.getUUID());
+            helper.assertTrue(arrived != null && source.getEntity(wolf.getUUID()) == null
+                    && arrived.blockPosition().distSqr(bed) < 9 && petId.equals(PetIdentity.getPetId(arrived))
+                    && TameableUtils.isPetOf(owner, arrived) && PetResidence.command(arrived) == 1
+                    && data.getLanternRequest(wolf.getUUID()) == null, "Cross-dimensional rescue lost or duplicated the pet");
+        } finally {
+            for (var pos : List.of(bed, floor, bed.south(), power)) level.removeBlock(pos, false);
+            var pet = level.getEntityInAnyDimension(wolf.getUUID());
+            if (pet != null) pet.discard();
+            data.removePetRecord(petId);
+        }
         helper.succeed();
     }
 }
