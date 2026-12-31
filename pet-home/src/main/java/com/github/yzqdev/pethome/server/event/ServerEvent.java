@@ -1,38 +1,37 @@
 package com.github.yzqdev.pethome.server.event;
 
-import com.github.yzqdev.pethome.recall.PetRecallService;
-import com.github.yzqdev.pethome.compass.CompassService;
-import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
-import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.recall.ChunkLoader;
-import com.github.yzqdev.pethome.registry.PHEnchantments;
+import com.github.yzqdev.pethome.compass.CompassService;
+import com.github.yzqdev.pethome.enchantment.tick.ExperienceTransfer;
+import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
 import com.github.yzqdev.pethome.mixin.ArrowAccessor;
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
+import com.github.yzqdev.pethome.recall.ChunkLoader;
+import com.github.yzqdev.pethome.recall.PetRecallService;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import com.github.yzqdev.pethome.server.block.PetBedBlock;
 import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.*;
-import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.server.misc.CollarTickTracker;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.github.yzqdev.pethome.worldgen.PetshopStructurePoolElement;
 import com.github.yzqdev.pethome.worldgen.VillageHouseManager;
 import net.minecraft.ChatFormatting;
-import net.minecraft.locale.Language;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.*;
@@ -42,7 +41,6 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
@@ -56,11 +54,10 @@ import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.minecraft.world.level.portal.TeleportTransition;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.*;
@@ -91,122 +88,28 @@ public class ServerEvent {
         PetshopStructurePoolElement.preloadMobLists();
     }
 
-    private record TeleportingPet(Entity entity, ServerLevel targetLevel, UUID ownerUUID) {}
-
-    private static final List<TeleportingPet> teleportingPets = new ArrayList<>();
-
     @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent event) {
-        teleportingPets.clear();
-        COLLAR_TICK_TRACKER_MAP.clear();
+        TetheredTeleport.clear();
+        CollarTickTracker.clear();
         PlayerInteractEntityHandler.clearPendingReleases();
-    }
-
-    /**
-     * xp_transfer 的玩家驱动实现：吸附玩家 10 格内非坐下、无仇恨宠物的经验球（近距给经验、远距施加吸力并让宠物追球），由 onServerTick 每 10 tick 对每个玩家调用。
-     * 宠物范围覆盖两类归属载体：原版 {@link TamableAnimal} 与本模组改造宠物（{@link ModifiedToBeTameable}，兔子等）。
-     */
-    public static void onWorldTick(ServerPlayer serverPlayer, ServerLevel world) {
-
-        AABB playerArea = serverPlayer.getBoundingBox().inflate(10.0);
-        Predicate<Entity> petFilter = pet ->
-                pet instanceof Mob mobPet
-                        && TameableUtils.isTamed(mobPet)
-                        && !(mobPet instanceof TamableAnimal tamable && tamable.isOrderedToSit())
-                        && mobPet.getTarget() == null
-                        && TameableUtils.hasEnchant(mobPet, PHEnchantments.XP_Transfer);
-        List<Mob> pets = world.getEntitiesOfClass(Mob.class, playerArea, petFilter);
-
-        for (Mob pet : pets) {
-
-            AABB searchBox = pet.getBoundingBox().inflate(10.0);
-            List<ExperienceOrb> orbs = world.getEntitiesOfClass(ExperienceOrb.class, searchBox);
-
-            if (orbs.isEmpty()) {
-                continue;
-            }
-
-            Entity owner = TameableUtils.getOwnerOf(pet);
-            if (!(owner instanceof Player player)) {
-                continue;
-            }
-
-            for (ExperienceOrb orb : orbs) {
-
-                Vec3 targetPos = new Vec3(pet.getX(), pet.getY() + (double) pet.getEyeHeight() / 2.0D, pet.getZ());
-                Vec3 vec3 = targetPos.subtract(orb.position());
-                double distSqr = vec3.lengthSqr();
-
-                if (distSqr < 2.0D) {
-                    player.giveExperiencePoints(orb.getValue());
-                    orb.discard();
-                    continue;
-                }
-
-                if (distSqr < 64.0D) {
-                    double d1 = 1.0D - Math.sqrt(distSqr) / 8.0D;
-                    // 给经验球施加向宠物的加速度
-                    orb.setDeltaMovement(orb.getDeltaMovement().add(vec3.normalize().scale(d1 * d1 * 0.5D)));
-                }
-            }
-
-            ExperienceOrb closestOrb = orbs.getFirst();
-            pet.getLookControl().setLookAt(closestOrb, 30.0F, 30.0F);
-            pet.getNavigation().moveTo(closestOrb, 1.2D);
-        }
-    }
-
-    private static final Map<ResourceKey<Level>, CollarTickTracker> COLLAR_TICK_TRACKER_MAP = new HashMap<>();
-
-    /** 项圈刚被取下/装备后短时间内不再 tick */
-    public static boolean canTickCollar(Entity entity) {
-        if (entity.level().isClientSide()) {
-            return true;
-        }
-        CollarTickTracker tracker = COLLAR_TICK_TRACKER_MAP.get(entity.level().dimension());
-        return tracker == null || !tracker.isEntityBlocked(entity);
-    }
-
-    /** 给实体起 5 tick 项圈防抖（PlayerInteractEntityHandler 换项圈时调用）。 */
-    public static void blockCollarTick(Entity entity) {
-        if (!entity.level().isClientSide()) {
-            CollarTickTracker tracker = COLLAR_TICK_TRACKER_MAP.computeIfAbsent(entity.level().dimension(), k -> new CollarTickTracker());
-            tracker.addBlockedEntityTick(entity.getUUID(), 5);
-        }
     }
 
     /** 各维度处理本地玩家，跨维度队列只在主世界处理一次。 */
     @SubscribeEvent
     public static void onServerTick(LevelTickEvent.Post tick) {
         if (!(tick.getLevel() instanceof ServerLevel level)) return;
-        COLLAR_TICK_TRACKER_MAP.computeIfAbsent(level.dimension(), ignored -> new CollarTickTracker()).tick();
+        CollarTickTracker.tick(level);
         long time = level.getGameTime();
         if (level.dimension() == Level.OVERWORLD && time % ChunkLoader.REFRESH_INTERVAL == 0) {
             PetRecallService.processRecallQueue(level.getServer(), time, CompassService::refresh);
         }
         if (time % 10 != 0) return;
-        for (ServerPlayer player : level.players()) {
-            onWorldTick(player, level);
-        }
-        if (level.dimension() != Level.OVERWORLD || teleportingPets.isEmpty()) return;
-        var pending = List.copyOf(teleportingPets);
-        teleportingPets.clear();
-        for (var request : pending) {
-            Entity pet = request.entity();
-            ServerLevel destination = request.targetLevel();
-            Player owner = destination.getPlayerByUUID(request.ownerUUID());
-            if (owner == null || !pet.isAlive() || !TameableUtils.isPetOf(owner, pet)) continue;
-            Vec3 safe = PetRecallService.findSafeSpot(destination, pet, owner.position());
-            Entity arrived = pet.teleport(new TeleportTransition(destination, safe, Vec3.ZERO,
-                    pet.getYRot(), pet.getXRot(), TeleportTransition.DO_NOTHING));
-            if (arrived != null) {
-                arrived.fallDistance = 0;
-                arrived.setPortalCooldown();
-            }
-        }
+        ExperienceTransfer.tick(level);
+        if (level.dimension() == Level.OVERWORLD) TetheredTeleport.tick();
     }
 
-    /** 玩家换维度：把 20 格内 tethered_teleport 且可跟传的宠物带走（跨维度入 {@link #teleportingPets}）。 */
+    /** 玩家换维度：把 20 格内 tethered_teleport 且可跟传的宠物带走（跨维度入 跟随队列）。 */
     @SubscribeEvent
     public static void onEntityTravelToDimension(EntityTravelToDimensionEvent event) {
         if (!event.isCanceled()) {
@@ -214,7 +117,7 @@ public class ServerEvent {
                 MinecraftServer server = serverLevel.getServer();
                 Level toLevel = server.getLevel(event.getDimension());
                 if (toLevel != null) {
-                    teleportNearbyPets((Player) event.getEntity(), event.getEntity().position(), event.getEntity().position(), event.getEntity().level(), toLevel);
+                    TetheredTeleport.teleportNearbyPets((Player) event.getEntity(), event.getEntity().position(), event.getEntity().position(), event.getEntity().level(), toLevel);
                 }
             }
         }
@@ -224,29 +127,7 @@ public class ServerEvent {
     @SubscribeEvent
     public static void onEntityTeleport(EntityTeleportEvent event) {
         if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer) {
-            teleportNearbyPets((Player) event.getEntity(), event.getPrev(), event.getTarget(), event.getEntity().level(), event.getEntity().level());
-        }
-    }
-
-    /** 上述两个传送事件的共用实现：筛选 owner 的 {@code isValidTeleporter} 宠物，同维度安全点直传（打 PORTAL 票据），跨维度进 {@link #teleportingPets} 队列。 */
-    private static void teleportNearbyPets(Player owner, Vec3 fromPos, Vec3 toPos, Level fromLevel, Level toLevel) {
-        double dist = 20;
-        boolean removeAndReadd = fromLevel.dimension() != toLevel.dimension();
-        Predicate<Entity> enchantedPet = (animal) -> animal instanceof Mob && TameableUtils.isPetOf(owner, animal) && TameableUtils.isValidTeleporter(owner, (Mob) animal);
-        for (Mob entity : fromLevel.getEntitiesOfClass(Mob.class, new AABB(fromPos.x - dist, fromPos.y - dist, fromPos.z - dist, fromPos.x + dist, fromPos.y + dist, fromPos.z + dist), EntitySelector.NO_SPECTATORS.and(enchantedPet))) {
-            if (removeAndReadd) {
-                // toLevel 来自 server.getLevel()，跨维度时必为 ServerLevel
-                teleportingPets.add(new TeleportingPet(entity, (ServerLevel) toLevel, owner.getUUID()));
-            } else {
-                Vec3 safe = PetRecallService.findSafeSpot((ServerLevel) toLevel, entity, toPos);
-                entity.fallDistance = 0.0F;
-                ChunkPos chunkpos = ChunkPos.containing(BlockPos.containing(safe));
-                ServerLevel entityLevel = (ServerLevel) entity.level();
-                entityLevel.getChunkSource().addTicketWithRadius(TicketType.PORTAL, chunkpos, 0);
-                entity.level().getChunk(chunkpos.x(), chunkpos.z());
-                entity.teleportTo(safe.x, safe.y, safe.z);
-                entity.setPortalCooldown();
-            }
+            TetheredTeleport.teleportNearbyPets((Player) event.getEntity(), event.getPrev(), event.getTarget(), event.getEntity().level(), event.getEntity().level());
         }
     }
 

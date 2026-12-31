@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.server.event;
 
+import com.github.yzqdev.pethome.server.misc.CollarTickTracker;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.entity.EntityTypes;
@@ -234,7 +235,7 @@ public class PlayerInteractEntityHandler {
                     }
                 }
 
-                ServerEvent.blockCollarTick(living);
+                CollarTickTracker.block(living);
                 living.playSound(PHSoundRegistry.COLLAR_TAG.get(), 1, 1);
                 TameableUtils.clearEnchants(living);
                 if (!itemEnchantments.isEmpty()) {

@@ -1,0 +1,67 @@
+package com.github.yzqdev.pethome.enchantment.tick;
+
+import com.github.yzqdev.pethome.registry.PHEnchantments;
+import com.github.yzqdev.pethome.server.entity.*;
+import com.github.yzqdev.pethome.util.TameableUtils;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.*;
+
+import java.util.*;
+
+/** 每十 tick 在玩家附近吸取经验。多人范围重叠时每只宠物只查询、寻路一次，经验仍归主人。 */
+public final class ExperienceTransfer {
+    private ExperienceTransfer() {}
+
+    public static void tick(ServerLevel world) {
+        var players = world.players();
+        Set<Mob> seen = players.size() > 1 ? new HashSet<>() : null;
+        for (ServerPlayer player : players) {
+            AABB area = player.getBoundingBox().inflate(10.0);
+            for (Mob pet : world.getEntitiesOfClass(Mob.class, area, ExperienceTransfer::canCollect)) {
+                if (seen == null || seen.add(pet)) collect(world, pet);
+            }
+        }
+    }
+
+    private static boolean canCollect(Mob pet) {
+        return pet.getTarget() == null
+                && !(pet instanceof TamableAnimal tamable && tamable.isOrderedToSit())
+                && TameableUtils.hasEnchant(pet, PHEnchantments.XP_Transfer)
+                && TameableUtils.isTamed(pet);
+    }
+
+    private static void collect(ServerLevel world, Mob pet) {
+        var orbs = world.getEntitiesOfClass(ExperienceOrb.class, pet.getBoundingBox().inflate(10.0));
+        if (orbs.isEmpty() || !(TameableUtils.getOwnerOf(pet) instanceof Player player)) return;
+
+        Vec3 targetPos = pet.position().add(0, pet.getEyeHeight() / 2.0D, 0);
+        ExperienceOrb follow = null;
+        for (ExperienceOrb orb : orbs) {
+            if (orb.isRemoved()) continue;
+            Vec3 vec3 = targetPos.subtract(orb.position());
+            double distSqr = vec3.lengthSqr();
+
+            if (distSqr < 2.0D) {
+                player.giveExperiencePoints(orb.getValue());
+                orb.discard();
+                continue;
+            }
+
+            if (distSqr < 64.0D) {
+                double d1 = 1.0D - Math.sqrt(distSqr) / 8.0D;
+                // 给经验球施加向宠物的加速度
+                orb.setDeltaMovement(orb.getDeltaMovement().add(vec3.normalize().scale(d1 * d1 * 0.5D)));
+            }
+            if (follow == null) follow = orb;
+        }
+        if (follow != null) {
+            pet.getLookControl().setLookAt(follow, 30.0F, 30.0F);
+            pet.getNavigation().moveTo(follow, 1.2D);
+        }
+    }
+}

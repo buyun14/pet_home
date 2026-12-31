@@ -1,5 +1,8 @@
 package com.github.yzqdev.pethome.util;
 
+import com.github.yzqdev.pethome.enchantment.tick.ControlEffects;
+import com.github.yzqdev.pethome.enchantment.tick.CombatEffects;
+import com.github.yzqdev.pethome.enchantment.tick.UtilityEffects;
 import com.github.yzqdev.pethome.enchantment.PetEnchantCache;
 import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
 import java.util.List;
@@ -32,7 +35,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  *   <li>{@link PetEnchantmentService}：附魔缓存读取、列表写入、属性修饰符同步
  *   <li>{@link PetStateUtils}：状态与计时器、宠物床坐标
  *   <li>{@link PetEntityQueryUtils}：附近实体查询与传送筛选
- *   <li>{@link PetEnchantmentBehaviorUtils}：附魔行为执行
+ *   <li>enchantment.tick：附魔行为执行
  *   <li>{@link PetJukeboxUtils}：唱片机数据与魅力折扣
  *   <li>{@link PetDataKeys}：tag 键与指令编号；{@link PetDataSync}：citadel tag 写入唯一出口
  * </ul>
@@ -228,14 +231,14 @@ public class TameableUtils {
         return PetOwnershipUtils.hasSameOwnerAs(tameable, target);
     }
 
-    /** xp_transfer 附魔：吸附 3 格内经验球给主人（<2 格直接给经验，<8 格施加吸力）。26.1 侧实际走 ServerEvent.onWorldTick 的玩家驱动版本，本方法为兼容保留。 */
+    /** xp_transfer 附魔：吸附 3 格内经验球给主人（<2 格直接给经验，<8 格施加吸力）。26.1 侧实际走 ExperienceTransfer.tick 的玩家驱动版本，本方法为兼容保留。 */
     public static void xpTransfer(LivingEntity living) {
-        PetEnchantmentBehaviorUtils.xpTransfer(living);
+        UtilityEffects.xpTransfer(living);
     }
 
     /** rejuvenation 附魔：宠物受伤后用 3 格内经验球回血，溢出经验按 26.1 方式（discard 后重建剩余值经验球）退回。 */
     public static void absorbExpOrbs(LivingEntity living) {
-        PetEnchantmentBehaviorUtils.absorbExpOrbs(living);
+        CombatEffects.absorbExpOrbs(living);
     }
 
     /** 治愈光环相位计时器：&gt;0 施法中、0 待机、&lt;0 冷却（EntityTickHandler 里 0→200→-600..-1200→0 循环）。存独立 int 附件而非 citadel tag。 */
@@ -282,7 +285,7 @@ public class TameableUtils {
 
     /** shepherd 附魔：每 8 tick 把 16 格内最近（非自家）的动物 {@code max} 只的仇恨清空并导航走向宠物。 */
     public static void attractAnimals(LivingEntity attractor, int max) {
-        PetEnchantmentBehaviorUtils.attractAnimals(attractor, max);
+        ControlEffects.attractAnimals(attractor, max);
     }
 
     /** 暗影手/引力共用目标槽：存目标实体 id（-1 无），读写都经 citadel tag 同步给客户端渲染。 */
@@ -302,7 +305,7 @@ public class TameableUtils {
 
     /** infamy_curse 附魔：每 400 tick 让 20 格内最近的怪物把宠物设为攻击目标。 */
     public static void aggroRandomMonsters(LivingEntity attractor) {
-        PetEnchantmentBehaviorUtils.aggroRandomMonsters(attractor);
+        ControlEffects.aggroRandomMonsters(attractor);
     }
 
     /** intimidation（威吓）剩余威吓 tick 数；&gt;0 期间只驱赶不重触发（scareRandomMonsters 里递减）。 */
@@ -316,7 +319,7 @@ public class TameableUtils {
 
     /** intimidation 附魔：按等级间隔（或受击时）对 10×level 格内怪物播放威吓粒子并令其逃离，持续 {@code 70×level} tick（写入 intimidationCooldown）。 */
     public static void scareRandomMonsters(LivingEntity scary, int level) {
-        PetEnchantmentBehaviorUtils.scareRandomMonsters(scary, level);
+        ControlEffects.scareRandomMonsters(scary, level);
     }
 
     /** 实体是否属于「可被驯服改造/原版可驯服」的范畴（只看类型，不看是否已驯服），事件层用粗筛。 */
@@ -326,7 +329,7 @@ public class TameableUtils {
 
     /** blight_curse（枯萎）附魔：每 200 tick 毁掉周围花草/作物、把草方块退化成泥土/砂土并配枯萎粒子。 */
     public static void destroyRandomPlants(LivingEntity living) {
-        PetEnchantmentBehaviorUtils.destroyRandomPlants(living);
+        ControlEffects.destroyRandomPlants(living);
     }
 
     /**
@@ -334,7 +337,7 @@ public class TameableUtils {
      * {@code range} 见方内的 {@code pet_home:ores} 类矿石，生成至多 {@code maxOres} 个高亮方块实体（寿命 {@code effectLength}）。
      */
     public static void detectRandomOres(LivingEntity attractor, int interval, int range, int effectLength, int maxOres) {
-        PetEnchantmentBehaviorUtils.detectRandomOres(attractor, interval, range, effectLength, maxOres);
+        UtilityEffects.detectRandomOres(attractor, interval, range, effectLength, maxOres);
     }
 
     /** immunity_frame 剩余无敌 tick（EntityInvulnerabilityCheck 消费）；未戴该附魔恒 0。 */
@@ -411,7 +414,7 @@ public class TameableUtils {
 
     /** insight 附魔：给 {@code level×15} 格范围内的敌对生物上 1 秒发光（EntityTickHandler 每 20 tick 在低亮度环境调用）。 */
     public static void applyGlowingEffect(LivingEntity livingEntity, int enchantLevel) {
-        PetEnchantmentBehaviorUtils.applyGlowingEffect(livingEntity, enchantLevel);
+        UtilityEffects.applyGlowingEffect(livingEntity, enchantLevel);
     }
 
     /** {@code range} 格内的非玩家活体（不含自身），吸血平摊/音波群攻等范围效果的基础查询。 */
@@ -424,12 +427,12 @@ public class TameableUtils {
      * EntityTickHandler 每 200 tick 且有目标/近敌时调用。
      */
     public static void performSonicBook(LivingEntity maid, LivingEntity monster, ServerLevel serverLevel) {
-        PetEnchantmentBehaviorUtils.performSonicBook(maid, monster, serverLevel);
+        CombatEffects.performSonicBook(maid, monster, serverLevel);
     }
 
     /** 单体音波攻击：沿视线生成监守者音波粒子串 + 播放音效 + 10 点 sonic_boom 伤害（按击退抗性衰减击退）。仅服务端调用。 */
     public static void sonicBoomAttack(LivingEntity maid, LivingEntity monster, ServerLevel serverLevel) {
-        PetEnchantmentBehaviorUtils.sonicBoomAttack(maid, monster, serverLevel);
+        CombatEffects.sonicBoomAttack(maid, monster, serverLevel);
     }
 
     /** charisma（魅力，自 1.20 移植）对主人的交易折扣加成：25 格内自家宠物的 10×等级之和，上限 50。 */

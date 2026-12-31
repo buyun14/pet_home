@@ -1,6 +1,8 @@
 package com.github.yzqdev.pethome;
 
 import com.github.yzqdev.pethome.registry.PHEnchantments;
+import com.github.yzqdev.pethome.server.event.EntityTickHandler;
+import com.github.yzqdev.pethome.server.misc.CollarTickTracker;
 import com.github.yzqdev.pethome.util.CitadelEntityData;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.registries.Registries;
@@ -11,6 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 final class EnchantmentGameTests {
     private static CompoundTag entry(String id, int level) {
@@ -55,6 +58,35 @@ final class EnchantmentGameTests {
                 "Collar write changed save schema");
         TameableUtils.clearEnchants(wolf);
         helper.assertTrue(!armor.hasModifier(id) && levels.size() == 2, "Stale armor modifier or mutable previous snapshot");
+        helper.succeed();
+    }
+
+    static void collarTicks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        var tick = new EntityTickEvent.Pre(wolf);
+        var registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var enchants = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        enchants.set(registry.getOrThrow(PHEnchantments.AMPHIBIOUS), 1);
+        enchants.set(registry.getOrThrow(PHEnchantments.BLAZING_PROTECTION), 1);
+        TameableUtils.addEnchant(wolf, enchants.toImmutable());
+        wolf.setAirSupply(15);
+        CollarTickTracker.block(wolf);
+        for (int i = 0; i < 5; i++) {
+            EntityTickHandler.onLivingUpdate(tick);
+            helper.assertTrue(wolf.getAirSupply() == 15, "Collar fired during cooldown");
+            CollarTickTracker.tick(level);
+        }
+        EntityTickHandler.onLivingUpdate(tick);
+        helper.assertTrue(wolf.getAirSupply() == wolf.getMaxAirSupply()
+                && TameableUtils.getBlazingProtectionBars(wolf) == 1
+                && TameableUtils.getBlazingProtectionCooldown(wolf) == 200, "Active effects did not resume");
+        EntityTickHandler.onLivingUpdate(tick);
+        helper.assertTrue(TameableUtils.getBlazingProtectionCooldown(wolf) == 199, "Wrong tick frequency");
+        TameableUtils.clearEnchants(wolf);
+        wolf.setAirSupply(15);
+        EntityTickHandler.onLivingUpdate(tick);
+        helper.assertTrue(wolf.getAirSupply() == 15, "Removed enchant still ticking");
         helper.succeed();
     }
 }

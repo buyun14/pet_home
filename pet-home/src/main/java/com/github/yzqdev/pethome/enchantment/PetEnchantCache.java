@@ -1,10 +1,12 @@
 package com.github.yzqdev.pethome.enchantment;
 
+import com.github.yzqdev.pethome.enchantment.tick.PetTickPlan;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.Collections;
@@ -15,6 +17,7 @@ import java.util.Map;
 public final class PetEnchantCache {
     static final PetEnchantCache EMPTY = new PetEnchantCache();
 
+    private PetTickPlan ticks;
     private CompoundTag source;
     private ListTag enchantments;
     private Map<Identifier, Integer> levels = Map.of();
@@ -38,6 +41,13 @@ public final class PetEnchantCache {
             if (key != null) parsed.put(key, tag.getIntOr("lvl", 0));
         }
         levels = Collections.unmodifiableMap(parsed);
+        ticks = null;
+    }
+
+    public void tick(Mob pet) {
+        if (levels.isEmpty()) return;
+        if (ticks == null) ticks = PetTickPlan.compile(this);
+        ticks.tick(pet);
     }
 
     public int level(ResourceKey<Enchantment> key) {

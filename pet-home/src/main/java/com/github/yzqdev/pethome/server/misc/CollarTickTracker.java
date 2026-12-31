@@ -1,46 +1,41 @@
 package com.github.yzqdev.pethome.server.misc;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * 换项圈后的防抖计时器：戴/换项圈会连续多 tick 重写 citadel tag（清旧附魔+写新附魔），
- * 短时间内冻结项圈相关 tick，避免同帧反复触发。每维度一个实例（ServerEvent 维护）。
- */
-public class CollarTickTracker {
+/** 服务端按维度维护换项圈后的五 tick 窗口，仅在有冷却时保存 UUID。 */
+public final class CollarTickTracker {
+    private CollarTickTracker() {}
 
-    private final Map<UUID, Integer> blockedCollarTagUpdates = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Map<UUID, Integer>> windows = new HashMap<>();
 
-
-    /** 对实体起 {@code duration} tick 的防抖窗口。 */
-    public void addBlockedEntityTick(UUID uuid, int duration){
-        this.blockedCollarTagUpdates.put(uuid, duration);
+    public static void block(Entity pet) {
+        if (pet.level() instanceof ServerLevel level) {
+            windows.computeIfAbsent(level.dimension(), key -> new HashMap<>()).put(pet.getUUID(), 5);
+        }
     }
 
-    /** 该实体是否仍在防抖窗口内（每 tick 剩余数由 {@link #tick()} 递减）。 */
-    public boolean isEntityBlocked(Entity entity){
-        return this.blockedCollarTagUpdates.getOrDefault(entity.getUUID(), 0) > 0;
+    public static boolean isBlocked(Entity pet) {
+        if (windows.isEmpty()) return false;
+        var blocked = windows.get(pet.level().dimension());
+        return blocked != null && blocked.containsKey(pet.getUUID());
     }
 
-    /** 每维度 tick 递减（ServerEvent.onServerTick 调用）：到 0 移除防抖窗口。 */
-    public void tick(){
-        if(blockedCollarTagUpdates.isEmpty()){
-            return;
-        }
-        // 遍历 entrySet 并通过 iterator 删除，避免在 keySet 迭代中结构性修改导致 CME
-        Iterator<Map.Entry<UUID, Integer>> iterator = blockedCollarTagUpdates.entrySet().iterator();
-        while(iterator.hasNext()){
-            Map.Entry<UUID, Integer> entry = iterator.next();
-            int set = entry.getValue() - 1;
-            if(set < 0){
-                iterator.remove();
-            }else{
-                entry.setValue(set);
-            }
-        }
+    public static void tick(ServerLevel level) {
+        var blocked = windows.get(level.dimension());
+        if (blocked == null) return;
+        blocked.replaceAll((id, remaining) -> remaining - 1);
+        blocked.values().removeIf(remaining -> remaining <= 0);
+        if (blocked.isEmpty()) windows.remove(level.dimension());
+    }
+
+    public static void clear() {
+        windows.clear();
     }
 }
