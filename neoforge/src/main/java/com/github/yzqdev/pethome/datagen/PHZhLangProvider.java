@@ -16,6 +16,9 @@ public class PHZhLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add("tag.item.pet_home.collar_tag_key", "项圈标签");
+        add("tag.item.pet_home.pet_beds", "宠物床");
+        add("tag.item.pet_home.tame_frogs_with", "驯服青蛙的物品");
         add(LangDefinition.message("pet_compass.refresh"), "刷新");
         add(LangDefinition.message("pet_compass.filter_all"), "全部");
         add(LangDefinition.message("pet_compass.filter_follow"), "跟随");

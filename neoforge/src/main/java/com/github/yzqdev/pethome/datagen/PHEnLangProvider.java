@@ -16,6 +16,9 @@ public class PHEnLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add("tag.item.pet_home.collar_tag_key", "Collar Tags");
+        add("tag.item.pet_home.pet_beds", "Pet Beds");
+        add("tag.item.pet_home.tame_frogs_with", "Frog Taming Items");
         add(LangDefinition.message("pet_compass.refresh"), "Refresh");
         add(LangDefinition.message("pet_compass.filter_all"), "All");
         add(LangDefinition.message("pet_compass.filter_follow"), "Follow");

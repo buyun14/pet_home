@@ -51,6 +51,13 @@ def check(jars):
     if missing:
         raise SystemExit(f"Missing language files: {', '.join(missing)}")
     base = catalogs["en_us.json"]
+    for folder in ("generated", "main"):
+        tags = ROOT / folder / "resources/data/pet_home/tags/item"
+        for path in tags.rglob("*.json"):
+            suffix = ".".join(path.relative_to(tags).with_suffix("").parts)
+            key = f"tag.item.pet_home.{suffix}"
+            if key not in base:
+                errors.append(f"en_us.json: missing {key}")
     for name, catalog in catalogs.items():
         for key in sorted(base.keys() ^ catalog.keys()):
             errors.append(f"{name}: {'missing' if key in base else 'unexpected'} {key}")
