@@ -1,8 +1,8 @@
 package com.github.yzqdev.pethome.server.item;
 
+import com.github.yzqdev.pethome.recall.PetRecallService;
 import net.minecraft.world.item.component.SwingAnimation;
 import com.github.yzqdev.pethome.lang.LangDefinition;
-import com.github.yzqdev.pethome.server.misc.PetCompassTeleport;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -19,7 +19,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
 /**
- * 哨子（whistle）：右键吹响，召回玩家的全部宠物（罗盘档案里的存活宠物，含未加载强载召回与宝盒召回， 复用 {@link PetCompassTeleport} 的单只召回路径）。使用后
+ * 哨子（whistle）：右键吹响，召回玩家的全部宠物（罗盘档案里的存活宠物，含未加载强载召回与宝盒召回， 复用 {@link PetRecallService} 的单只召回路径）。使用后
  * 100 tick 冷却防连按刷屏。
  */
 public class WhistleItem extends Item {
@@ -35,7 +35,7 @@ public class WhistleItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-            PetCompassTeleport.recallAllPets(serverPlayer);
+            PetRecallService.recallAllPets(serverPlayer);
             level.playSound(
                     null,
                     player.getX(),

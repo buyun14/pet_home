@@ -1,4 +1,4 @@
-package com.github.yzqdev.pethome.util;
+package com.github.yzqdev.pethome.recall;
 
 import com.github.yzqdev.pethome.PetHomeMod;
 import net.minecraft.core.BlockPos;

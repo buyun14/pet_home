@@ -1,8 +1,8 @@
 package com.github.yzqdev.pethome.network;
 
+import com.github.yzqdev.pethome.compass.CompassService;
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.lang.LangDefinition;
-import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * C2S 宠物罗盘「打开列表」请求（无载荷，单例）。客户端 {@code PetCompassItem} 右键 /
- * {@code CompassPacket.sendOpen} 发出；服务端 {@link PetCompassTracker#handleOpenRequest} 按主人打包宠物列表回包。
+ * {@code CompassPacket.sendOpen} 发出；服务端 {@link CompassService#handleOpenRequest} 按主人打包宠物列表回包。
  * 异常 → 断开发送方连接（{@code LangDefinition.network_failed}）。
  */
 public record PetCompassOpenPacket() implements CustomPacketPayload {
@@ -30,7 +30,7 @@ public record PetCompassOpenPacket() implements CustomPacketPayload {
     /** 服务端处理（主线程）：打包宠物列表回 S2C {@link PetCompassDataPacket}。异常 → 断连。 */
     public static void handle(final PetCompassOpenPacket data, final IPayloadContext context) {
         context.enqueueWork(() ->
-                        PetCompassTracker.handleOpenRequest((net.minecraft.server.level.ServerPlayer) context.player()))
+                        CompassService.handleOpenRequest((net.minecraft.server.level.ServerPlayer) context.player()))
                 .exceptionally(e -> {
                     context.disconnect(Component.translatable(LangDefinition.network_failed, e.getMessage()));
                     return null;

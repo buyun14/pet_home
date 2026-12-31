@@ -1,16 +1,15 @@
-package com.github.yzqdev.pethome.server.misc;
+package com.github.yzqdev.pethome.recall;
 
-import com.github.yzqdev.pethome.pet.identity.PetIdentity;
-import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
-import com.github.yzqdev.pethome.storage.PHWorldData;
-import com.github.yzqdev.pethome.storage.PetRecord;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.lang.LangDefinition;
+import com.github.yzqdev.pethome.pet.PetLookup;
+import com.github.yzqdev.pethome.pet.identity.PetIdentity;
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.server.entity.RecallBallEntity;
-import com.github.yzqdev.pethome.util.ChunkLoader;
+import com.github.yzqdev.pethome.storage.PHWorldData;
+import com.github.yzqdev.pethome.storage.PetRecord;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -21,44 +20,21 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
 
 /** 罗盘和哨子共用的服务端传送逻辑。所有入口均在服务端主线程执行。 */
-public final class PetCompassTeleport {
+public final class PetRecallService {
     private static final long RECALL_TIMEOUT_TICKS = 200;
-    private static final Map<UUID, RecallRequest> PENDING = new LinkedHashMap<>();
-
-    private record RecallRequest(UUID ownerId, UUID targetId, long deadline, boolean fromCompass) {}
-
-    private PetCompassTeleport() {}
-
-    public static void clearPending() {
-        PENDING.clear();
-    }
+    private PetRecallService() {}
 
     private static void feedback(ServerPlayer player, String key, boolean withSound, Object... args) {
         player.sendSystemMessage(Component.translatable(LangDefinition.message(key), args));
         if (withSound) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.EXPERIENCE_ORB_PICKUP, player.getSoundSource(), 0.8F, 1.0F);
-        }
-    }
-
-    public static void handleAction(ServerPlayer player, CompoundTag tag) {
-        if (!PetCompassTracker.canUseCompass(player)) return;
-        PetRecord record = PetCompassTracker.ownedRecord(player, tag);
-        if (record == null) return;
-
-        switch (tag.getStringOr("Action", "")) {
-            case "to_pet" -> {
-                if (PetHomeConfig.petCompassTeleportPlayerToPet) teleportPlayerToPet(player, record);
-            }
-            case "to_player" -> {
-                if (PetHomeConfig.petCompassTeleportPetToPlayer) recall(player, record, true);
-            }
         }
     }
 
@@ -70,7 +46,7 @@ public final class PetCompassTeleport {
         boolean waiting = false;
         for (PetRecord record : data.getPetRecordsFor(player.getUUID())) {
             if (!record.alive()) waiting = true;
-            else if (recall(player, record, false)) handled++;
+            else if (recall(player, record, null)) handled++;
         }
         if (handled > 0) {
             feedback(player, "whistle_summary", true, handled);
@@ -79,12 +55,13 @@ public final class PetCompassTeleport {
         }
     }
 
-    private static void teleportPlayerToPet(ServerPlayer player, PetRecord record) {
+    public static void teleportPlayerToPet(ServerPlayer player, PetRecord record) {
+        if (!record.ownerId().equals(player.getUUID())) return;
         if (!record.alive()) {
             feedback(player, "pet_compass.dead_wait_respawn", false);
             return;
         }
-        var target = PetCompassTracker.findEntityByEntityUuid(player, targetUuid(record));
+        var target = PetLookup.findEntityByEntityUuid(player, targetUuid(record));
         ServerLevel level;
         Vec3 position;
         if (target != null && !isNet(record)) {
@@ -92,7 +69,7 @@ public final class PetCompassTeleport {
             level = liveLevel;
             position = target.position();
         } else {
-            level = PetCompassTracker.resolveServerLevel(player.level().getServer(), record.dimension());
+            level = PetLookup.resolveServerLevel(player.level().getServer(), record.dimension());
             if (level == null) return;
             position = new Vec3(record.x() + 0.5, record.y(), record.z() + 0.5);
             feedback(player, "pet_compass.not_loaded_confirm", false);
@@ -122,7 +99,10 @@ public final class PetCompassTeleport {
                 && record.petId().equals(PetIdentity.getPetId(pet));
     }
 
-    private static boolean recall(ServerPlayer player, PetRecord record, boolean fromCompass) {
+    public static boolean recall(ServerPlayer player, PetRecord record, @Nullable Consumer<ServerPlayer> refresh) {
+        PHWorldData data = PHWorldData.get(player.level());
+        if (data == null || !record.ownerId().equals(player.getUUID())) return false;
+        boolean fromCompass = refresh != null;
         if (!record.alive() || isNet(record)) {
             if (fromCompass) feedback(player, record.alive() ? "pet_compass.status_in_net" : "pet_compass.dead_wait_respawn", false);
             return false;
@@ -136,23 +116,24 @@ public final class PetCompassTeleport {
         }
         Entity target = player.level().getEntityInAnyDimension(targetId);
         if (target != null) {
-            PENDING.remove(record.petId());
-            return move(player, record, target, fromCompass);
+            data.recalls().cancel(record.petId());
+            return move(player, record, target, refresh);
         }
-        ServerLevel source = PetCompassTracker.resolveServerLevel(player.level().getServer(), record.dimension());
+        ServerLevel source = PetLookup.resolveServerLevel(player.level().getServer(), record.dimension());
         if (source == null) {
             if (fromCompass) feedback(player, "pet_compass.recall_failed", false);
             return false;
         }
-        var request = new RecallRequest(player.getUUID(), targetId,
+        var request = new RecallQueue.Request(record.petId(), player.getUUID(), targetId,
                 player.level().getGameTime() + RECALL_TIMEOUT_TICKS, fromCompass);
-        if (PENDING.putIfAbsent(record.petId(), request) != null) return false;
+        if (!data.recalls().offer(request)) return false;
         ChunkLoader.refresh(source, new BlockPos(record.x(), record.y(), record.z()), 0);
         if (fromCompass) feedback(player, "pet_compass.recall_started", false);
         return true;
     }
 
-    private static boolean move(ServerPlayer player, PetRecord record, Entity target, boolean fromCompass) {
+    private static boolean move(ServerPlayer player, PetRecord record, Entity target, @Nullable Consumer<ServerPlayer> refresh) {
+        boolean fromCompass = refresh != null;
         if (!matches(record, target)) return false;
         Vec3 safe = findSafeSpot(player.level(), target, player.position());
         Entity arrived = target.teleport(new TeleportTransition(player.level(), safe, Vec3.ZERO,
@@ -169,35 +150,33 @@ public final class PetCompassTeleport {
         }
         if (fromCompass) {
             feedback(player, record.inBall() ? "pet_compass.ball_recalled" : "pet_compass.recalled", true, record.displayName());
-            PetCompassTracker.refresh(player);
+            refresh.accept(player);
         }
         return true;
     }
 
     /** 主世界每秒续期。队列只存 UUID，断线、超时和失效请求停止续期。 */
-    public static void processRecallQueue(MinecraftServer server, long gameTime) {
-        if (PENDING.isEmpty()) return;
+    public static void processRecallQueue(MinecraftServer server, long gameTime, Consumer<ServerPlayer> refresh) {
         PHWorldData data = PHWorldData.get(server.overworld());
         if (data == null) return;
-        var iterator = PENDING.entrySet().iterator();
-        while (iterator.hasNext()) {
-            var entry = iterator.next();
-            RecallRequest request = entry.getValue();
+        RecallQueue queue = data.recalls();
+        for (var request : queue.snapshot()) {
+            if (!queue.current(request)) continue;
             ServerPlayer player = server.getPlayerList().getPlayer(request.ownerId());
-            PetRecord record = data.getPetRecord(entry.getKey());
+            PetRecord record = data.getPetRecord(request.petId());
             if (player == null || record == null || !record.alive() || !request.ownerId().equals(record.ownerId())
                     || !request.targetId().toString().equals(targetUuid(record)) || isNet(record)
                     || (request.fromCompass() && (!PetHomeConfig.petCompassEnable || !PetHomeConfig.petCompassTeleportPetToPlayer))) {
-                iterator.remove();
+                queue.cancel(request.petId());
                 continue;
             }
             Entity target = player.level().getEntityInAnyDimension(request.targetId());
-            ServerLevel source = PetCompassTracker.resolveServerLevel(server, record.dimension());
+            ServerLevel source = PetLookup.resolveServerLevel(server, record.dimension());
             if (target != null) {
-                iterator.remove();
-                move(player, record, target, request.fromCompass());
+                queue.cancel(request.petId());
+                move(player, record, target, request.fromCompass() ? refresh : null);
             } else if (source == null || gameTime >= request.deadline()) {
-                iterator.remove();
+                queue.cancel(request.petId());
                 feedback(player, "pet_compass.recall_failed", false);
             } else {
                 ChunkLoader.refresh(source, new BlockPos(record.x(), record.y(), record.z()), 0);

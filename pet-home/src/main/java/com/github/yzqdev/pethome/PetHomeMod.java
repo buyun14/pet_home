@@ -14,7 +14,7 @@ import com.github.yzqdev.pethome.registry.PHSoundRegistry;
 import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.registry.PHVillagePieceRegistry;
 import com.github.yzqdev.pethome.registry.PHVillagerRegistry;
-import com.github.yzqdev.pethome.util.ChunkLoader;
+import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.util.PHAttachments;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;

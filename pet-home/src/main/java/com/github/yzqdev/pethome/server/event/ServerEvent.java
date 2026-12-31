@@ -1,17 +1,19 @@
 package com.github.yzqdev.pethome.server.event;
 
+import com.github.yzqdev.pethome.recall.PetRecallService;
+import com.github.yzqdev.pethome.compass.CompassService;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.util.ChunkLoader;
+import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.mixin.ArrowAccessor;
 import com.github.yzqdev.pethome.server.block.PetBedBlock;
 import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.*;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
-import com.github.yzqdev.pethome.server.misc.*;
+import com.github.yzqdev.pethome.server.misc.CollarTickTracker;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.github.yzqdev.pethome.worldgen.PetshopStructurePoolElement;
 import com.github.yzqdev.pethome.worldgen.VillageHouseManager;
@@ -97,7 +99,6 @@ public class ServerEvent {
     public static void serverStopped(ServerStoppedEvent event) {
         teleportingPets.clear();
         COLLAR_TICK_TRACKER_MAP.clear();
-        PetCompassTeleport.clearPending();
         PlayerInteractEntityHandler.clearPendingReleases();
     }
 
@@ -181,7 +182,7 @@ public class ServerEvent {
         COLLAR_TICK_TRACKER_MAP.computeIfAbsent(level.dimension(), ignored -> new CollarTickTracker()).tick();
         long time = level.getGameTime();
         if (level.dimension() == Level.OVERWORLD && time % ChunkLoader.REFRESH_INTERVAL == 0) {
-            PetCompassTeleport.processRecallQueue(level.getServer(), time);
+            PetRecallService.processRecallQueue(level.getServer(), time, CompassService::refresh);
         }
         if (time % 10 != 0) return;
         for (ServerPlayer player : level.players()) {
@@ -195,7 +196,7 @@ public class ServerEvent {
             ServerLevel destination = request.targetLevel();
             Player owner = destination.getPlayerByUUID(request.ownerUUID());
             if (owner == null || !pet.isAlive() || !TameableUtils.isPetOf(owner, pet)) continue;
-            Vec3 safe = PetCompassTeleport.findSafeSpot(destination, pet, owner.position());
+            Vec3 safe = PetRecallService.findSafeSpot(destination, pet, owner.position());
             Entity arrived = pet.teleport(new TeleportTransition(destination, safe, Vec3.ZERO,
                     pet.getYRot(), pet.getXRot(), TeleportTransition.DO_NOTHING));
             if (arrived != null) {
@@ -237,7 +238,7 @@ public class ServerEvent {
                 // toLevel 来自 server.getLevel()，跨维度时必为 ServerLevel
                 teleportingPets.add(new TeleportingPet(entity, (ServerLevel) toLevel, owner.getUUID()));
             } else {
-                Vec3 safe = PetCompassTeleport.findSafeSpot((ServerLevel) toLevel, entity, toPos);
+                Vec3 safe = PetRecallService.findSafeSpot((ServerLevel) toLevel, entity, toPos);
                 entity.fallDistance = 0.0F;
                 ChunkPos chunkpos = ChunkPos.containing(BlockPos.containing(safe));
                 ServerLevel entityLevel = (ServerLevel) entity.level();

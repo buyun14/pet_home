@@ -9,7 +9,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /**
- * S2C 罗盘宠物列表数据（服务端 {@code PetCompassTracker} 按主人打包 →
+ * S2C 罗盘宠物列表数据（服务端 {@code CompassService} 按主人打包 →
  * {@code PetCompassScreen.handleData} 开屏/原位刷新 GUI，主线程）。
  * 解析与开屏决策在 {@code CompassPacket.parse} / Screen 内。异常 → 断开连接。
  */

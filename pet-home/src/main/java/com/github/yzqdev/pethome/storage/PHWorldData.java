@@ -1,6 +1,7 @@
 package com.github.yzqdev.pethome.storage;
 
 import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.recall.RecallQueue;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -24,6 +25,13 @@ public class PHWorldData extends SavedData {
     private final RespawnRequestStore respawns = new RespawnRequestStore();
     private final OwnerIndex<LanternRequest> lanterns = new OwnerIndex<>(LanternRequest::getOwnerUUID);
     private final OwnerIndex<PetRecord> pets = new OwnerIndex<>(PetRecord::ownerId);
+
+    // 与主世界同生命周期，绝不写入 CODEC。
+    private final RecallQueue recalls = new RecallQueue();
+
+    public RecallQueue recalls() {
+        return recalls;
+    }
 
     private PHWorldData() {}
 
@@ -116,10 +124,18 @@ public class PHWorldData extends SavedData {
     }
 
     public void putPetRecord(PetRecord record) {
-        if (pets.put(record.petId(), record)) setDirty();
+        PetRecord old = pets.get(record.petId());
+        if (!pets.put(record.petId(), record)) return;
+        if (old != null && (!record.alive() || !old.ownerId().equals(record.ownerId())
+                || old.inBall() != record.inBall() || !old.ballUuid().equals(record.ballUuid())
+                || !old.entityUuid().equals(record.entityUuid()))) {
+            recalls.cancel(record.petId());
+        }
+        setDirty();
     }
 
     public void removePetRecord(UUID petId) {
+        recalls.cancel(petId);
         if (pets.remove(petId)) setDirty();
     }
 

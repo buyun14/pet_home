@@ -5,7 +5,7 @@ import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.PHModLogger;
 import com.github.yzqdev.pethome.storage.LanternRequest;
 import com.github.yzqdev.pethome.storage.PHWorldData;
-import com.github.yzqdev.pethome.util.ChunkLoader;
+import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;

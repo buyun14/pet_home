@@ -1,5 +1,10 @@
 package com.github.yzqdev.pethome;
 
+import com.github.yzqdev.pethome.recall.PetRecallService;
+import com.github.yzqdev.pethome.recall.RecallQueue;
+import com.github.yzqdev.pethome.compass.CompassQuery;
+import com.github.yzqdev.pethome.pet.lifecycle.PetRecordMaintenance;
+import com.github.yzqdev.pethome.compass.CompassService;
 import com.github.yzqdev.pethome.pet.identity.PetIdentity;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
@@ -13,9 +18,8 @@ import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.storage.LanternRequest;
 import com.github.yzqdev.pethome.storage.PHWorldData;
-import com.github.yzqdev.pethome.server.misc.PetCompassTeleport;
 import com.github.yzqdev.pethome.storage.RespawnRequest;
-import com.github.yzqdev.pethome.util.ChunkLoader;
+import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.util.FriendlyFireCommon;
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.PHAttachments;
@@ -63,6 +67,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class PetHomeGameTests {
     private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.ofEntries(
             Map.entry("legacy_world_data", SaveCompatibilityTests::legacyWorldData),
+            Map.entry("compass_query", PetHomeGameTests::compassQuery),
             Map.entry("pet_transfer", PetHomeGameTests::petTransfer),
             Map.entry("pet_records", PetHomeGameTests::petRecords),
             Map.entry("recall_ownership", PetHomeGameTests::recallOwnership),
@@ -97,6 +102,27 @@ public final class PetHomeGameTests {
                         new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 100, 1, true))));
     }
 
+    private static void compassQuery(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "query_owner"));
+        var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "query_other"));
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        wolf.tame(owner);
+        PetLifecycleService.onJoin(wolf);
+        var data = PHWorldData.get(level);
+        var before = PHWorldData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+        var views = PetRecordMaintenance.reconcile(owner);
+        var tag = CompassQuery.build(owner, views, true);
+        var entry = tag.getCompoundOrEmpty("Pet0");
+        helper.assertTrue(tag.getIntOr("Count", 0) == 1 && tag.getBooleanOr("RefreshOnly", false)
+                && entry.getStringOr("PetId", "").equals(PetIdentity.getPetId(wolf).toString())
+                && entry.getBooleanOr("Loaded", false) && entry.contains("Health"), "Wrong compass payload");
+        helper.assertTrue(CompassQuery.build(other, views, false).getIntOr("Count", -1) == 0, "Owner data leaked");
+        helper.assertTrue(before.equals(PHWorldData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow()),
+                "Reading live pet changed world data");
+        helper.succeed();
+    }
+
     private static void petTransfer(GameTestHelper helper) {
         var level = helper.getLevel();
         var first = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "first_owner"));
@@ -108,7 +134,13 @@ public final class PetHomeGameTests {
         var data = PHWorldData.get(level);
         data.addLanternRequest(new LanternRequest(wolf.getUUID(), "minecraft:wolf", first.getUUID(),
                 wolf.blockPosition(), 1L, "", level.dimension().identifier().toString()));
+        var pending = new RecallQueue.Request(id, first.getUUID(), wolf.getUUID(), 100L, true);
+        data.recalls().offer(pending);
+        var reloaded = PHWorldData.CODEC.parse(NbtOps.INSTANCE,
+                PHWorldData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow()).getOrThrow();
+        helper.assertTrue(reloaded.recalls().snapshot().isEmpty(), "Transient recalls leaked into save");
         PetLifecycleService.transfer(wolf, next.getUUID());
+        helper.assertTrue(!data.recalls().current(pending), "Transfer kept former owner's recall");
         helper.assertTrue(id.equals(PetIdentity.getPetId(wolf)) && data.getPetRecordsFor(first.getUUID()).isEmpty()
                 && data.getPetRecord(id).ownerId().equals(next.getUUID()), "Transfer lost identity or left stale owner");
         helper.assertTrue(data.getLanternRequestsFor(first.getUUID()).isEmpty(), "Transfer kept old lantern request");
@@ -147,14 +179,14 @@ public final class PetHomeGameTests {
         action.putString("Action", "to_player");
         var original = wolf.position();
         owner.setPos(original.add(4, 0, 0));
-        PetCompassTeleport.handleAction(owner, action);
+        CompassService.handleAction(owner, action);
         helper.assertTrue(original.equals(wolf.position()), "Empty-handed recall allowed");
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PHItemRegistry.PET_COMPASS.get()));
         wolf.setOwner(helper.makeMockPlayer(GameType.SURVIVAL));
-        PetCompassTeleport.handleAction(owner, action);
+        CompassService.handleAction(owner, action);
         helper.assertTrue(original.equals(wolf.position()), "Former owner recalled a transferred wolf");
         wolf.setOwner(owner);
-        PetCompassTeleport.recallAllPets(owner);
+        PetRecallService.recallAllPets(owner);
         helper.assertTrue(wolf.distanceToSqr(owner) < 1, "Owner failed to recall wolf");
         helper.succeed();
     }
