@@ -1,6 +1,7 @@
 package com.github.yzqdev.pethome.platform;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
+import com.github.yzqdev.pethome.recall.RecallSettings;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 
@@ -26,6 +27,7 @@ final class NeoForgeConfig implements PlatformConfig {
     @Override public boolean tameableFrog() { return PetHomeConfig.tameableFrog; }
     @Override public boolean tameableRabbit() { return PetHomeConfig.tameableRabbit; }
     @Override public boolean trinaryCommandSystem() { return PetHomeConfig.trinaryCommandSystem; }
+    @Override public RecallSettings recallSettings() { return PetHomeConfig.recallSettings; }
     @Override public boolean petBedRespawns() { return PetHomeConfig.petBedRespawns; }
     @Override public boolean petCompassEnable() { return PetHomeConfig.petCompassEnable; }
     @Override public boolean petCompassTeleportPlayerToPet() { return PetHomeConfig.petCompassTeleportPlayerToPet; }

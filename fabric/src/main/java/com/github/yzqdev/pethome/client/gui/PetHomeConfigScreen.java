@@ -107,6 +107,24 @@ public class PetHomeConfigScreen extends Screen {
         general.add(new ConfigEntry.BooleanEntry(LangDefinition.GUI_G_PET_COMPASS_ENABLE, LangDefinition.GUI_G_PET_COMPASS_ENABLE_DESC, PetHomeConfig.PET_COMPASS_ENABLE));
         general.add(new ConfigEntry.BooleanEntry(LangDefinition.GUI_G_TELEPORT_PLAYER_TO_PET, LangDefinition.GUI_G_TELEPORT_PLAYER_TO_PET_DESC, PetHomeConfig.PET_COMPASS_TELEPORT_PLAYER_TO_PET));
         general.add(new ConfigEntry.BooleanEntry(LangDefinition.GUI_G_RECALL_PET_TO_PLAYER, LangDefinition.GUI_G_RECALL_PET_TO_PLAYER_DESC, PetHomeConfig.PET_COMPASS_TELEPORT_PET_TO_PLAYER) );
+        general.add(new ConfigEntry.IntEntry("config.pet_home.recall.whistleRange",
+                "config.pet_home.recall.whistleRange.tooltip", PetHomeConfig.WHISTLE_RANGE, 0, 256));
+        general.add(new ConfigEntry.BooleanEntry("config.pet_home.recall.whistleLoadChunks",
+                "config.pet_home.recall.whistleLoadChunks.tooltip", PetHomeConfig.WHISTLE_LOAD_CHUNKS));
+        general.add(new ConfigEntry.IntEntry("config.pet_home.recall.lanternRadius",
+                "config.pet_home.recall.lanternRadius.tooltip", PetHomeConfig.LANTERN_RADIUS, 1, 64));
+        general.add(new ConfigEntry.IntEntry("config.pet_home.recall.lanternOwnerRange",
+                "config.pet_home.recall.lanternOwnerRange.tooltip", PetHomeConfig.LANTERN_OWNER_RANGE, 1, 128));
+        general.add(new ConfigEntry.IntEntry("config.pet_home.recall.lanternDelaySeconds",
+                "config.pet_home.recall.lanternDelaySeconds.tooltip", PetHomeConfig.LANTERN_DELAY_SECONDS, 0, 60));
+        general.add(new ConfigEntry.BooleanEntry("config.pet_home.recall.lanternCrossDimension",
+                "config.pet_home.recall.lanternCrossDimension.tooltip", PetHomeConfig.LANTERN_CROSS_DIMENSION));
+        general.add(new ConfigEntry.IntEntry("config.pet_home.recall.recallConcurrency",
+                "config.pet_home.recall.recallConcurrency.tooltip", PetHomeConfig.RECALL_CONCURRENCY, 1, 16));
+        general.add(new ConfigEntry.IntEntry("config.pet_home.recall.recallTransfersPerTick",
+                "config.pet_home.recall.recallTransfersPerTick.tooltip", PetHomeConfig.RECALL_TRANSFERS_PER_TICK, 1, 16));
+        general.add(new ConfigEntry.IntEntry("config.pet_home.recall.homeWanderRadius",
+                "config.pet_home.recall.homeWanderRadius.tooltip", PetHomeConfig.HOME_WANDER_RADIUS, 0, 64));
         general.add(new ConfigEntry.BooleanEntry(LangDefinition.GUI_G_TRINARY_COMMAND, LangDefinition.GUI_G_TRINARY_COMMAND_DESC, PetHomeConfig.TRINARY_COMMAND_SYSTEM));
         general.add(new ConfigEntry.BooleanEntry(LangDefinition.GUI_G_PET_INFO_OVERLAY, LangDefinition.GUI_G_PET_INFO_OVERLAY_DESC, PetHomeConfig.PET_INFO_OVERLAY));
         general.add(new ConfigEntry.BooleanEntry(LangDefinition.GUI_G_PET_INFO_OVERLAY_REQUIRE_SHIFT, LangDefinition.GUI_G_PET_INFO_OVERLAY_REQUIRE_SHIFT_DESC, PetHomeConfig.PET_INFO_OVERLAY_REQUIRE_SHIFT));
@@ -214,8 +232,11 @@ public class PetHomeConfigScreen extends Screen {
         }
 
         // 3) 底部完成按钮
+        this.addRenderableWidget(Button.builder(Component.translatable("config.pet_home.recall.presets"),
+            b -> this.minecraft.gui.setScreen(new RecallPresetScreen(this, PetHomeConfig::applyPreset)))
+            .bounds(this.width / 2 - 144, this.height - 28, 140, 20).build());
         this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-                .bounds(this.width / 2 - 100, this.height - 28, 200, ROW_WIDGET_HEIGHT).build());
+            .bounds(this.width / 2 + 4, this.height - 28, 140, 20).build());
 
         // 4) 按当前滚动位置决定哪些行可见（整行显示 / 整行隐藏，不使用裁剪）
         updateRowVisibility();

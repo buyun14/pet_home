@@ -16,6 +16,31 @@ public class PHEnLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add("config.pet_home.recall.whistleRange", "Whistle range");
+        add("config.pet_home.recall.whistleRange.tooltip", "Gather followers in this dimension within this many blocks. Set to 0 for unlimited range.");
+        add("config.pet_home.recall.whistleLoadChunks", "Remote whistle");
+        add("config.pet_home.recall.whistleLoadChunks.tooltip", "Allow the whistle to load lost followers. A range of 0 also allows other dimensions.");
+        add("config.pet_home.recall.lanternRadius", "Bed coverage");
+        add("config.pet_home.recall.lanternRadius.tooltip", "Rescue lost pets bound to a bed within this many blocks of your lantern.");
+        add("config.pet_home.recall.lanternOwnerRange", "Owner distance");
+        add("config.pet_home.recall.lanternOwnerRange.tooltip", "Your lantern works only when you are within this many blocks.");
+        add("config.pet_home.recall.lanternDelaySeconds", "Arrival delay (s)");
+        add("config.pet_home.recall.lanternDelaySeconds.tooltip", "Seconds to stay nearby before automatic rescue begins.");
+        add("config.pet_home.recall.lanternCrossDimension", "Cross-world rescue");
+        add("config.pet_home.recall.lanternCrossDimension.tooltip", "Allow private lanterns to rescue lost pets from other dimensions.");
+        add("config.pet_home.recall.recallConcurrency", "Concurrent recalls");
+        add("config.pet_home.recall.recallConcurrency.tooltip", "Server-wide limit on simultaneous recalls waiting for source chunks.");
+        add("config.pet_home.recall.recallTransfersPerTick", "Moves per tick");
+        add("config.pet_home.recall.recallTransfersPerTick.tooltip", "Maximum pet recall transfers per server tick.");
+        add("config.pet_home.recall.homeWanderRadius", "Home radius");
+        add("config.pet_home.recall.homeWanderRadius.tooltip", "Wandering pets try to walk back to a loaded bed outside this radius. Set to 0 to disable.");
+        add("config.pet_home.recall.presets", "Recall presets");
+        add("config.pet_home.recall.convenient", "Convenient");
+        add("config.pet_home.recall.convenient.tooltip", "Teleport both ways · Global whistle & rescue · Respawn");
+        add("config.pet_home.recall.survival", "Survival");
+        add("config.pet_home.recall.survival.tooltip", "Locate only · 128 blocks · Global rescue · Respawn");
+        add("config.pet_home.recall.hardcore", "Hardcore");
+        add("config.pet_home.recall.hardcore.tooltip", "Locate only · 32 blocks · Local rescue · No respawn");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_FEATHER_DESC, "[Allows pets to move to the fishing rod landing point, e.g. moving pets to a pet bed]");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_ROTTEN_APPLE_DESC, "Turns your horse or an unowned horse into a zombie horse.");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_SINISTER_CARROT_DESC, "Turns your rabbit into a killer bunny or a zombie horse into a skeleton horse. Only owners can convert owned pets.");

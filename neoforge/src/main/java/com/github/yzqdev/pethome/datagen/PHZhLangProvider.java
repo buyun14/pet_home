@@ -16,6 +16,31 @@ public class PHZhLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add("config.pet_home.recall.whistleRange", "宠物哨范围");
+        add("config.pet_home.recall.whistleRange.tooltip", "同维度的集合距离，0 表示不限制距离。");
+        add("config.pet_home.recall.whistleLoadChunks", "宠物哨远程救援");
+        add("config.pet_home.recall.whistleLoadChunks.tooltip", "允许哨子找回走失的跟随宠物。范围为 0 时还允许跨维度。");
+        add("config.pet_home.recall.lanternRadius", "灯笼覆盖半径");
+        add("config.pet_home.recall.lanternRadius.tooltip", "私人灯笼可救援此范围内绑定床的走失宠物。");
+        add("config.pet_home.recall.lanternOwnerRange", "灯笼感应距离");
+        add("config.pet_home.recall.lanternOwnerRange.tooltip", "主人必须在该距离内，灯笼才会工作。");
+        add("config.pet_home.recall.lanternDelaySeconds", "灯笼等待秒数");
+        add("config.pet_home.recall.lanternDelaySeconds.tooltip", "主人在附近停留多久后开始自动救援。");
+        add("config.pet_home.recall.lanternCrossDimension", "灯笼跨维度救援");
+        add("config.pet_home.recall.lanternCrossDimension.tooltip", "允许私人灯笼从其他维度找回走失宠物。");
+        add("config.pet_home.recall.recallConcurrency", "并发召回上限");
+        add("config.pet_home.recall.recallConcurrency.tooltip", "全服同时等待来源区块加载的召回任务上限。");
+        add("config.pet_home.recall.recallTransfersPerTick", "每刻传送上限");
+        add("config.pet_home.recall.recallTransfersPerTick.tooltip", "全服每刻最多处理的宠物召回传送次数。");
+        add("config.pet_home.recall.homeWanderRadius", "住所活动半径");
+        add("config.pet_home.recall.homeWanderRadius.tooltip", "自由活动的宠物超出此范围时尝试走回已加载的床。0 表示关闭。");
+        add("config.pet_home.recall.presets", "召回预设");
+        add("config.pet_home.recall.convenient", "便捷");
+        add("config.pet_home.recall.convenient.tooltip", "双向传送 · 全维度随行哨 · 跨维度救援 · 床复活");
+        add("config.pet_home.recall.survival", "生存");
+        add("config.pet_home.recall.survival.tooltip", "仅定位 · 128 格随行哨 · 跨维度救援 · 床复活");
+        add("config.pet_home.recall.hardcore", "硬核");
+        add("config.pet_home.recall.hardcore.tooltip", "仅定位 · 32 格随行哨 · 同维度救援 · 禁止床复活");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_FEATHER_DESC, "[可以让宠物移动到钓竿落点,比如把宠物移动到宠物床]");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_ROTTEN_APPLE_DESC, "将无主或自己的马变成僵尸马。");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_SINISTER_CARROT_DESC, "将宠物兔变成杀手兔，或将僵尸马变成骷髅马。有主宠物仅限主人操作。");

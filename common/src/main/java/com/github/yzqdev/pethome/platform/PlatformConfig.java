@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.platform;
 
+import com.github.yzqdev.pethome.recall.RecallSettings;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 
@@ -26,6 +27,7 @@ public interface PlatformConfig {
     boolean tameableRabbit();
     boolean trinaryCommandSystem();
     boolean petBedRespawns();
+    RecallSettings recallSettings();
     boolean petCompassEnable();
     boolean petCompassTeleportPlayerToPet();
     boolean petCompassTeleportPetToPlayer();

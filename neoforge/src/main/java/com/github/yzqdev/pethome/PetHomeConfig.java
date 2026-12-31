@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome;
 
+import com.github.yzqdev.pethome.recall.RecallSettings;
 import net.minecraft.world.entity.EntityTypes;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -95,6 +96,24 @@ public class PetHomeConfig {
     private static final ModConfigSpec.BooleanValue PET_INFO_OVERLAY_REQUIRE_SHIFT = BUILDER.comment("require holding the sneak key while looking at the pet to show the panel (off = just look at the pet)").define("petInfoOverlayRequireShift", false);
     private static final ModConfigSpec.BooleanValue PET_INFO_OVERLAY_IGNORE_JADE = BUILDER.comment("show the pet info panel even when Jade is installed (with Jade present the panel is hidden by default since its tooltip already shows pet info)").define("petInfoOverlayIgnoreJade", false);
     private static final ModConfigSpec.BooleanValue DEBUG_MODE = BUILDER.comment("enable debug logs for troubleshooting (key systems print diagnostic info when on)").define("debugMode", false);
+    public static final ModConfigSpec.IntValue WHISTLE_RANGE = BUILDER
+            .comment("Gather followers in this dimension within this many blocks. Set to 0 for unlimited range.").defineInRange("whistleRange", RecallSettings.DEFAULT.whistleRange(), 0, 256);
+    public static final ModConfigSpec.BooleanValue WHISTLE_LOAD_CHUNKS = BUILDER
+            .comment("Allow the whistle to load lost followers. A range of 0 also allows other dimensions.").define("whistleLoadChunks", RecallSettings.DEFAULT.whistleLoadChunks());
+    public static final ModConfigSpec.IntValue LANTERN_RADIUS = BUILDER
+            .comment("Rescue lost pets bound to a bed within this many blocks of your lantern.").defineInRange("lanternRadius", RecallSettings.DEFAULT.lanternRadius(), 1, 64);
+    public static final ModConfigSpec.IntValue LANTERN_OWNER_RANGE = BUILDER
+            .comment("Your lantern works only when you are within this many blocks.").defineInRange("lanternOwnerRange", RecallSettings.DEFAULT.lanternOwnerRange(), 1, 128);
+    public static final ModConfigSpec.IntValue LANTERN_DELAY_SECONDS = BUILDER
+            .comment("Seconds to stay nearby before automatic rescue begins.").defineInRange("lanternDelaySeconds", RecallSettings.DEFAULT.lanternDelaySeconds(), 0, 60);
+    public static final ModConfigSpec.BooleanValue LANTERN_CROSS_DIMENSION = BUILDER
+            .comment("Allow private lanterns to rescue lost pets from other dimensions.").define("lanternCrossDimension", RecallSettings.DEFAULT.lanternCrossDimension());
+    public static final ModConfigSpec.IntValue RECALL_CONCURRENCY = BUILDER
+            .comment("Server-wide limit on simultaneous recalls waiting for source chunks.").defineInRange("recallConcurrency", RecallSettings.DEFAULT.recallConcurrency(), 1, 16);
+    public static final ModConfigSpec.IntValue RECALL_TRANSFERS_PER_TICK = BUILDER
+            .comment("Maximum pet recall transfers per server tick.").defineInRange("recallTransfersPerTick", RecallSettings.DEFAULT.recallTransfersPerTick(), 1, 16);
+    public static final ModConfigSpec.IntValue HOME_WANDER_RADIUS = BUILDER
+            .comment("Wandering pets try to walk back to a loaded bed outside this radius. Set to 0 to disable.").defineInRange("homeWanderRadius", RecallSettings.DEFAULT.homeWanderRadius(), 0, 64);
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     // —— 自研配置界面（client/gui）用的 spec 值访问器：返回 ModConfigSpec 值对象本身，
@@ -195,6 +214,17 @@ public class PetHomeConfig {
     public static boolean petBedRespawns = true;
     public static boolean rabbitsScareRavagers = true;
     // 宠物罗盘
+    public static RecallSettings recallSettings = RecallSettings.DEFAULT;
+
+    public static void applyPreset(RecallSettings.Preset preset) {
+        PET_COMPASS_TELEPORT_PLAYER_TO_PET.set(preset.teleport);
+        PET_COMPASS_TELEPORT_PET_TO_PLAYER.set(preset.teleport);
+        WHISTLE_RANGE.set(preset.range);
+        WHISTLE_LOAD_CHUNKS.set(preset.remoteWhistle);
+        LANTERN_CROSS_DIMENSION.set(preset.crossDimension);
+        PET_BED_RESPAWNS.set(preset.respawn);
+    }
+
     public static boolean petCompassEnable = true;
     public static boolean petCompassTeleportPlayerToPet = true;
     public static boolean petCompassTeleportPetToPlayer = true;
@@ -209,6 +239,10 @@ public class PetHomeConfig {
     /** 配置加载与重载（LOADED/RELOADED 事件）都会触发：把 Spec 值刷进 public static 字段，列表项解析为注册表对象集合。 */
     @SubscribeEvent
     static void onLoad(final ModConfigEvent event) {
+        refreshCachedValues();
+    }
+
+    public static void refreshCachedValues() {
         mobcatcherOnlyTamableAnimal = MOBCATCHER_ONLY_TAMABLE_ANIMAL.get();
         tameableAxolotl = TAMEABLE_AXOLOTL.get();
         tameableFox = TAMEABLE_FOX.get();
@@ -221,6 +255,16 @@ public class PetHomeConfig {
         petCompassEnable = PET_COMPASS_ENABLE.get();
         petCompassTeleportPlayerToPet = PET_COMPASS_TELEPORT_PLAYER_TO_PET.get();
         petCompassTeleportPetToPlayer = PET_COMPASS_TELEPORT_PET_TO_PLAYER.get();
+        recallSettings = new RecallSettings(
+                WHISTLE_RANGE.get(),
+                WHISTLE_LOAD_CHUNKS.get(),
+                LANTERN_RADIUS.get(),
+                LANTERN_OWNER_RANGE.get(),
+                LANTERN_DELAY_SECONDS.get(),
+                LANTERN_CROSS_DIMENSION.get(),
+                RECALL_CONCURRENCY.get(),
+                RECALL_TRANSFERS_PER_TICK.get(),
+                HOME_WANDER_RADIUS.get());
         petInfoOverlay = PET_INFO_OVERLAY.get();
         petInfoOverlayRequireShift = PET_INFO_OVERLAY_REQUIRE_SHIFT.get();
         petInfoOverlayIgnoreJade = PET_INFO_OVERLAY_IGNORE_JADE.get();

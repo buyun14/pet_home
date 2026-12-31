@@ -1,5 +1,7 @@
 package com.github.yzqdev.pethome;
 
+import com.github.yzqdev.pethome.recall.RecallSettings;
+
 import com.github.yzqdev.pethome.config.BooleanValue;
 import com.github.yzqdev.pethome.config.ConfigBuilder;
 import com.github.yzqdev.pethome.config.ConfigSpec;
@@ -73,6 +75,15 @@ public class PetHomeConfig {
     public static final BooleanValue PET_COMPASS_ENABLE;
     public static final BooleanValue PET_COMPASS_TELEPORT_PLAYER_TO_PET;
     public static final BooleanValue PET_COMPASS_TELEPORT_PET_TO_PLAYER;
+    public static final IntValue WHISTLE_RANGE;
+    public static final BooleanValue WHISTLE_LOAD_CHUNKS;
+    public static final IntValue LANTERN_RADIUS;
+    public static final IntValue LANTERN_OWNER_RANGE;
+    public static final IntValue LANTERN_DELAY_SECONDS;
+    public static final BooleanValue LANTERN_CROSS_DIMENSION;
+    public static final IntValue RECALL_CONCURRENCY;
+    public static final IntValue RECALL_TRANSFERS_PER_TICK;
+    public static final IntValue HOME_WANDER_RADIUS;
     public static final IntValue PETSTORE_VILLAGE_WEIGHT;
 
     // ===================== [loot] 战利品概率 =====================
@@ -194,6 +205,24 @@ public class PetHomeConfig {
         PET_COMPASS_TELEPORT_PET_TO_PLAYER = BUILDER
                 .comment("allow teleporting (recalling) the pet to the player")
                 .define("teleportPetToPlayer", true);
+        WHISTLE_RANGE = BUILDER
+            .comment("Gather followers in this dimension within this many blocks. Set to 0 for unlimited range.").defineInRange("whistleRange", RecallSettings.DEFAULT.whistleRange(), 0, 256);
+        WHISTLE_LOAD_CHUNKS = BUILDER
+            .comment("Allow the whistle to load lost followers. A range of 0 also allows other dimensions.").define("whistleLoadChunks", RecallSettings.DEFAULT.whistleLoadChunks());
+        LANTERN_RADIUS = BUILDER
+            .comment("Rescue lost pets bound to a bed within this many blocks of your lantern.").defineInRange("lanternRadius", RecallSettings.DEFAULT.lanternRadius(), 1, 64);
+        LANTERN_OWNER_RANGE = BUILDER
+            .comment("Your lantern works only when you are within this many blocks.").defineInRange("lanternOwnerRange", RecallSettings.DEFAULT.lanternOwnerRange(), 1, 128);
+        LANTERN_DELAY_SECONDS = BUILDER
+            .comment("Seconds to stay nearby before automatic rescue begins.").defineInRange("lanternDelaySeconds", RecallSettings.DEFAULT.lanternDelaySeconds(), 0, 60);
+        LANTERN_CROSS_DIMENSION = BUILDER
+            .comment("Allow private lanterns to rescue lost pets from other dimensions.").define("lanternCrossDimension", RecallSettings.DEFAULT.lanternCrossDimension());
+        RECALL_CONCURRENCY = BUILDER
+            .comment("Server-wide limit on simultaneous recalls waiting for source chunks.").defineInRange("recallConcurrency", RecallSettings.DEFAULT.recallConcurrency(), 1, 16);
+        RECALL_TRANSFERS_PER_TICK = BUILDER
+            .comment("Maximum pet recall transfers per server tick.").defineInRange("recallTransfersPerTick", RecallSettings.DEFAULT.recallTransfersPerTick(), 1, 16);
+        HOME_WANDER_RADIUS = BUILDER
+            .comment("Wandering pets try to walk back to a loaded bed outside this radius. Set to 0 to disable.").defineInRange("homeWanderRadius", RecallSettings.DEFAULT.homeWanderRadius(), 0, 64);
         PETSTORE_VILLAGE_WEIGHT = BUILDER
                 .comment("the spawn weight of the pet store in villages, set to 0 to disable it entirely")
                 .defineInRange("petstore_village_weight", 17, 0, 1000);
@@ -322,6 +351,16 @@ public class PetHomeConfig {
         petCompassEnable = PET_COMPASS_ENABLE.get();
         petCompassTeleportPlayerToPet = PET_COMPASS_TELEPORT_PLAYER_TO_PET.get();
         petCompassTeleportPetToPlayer = PET_COMPASS_TELEPORT_PET_TO_PLAYER.get();
+        recallSettings = new RecallSettings(
+                WHISTLE_RANGE.get(),
+                WHISTLE_LOAD_CHUNKS.get(),
+                LANTERN_RADIUS.get(),
+                LANTERN_OWNER_RANGE.get(),
+                LANTERN_DELAY_SECONDS.get(),
+                LANTERN_CROSS_DIMENSION.get(),
+                RECALL_CONCURRENCY.get(),
+                RECALL_TRANSFERS_PER_TICK.get(),
+                HOME_WANDER_RADIUS.get());
         petstoreVillageWeight = PETSTORE_VILLAGE_WEIGHT.get();
 
         petCurseEnchantmentsLootOnly = PET_CURSE_ENCHANTMENTS_LOOT_ONLY.get();
@@ -415,6 +454,17 @@ public class PetHomeConfig {
     public static boolean petInfoOverlay = true;
     public static boolean petInfoOverlayRequireShift = false;
     public static boolean petInfoOverlayIgnoreJade = false;
+    public static RecallSettings recallSettings = RecallSettings.DEFAULT;
+
+    public static void applyPreset(RecallSettings.Preset preset) {
+        PET_COMPASS_TELEPORT_PLAYER_TO_PET.set(preset.teleport);
+        PET_COMPASS_TELEPORT_PET_TO_PLAYER.set(preset.teleport);
+        WHISTLE_RANGE.set(preset.range);
+        WHISTLE_LOAD_CHUNKS.set(preset.remoteWhistle);
+        LANTERN_CROSS_DIMENSION.set(preset.crossDimension);
+        PET_BED_RESPAWNS.set(preset.respawn);
+    }
+
     public static boolean petCompassEnable = true;
     public static boolean petCompassTeleportPlayerToPet = true;
     public static boolean petCompassTeleportPetToPlayer = true;

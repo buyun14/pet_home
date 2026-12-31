@@ -161,7 +161,7 @@ public class PetHomeConfigScreen extends Screen {
     general.add(
         boolEntry(
             Component.translatable(LangDefinition.GUI_G_PET_BED_RESPAWN),
-            () -> PetHomeConfig.petBedRespawns,
+            PetHomeConfig.specPetBedRespawns()::get,
             v -> PetHomeConfig.specPetBedRespawns().set(v),
             () -> PetHomeConfig.specPetBedRespawns().getDefault()));
     general.add(
@@ -207,13 +207,13 @@ public class PetHomeConfigScreen extends Screen {
     general.add(
         boolEntry(
             Component.translatable(LangDefinition.GUI_G_TELEPORT_PLAYER_TO_PET),
-            () -> PetHomeConfig.petCompassTeleportPlayerToPet,
+            PetHomeConfig.specTeleportPlayerToPet()::get,
             v -> PetHomeConfig.specTeleportPlayerToPet().set(v),
             () -> PetHomeConfig.specTeleportPlayerToPet().getDefault()));
     general.add(
         boolEntry(
             Component.translatable(LangDefinition.GUI_G_RECALL_PET_TO_PLAYER),
-            () -> PetHomeConfig.petCompassTeleportPetToPlayer,
+            PetHomeConfig.specRecallPetToPlayer()::get,
             v -> PetHomeConfig.specRecallPetToPlayer().set(v),
             () -> PetHomeConfig.specRecallPetToPlayer().getDefault()));
     // 宠物信息悬浮面板
@@ -242,6 +242,33 @@ public class PetHomeConfigScreen extends Screen {
             () -> PetHomeConfig.debugMode,
             v -> PetHomeConfig.specDebugMode().set(v),
             () -> PetHomeConfig.specDebugMode().getDefault()));
+    general.add(intEntry(Component.translatable("config.pet_home.recall.whistleRange"),
+        PetHomeConfig.WHISTLE_RANGE::get, PetHomeConfig.WHISTLE_RANGE::set,
+        PetHomeConfig.WHISTLE_RANGE::getDefault, 0, 256));
+    general.add(boolEntry(Component.translatable("config.pet_home.recall.whistleLoadChunks"),
+        PetHomeConfig.WHISTLE_LOAD_CHUNKS::get, PetHomeConfig.WHISTLE_LOAD_CHUNKS::set,
+        PetHomeConfig.WHISTLE_LOAD_CHUNKS::getDefault));
+    general.add(intEntry(Component.translatable("config.pet_home.recall.lanternRadius"),
+        PetHomeConfig.LANTERN_RADIUS::get, PetHomeConfig.LANTERN_RADIUS::set,
+        PetHomeConfig.LANTERN_RADIUS::getDefault, 1, 64));
+    general.add(intEntry(Component.translatable("config.pet_home.recall.lanternOwnerRange"),
+        PetHomeConfig.LANTERN_OWNER_RANGE::get, PetHomeConfig.LANTERN_OWNER_RANGE::set,
+        PetHomeConfig.LANTERN_OWNER_RANGE::getDefault, 1, 128));
+    general.add(intEntry(Component.translatable("config.pet_home.recall.lanternDelaySeconds"),
+        PetHomeConfig.LANTERN_DELAY_SECONDS::get, PetHomeConfig.LANTERN_DELAY_SECONDS::set,
+        PetHomeConfig.LANTERN_DELAY_SECONDS::getDefault, 0, 60));
+    general.add(boolEntry(Component.translatable("config.pet_home.recall.lanternCrossDimension"),
+        PetHomeConfig.LANTERN_CROSS_DIMENSION::get, PetHomeConfig.LANTERN_CROSS_DIMENSION::set,
+        PetHomeConfig.LANTERN_CROSS_DIMENSION::getDefault));
+    general.add(intEntry(Component.translatable("config.pet_home.recall.recallConcurrency"),
+        PetHomeConfig.RECALL_CONCURRENCY::get, PetHomeConfig.RECALL_CONCURRENCY::set,
+        PetHomeConfig.RECALL_CONCURRENCY::getDefault, 1, 16));
+    general.add(intEntry(Component.translatable("config.pet_home.recall.recallTransfersPerTick"),
+        PetHomeConfig.RECALL_TRANSFERS_PER_TICK::get, PetHomeConfig.RECALL_TRANSFERS_PER_TICK::set,
+        PetHomeConfig.RECALL_TRANSFERS_PER_TICK::getDefault, 1, 16));
+    general.add(intEntry(Component.translatable("config.pet_home.recall.homeWanderRadius"),
+        PetHomeConfig.HOME_WANDER_RADIUS::get, PetHomeConfig.HOME_WANDER_RADIUS::set,
+        PetHomeConfig.HOME_WANDER_RADIUS::getDefault, 0, 64));
     categories.add(
         new Category(Component.translatable(LangDefinition.GUI_CAT_GENERAL_NAME), general));
 
@@ -501,10 +528,11 @@ public class PetHomeConfigScreen extends Screen {
     this.contentHeight = currentCategory().entries().size() * ROW_HEIGHT;
 
     // 底部完成按钮
-    this.addRenderableWidget(
-        Button.builder(CommonComponents.GUI_DONE, b -> onClose())
-            .bounds(this.width / 2 - 100, this.height - 28, 200, 20)
-            .build());
+    this.addRenderableWidget(Button.builder(Component.translatable("config.pet_home.recall.presets"),
+            b -> this.minecraft.gui.setScreen(new RecallPresetScreen(this, PetHomeConfig::applyPreset)))
+            .bounds(this.width / 2 - 144, this.height - 28, 140, 20).build());
+    this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose())
+            .bounds(this.width / 2 + 4, this.height - 28, 140, 20).build());
   }
 
   /** 为单个条目创建值控件（布尔=开关按钮、整数/小数=滑条、整数文本=输入框、枚举=循环按钮） */
@@ -708,6 +736,7 @@ public class PetHomeConfigScreen extends Screen {
     // 26.1 的 ConfigValue.set() 只写内存不落盘（javadoc: "without writing the config to disk"），
     // 关闭界面时统一 save() 写 TOML
     if (PetHomeConfig.SPEC.isLoaded()) {
+      PetHomeConfig.refreshCachedValues();
       PetHomeConfig.SPEC.save();
     }
     this.minecraft.gui.setScreen(parent);
