@@ -11,7 +11,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
  * 自由之铃（freedom_bell）：对自家宠物右键使用即放生（解除驯服、清附魔/宠物床/罗盘档案，消耗铃铛）。 服务端二次确认在 {@code
- * PlayerInteractEntityHandler#handleFreedomBell}：首次使用仅提示，10s 内对同一宠物 再次使用才真正放生，防误触。与哨子（{@link
+ * OwnershipItems#handleFreedomBell}：首次使用仅提示，10s 内对同一宠物 再次使用才真正放生，防误触。与哨子（{@link
  * WhistleItem} 召回全部宠物）互为反向操作。
  */
 public class FreedomBellItem extends Item {

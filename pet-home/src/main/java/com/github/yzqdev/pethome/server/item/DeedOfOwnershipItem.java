@@ -18,7 +18,7 @@ import java.util.function.Consumer;
  *
  * <ul>
  *   <li>右键自家宠物 → 绑定该宠物；绑定态契约对同一宠物使用 → 转让所有权给持有人（转让在 {@code
- *       PlayerInteractEntityHandler#handleDeedOfOwnership}）。
+ *       OwnershipItems#handleDeedOfOwnership}）。
  *   <li>放生功能已拆分为独立物品自由之铃（{@link FreedomBellItem}），本契约不再承担放生。
  * </ul>
  *

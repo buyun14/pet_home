@@ -16,7 +16,7 @@ import net.minecraft.world.level.Level;
 import java.util.function.Consumer;
 
 /**
- * 马 -> 僵尸马的转换逻辑统一在 PlayerInteractEntityHandler.handleEntityConversions 里做，
+ * 马 -> 僵尸马的转换逻辑统一在 PetConversions.convert 里做，
  * 这里只保留食物与 tooltip 行为（在物品里重复实现会导致双马，见该 handler 的注释）。
  */
 public class RottenAppleItem extends Item {

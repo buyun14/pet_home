@@ -2,6 +2,7 @@ package com.github.yzqdev.pethome.server.event;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.interaction.OwnershipItems;
 import com.github.yzqdev.pethome.compass.CompassService;
 import com.github.yzqdev.pethome.enchantment.tick.ExperienceTransfer;
 import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
@@ -81,7 +82,7 @@ public class ServerEvent {
     public static void serverStopped(ServerStoppedEvent event) {
         TetheredTeleport.clear();
         CollarTickTracker.clear();
-        PlayerInteractEntityHandler.clearPendingReleases();
+        OwnershipItems.clearPendingReleases();
     }
 
     /** 各维度处理本地玩家，跨维度队列只在主世界处理一次。 */
