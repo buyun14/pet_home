@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.mixin;
 
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.server.entity.FeatherEntity;
-import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -53,8 +53,8 @@ public abstract class FishingHookMixin extends Projectile {
         if ((Projectile) this instanceof FeatherEntity) {
             ItemStack itemstack = player.getMainHandItem();
             ItemStack itemstack1 = player.getOffhandItem();
-            boolean flag = itemstack.is(PHItemRegistry.FEATHER_ON_A_STICK.get());
-            boolean flag1 = itemstack1.is(PHItemRegistry.FEATHER_ON_A_STICK.get());
+            boolean flag = itemstack.is(PlatformServices.get().registry().featherOnAStick());
+            boolean flag1 = itemstack1.is(PlatformServices.get().registry().featherOnAStick());
             if (!this.isRemoved() && this.isAlive() && (flag || flag1) && this.distanceToSqr(player) < 1024.0D) {
                 cir.setReturnValue(false);
             } else {

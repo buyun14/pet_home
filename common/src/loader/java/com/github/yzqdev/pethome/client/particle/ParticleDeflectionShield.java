@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.client.particle;
 
-import com.github.yzqdev.pethome.registry.PHItemRegistry;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
@@ -42,7 +42,7 @@ public class ParticleDeflectionShield extends PhantomParticleGroup.PhantomPartic
         .getItemModelResolver()
         .updateForTopItem(
             itemState,
-            new ItemStack(PHItemRegistry.DEFLECTION_SHIELD.get()),
+            new ItemStack(PlatformServices.get().registry().deflectionShield()),
             ItemDisplayContext.GROUND,
             this.level,
             null,

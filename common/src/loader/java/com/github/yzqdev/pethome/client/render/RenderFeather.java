@@ -1,8 +1,8 @@
 package com.github.yzqdev.pethome.client.render;
 
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.client.render.state.FeatherRenderState;
 import com.github.yzqdev.pethome.server.entity.FeatherEntity;
-import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -91,7 +91,7 @@ public class RenderFeather extends EntityRenderer<FeatherEntity, FeatherRenderSt
             poseStack.pushPose();
 
             int i = state.mainArm == HumanoidArm.RIGHT ? 1 : -1;
-            if (!state.mainHandItem.is(PHItemRegistry.FEATHER_ON_A_STICK.get())) {
+            if (!state.mainHandItem.is(PlatformServices.get().registry().featherOnAStick())) {
                 i = -i;
             }
 

@@ -1,10 +1,10 @@
 package com.github.yzqdev.pethome.client.render;
 
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.client.ClientGameEvents;
 import com.github.yzqdev.pethome.client.model.BlazingBarModel;
 import com.github.yzqdev.pethome.client.model.ShadowHandModel;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
-import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -50,7 +50,7 @@ public final class PetOverlayRenderer {
 
     private static ItemStack magnetStack() {
         if (magnetStack == null) {
-            magnetStack = new ItemStack(PHItemRegistry.MAGNET.get());
+            magnetStack = new ItemStack(PlatformServices.get().registry().magnet());
         }
         return magnetStack;
     }

@@ -5,8 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -54,7 +52,7 @@ public class OreColorRegistry {
         float count = 0;
         int uMax = image.contents().width();
         int vMax = image.contents().height();
-        var pixels = image.contents().getOriginalImage();
+        var pixels = ((com.github.yzqdev.pethome.mixin.SpriteContentsAccessor) image.contents()).pet_home$getOriginalImage();
         for (int i = 0; i < uMax; i++)
             for (int j = 0; j < vMax; j++) {
                 int pixel = pixels.getPixel(i, j);

@@ -1,22 +1,27 @@
 package com.github.yzqdev.pethome.worldgen;
 
-import com.github.yzqdev.pethome.registry.PHLootRegistry;
-import com.github.yzqdev.pethome.registry.PHVillagePieceRegistry;
+import com.github.yzqdev.pethome.PHConstants;
 import com.github.yzqdev.pethome.registry.PHTagRegistry;
+import com.github.yzqdev.pethome.registry.PHVillagePieceRegistry;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.BaseCoralPlantTypeBlock;
@@ -29,11 +34,8 @@ import net.minecraft.world.level.levelgen.structure.pools.LegacySinglePoolElemen
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.*;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * 村庄宠物店的自定义结构池元素（注册于 {@code PHVillagePieceRegistry.PETSHOP}）：处理结构模板中的数据标记块——
@@ -41,6 +43,8 @@ import java.util.Optional;
  * 战利品箱（写入宠物店 loot table）。刷怪列表在服务器启动时预热一次（volatile 不可变快照，多线程只读安全）。
  */
 public class PetshopStructurePoolElement extends LegacySinglePoolElement {
+    public static final ResourceKey<LootTable> PET_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE,
+            Identifier.fromNamespaceAndPath(PHConstants.MOD_ID, "chests/petshop_chest"));
 
     /** 五组宠物店刷怪的不可变快照，经单一 volatile 引用发布（record 的 final 字段保证安全发布）。 */
     private record MobLists(EntityType<?>[] fishtank, EntityType<?>[] cage0, EntityType<?>[] cage1, EntityType<?>[] cage2, EntityType<?>[] cage3) {}
@@ -108,7 +112,7 @@ public class PetshopStructurePoolElement extends LegacySinglePoolElement {
             case "petshop_chest" -> {
                 levelAccessor.setBlock(structureBlockInfo.pos(), Blocks.AIR.defaultBlockState(), 2);
 
-                RandomizableContainer.setBlockEntityLootTable(levelAccessor, random, structureBlockInfo.pos().below(), PHLootRegistry.PET_LOOT_TABLE);
+                RandomizableContainer.setBlockEntityLootTable(levelAccessor, random, structureBlockInfo.pos().below(), PET_LOOT_TABLE);
             }
             case "petshop_cage_0" -> {
                 spawnCage(levelAccessor, structureBlockInfo, 1 + random.nextInt(2), random, lists.cage0());
@@ -181,7 +185,7 @@ public class PetshopStructurePoolElement extends LegacySinglePoolElement {
 
     @Override
     public StructurePoolElementType<?> getType() {
-        return PHVillagePieceRegistry.PETSHOP.get();
+        return PHVillagePieceRegistry.petshop();
     }
 
     @Override

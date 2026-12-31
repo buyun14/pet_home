@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.mixin;
 
-import com.github.yzqdev.pethome.registry.PHActivityRegistry;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.server.entity.ai.AmphibianFollowOwnerBehavior;
 import com.github.yzqdev.pethome.server.entity.ai.AmphibianStayBehavior;
@@ -36,9 +36,9 @@ public class FrogAiMixin {
     private static void di_getActivities(CallbackInfoReturnable<List<net.minecraft.world.entity.ai.ActivityData<Frog>>> cir) {
         cir.setReturnValue(ImmutableList.<net.minecraft.world.entity.ai.ActivityData<Frog>>builder()
                 .addAll(cir.getReturnValue())
-                .add(net.minecraft.world.entity.ai.ActivityData.create(PHActivityRegistry.FROG_FOLLOW.get(),
+                .add(net.minecraft.world.entity.ai.ActivityData.create(PlatformServices.get().registry().frogFollow(),
                         ImmutableList.of(Pair.of(0, new AmphibianFollowOwnerBehavior<>(1.25F, 1.0F)), Pair.of(2, new ShootTongue(SoundEvents.FROG_TONGUE, SoundEvents.FROG_EAT))), Set.of(), Set.of()))
-                .add(net.minecraft.world.entity.ai.ActivityData.create(PHActivityRegistry.FROG_STAY.get(),
+                .add(net.minecraft.world.entity.ai.ActivityData.create(PlatformServices.get().registry().frogStay(),
                         ImmutableList.of(Pair.of(0, new AmphibianStayBehavior<>())), Set.of(), Set.of()))
                 .build());
     }
@@ -60,7 +60,7 @@ public class FrogAiMixin {
         Activity activity = brain.getActiveNonCoreActivity().orElse(null);
         if (frog instanceof ModifiedToBeTameable modifiedToBeTameable) {
             if (modifiedToBeTameable.isStayingStill()) {
-                brain.setActiveActivityIfPossible(PHActivityRegistry.FROG_STAY.get());
+                brain.setActiveActivityIfPossible(PlatformServices.get().registry().frogStay());
                 ci.cancel();
             } else if (modifiedToBeTameable.isFollowingOwner()) {
                 if(frog.getTarget() != null && frog.getTarget().isAlive()){
@@ -68,7 +68,7 @@ public class FrogAiMixin {
                     brain.setMemory(MemoryModuleType.NEAREST_ATTACKABLE, frog.getTarget());
                     brain.setActiveActivityIfPossible(Activity.TONGUE);
                 }else{
-                    frog.getBrain().setActiveActivityToFirstValid(ImmutableList.of(PHActivityRegistry.FROG_FOLLOW.get(), Activity.TONGUE, Activity.LAY_SPAWN, Activity.LONG_JUMP, Activity.SWIM,  Activity.IDLE));
+                    frog.getBrain().setActiveActivityToFirstValid(ImmutableList.of(PlatformServices.get().registry().frogFollow(), Activity.TONGUE, Activity.LAY_SPAWN, Activity.LONG_JUMP, Activity.SWIM,  Activity.IDLE));
                 }
                 ci.cancel();
             }

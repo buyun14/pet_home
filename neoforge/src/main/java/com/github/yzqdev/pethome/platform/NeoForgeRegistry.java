@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -59,4 +60,11 @@ final class NeoForgeRegistry implements PlatformRegistry {
     @Override public SoundEvent magnetLoopSound() { return PHSoundRegistry.MAGNET_LOOP.get(); }
     @Override public SoundEvent psychicWallDeflectSound() { return PHSoundRegistry.PSYCHIC_WALL_DEFLECT.get(); }
     @Override public SoundEvent psychicWallSound() { return PHSoundRegistry.PSYCHIC_WALL.get(); }
+    @Override public Activity axolotlFollow() { return PHActivityRegistry.AXOLOTL_FOLLOW.get(); }
+    @Override public Activity axolotlStay() { return PHActivityRegistry.AXOLOTL_STAY.get(); }
+    @Override public Activity frogFollow() { return PHActivityRegistry.FROG_FOLLOW.get(); }
+    @Override public Activity frogStay() { return PHActivityRegistry.FROG_STAY.get(); }
+    @Override public Item deflectionShield() { return PHItemRegistry.DEFLECTION_SHIELD.get(); }
+    @Override public Item featherOnAStick() { return PHItemRegistry.FEATHER_ON_A_STICK.get(); }
+    @Override public Item magnet() { return PHItemRegistry.MAGNET.get(); }
 }

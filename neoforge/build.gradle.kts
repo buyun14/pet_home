@@ -22,7 +22,7 @@ val mainSourceSet = sourceSets.main.get()
 // Compile the same sources against the patched game so dev runs and the distributable
 // load a single mod, with the same classes, resources and access transformers.
 val common = rootProject.file("common/src")
-tasks.compileJava { source(common.resolve("main/java")) }
+tasks.compileJava { source(common.resolve("main/java"), common.resolve("loader/java")) }
 tasks.test { dependsOn(":common:test") }
 
 val gameTests = sourceSets.create("gameTest") {

@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.mixin;
 
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
-import com.github.yzqdev.pethome.registry.PHActivityRegistry;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.github.yzqdev.pethome.server.entity.ai.AmphibianFollowOwnerBehavior;
@@ -35,9 +35,9 @@ public class AxolotlAiMixin {
     private static void di_getActivities(CallbackInfoReturnable<List<net.minecraft.world.entity.ai.ActivityData<Axolotl>>> cir) {
         cir.setReturnValue(ImmutableList.<net.minecraft.world.entity.ai.ActivityData<Axolotl>>builder()
                 .addAll(cir.getReturnValue())
-                .add(net.minecraft.world.entity.ai.ActivityData.create(PHActivityRegistry.AXOLOTL_FOLLOW.get(),
+                .add(net.minecraft.world.entity.ai.ActivityData.create(PlatformServices.get().registry().axolotlFollow(),
                         ImmutableList.of(Pair.of(0, new AmphibianFollowOwnerBehavior<>(0.3F, 0.6F))), Set.of(), Set.of()))
-                .add(net.minecraft.world.entity.ai.ActivityData.create(PHActivityRegistry.AXOLOTL_STAY.get(),
+                .add(net.minecraft.world.entity.ai.ActivityData.create(PlatformServices.get().registry().axolotlStay(),
                         ImmutableList.of(Pair.of(0, new AmphibianStayBehavior<>())), Set.of(), Set.of()))
                 .build());
     }
@@ -55,10 +55,10 @@ public class AxolotlAiMixin {
         Activity activity = brain.getActiveNonCoreActivity().orElse(null);
         if (activity != Activity.PLAY_DEAD && !axolotl.isPlayingDead() && axolotl instanceof ModifiedToBeTameable modifiedToBeTameable) {
             if (modifiedToBeTameable.isStayingStill()) {
-                brain.setActiveActivityIfPossible(PHActivityRegistry.AXOLOTL_STAY.get());
+                brain.setActiveActivityIfPossible(PlatformServices.get().registry().axolotlStay());
                 ci.cancel();
             } else if (modifiedToBeTameable.isFollowingOwner()) {
-                brain.setActiveActivityToFirstValid(ImmutableList.of(Activity.PLAY_DEAD, Activity.FIGHT, PHActivityRegistry.AXOLOTL_FOLLOW.get()));
+                brain.setActiveActivityToFirstValid(ImmutableList.of(Activity.PLAY_DEAD, Activity.FIGHT, PlatformServices.get().registry().axolotlFollow()));
                 ci.cancel();
             }
         }

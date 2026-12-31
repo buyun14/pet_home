@@ -2,8 +2,9 @@ package com.github.yzqdev.pethome.server.event;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.pet.PetTicks;
+import com.github.yzqdev.pethome.client.EnchantmentTooltip;
 import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
+import com.github.yzqdev.pethome.pet.PetTicks;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
@@ -13,15 +14,8 @@ import com.github.yzqdev.pethome.server.entity.*;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.github.yzqdev.pethome.worldgen.PetshopStructurePoolElement;
 import com.github.yzqdev.pethome.worldgen.VillageHouseManager;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.Holder;
+import java.util.*;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.locale.Language;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,11 +24,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.neoforged.bus.api.SubscribeEvent;
-import com.github.yzqdev.pethome.platform.PlatformServices;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.*;
 import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
@@ -45,8 +37,6 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
-
-import java.util.*;
 
 /**
  * @author yzqde
@@ -176,55 +166,8 @@ public class ServerEvent {
         }
     }
 
-    private static final String[] KEY_TYPES = {"desc", "description", "info"};
-
-    private static MutableComponent getDescription(String baseKey, int level) {
-        for (String keyType : KEY_TYPES) {
-            String key = baseKey + keyType;
-            if (Language.getInstance().has(key)) {
-                return Component.translatable(key).withStyle(ChatFormatting.DARK_GRAY);
-            }
-            key = key + "." + level;
-            if (Language.getInstance().has(key)) {
-                return Component.translatable(key).withStyle(ChatFormatting.DARK_GRAY);
-            }
-        }
-        return null;
-    }
-
-    private static MutableComponent getDescription(Holder<Enchantment> enchantment, Identifier id, int level) {
-        MutableComponent description = getDescription("enchantment." + id.getNamespace() + "." + id.getPath() + ".", level);
-        if (description == null && enchantment.value().description().getContents() instanceof TranslatableContents translatable) {
-            description = getDescription(translatable.getKey() + ".", level);
-        }
-        return description;
-    }
-
-    /**
-     * show enchantment description
-     *
-     * @param event
-     */
     @SubscribeEvent
     public static void onItemTooltip(ItemTooltipEvent event) {
-        var tooltip = event.getToolTip();
-        var stack = event.getItemStack();
-        if (!PlatformServices.get().isModLoaded("enchdesc") && !stack.isEmpty() && stack.is(Items.ENCHANTED_BOOK)) {
-            var enchantments = stack.get(DataComponents.STORED_ENCHANTMENTS);
-            if (enchantments != null && !enchantments.isEmpty()) {
-                for (Holder<Enchantment> enchantmentHolder : enchantments.keySet()) {
-                    enchantmentHolder.unwrapKey().ifPresent(enchantmentResourceKey -> {
-                        if (enchantmentResourceKey.identifier().getNamespace().contains(PetHomeMod.MODID)) {
-                            final MutableComponent description = getDescription(enchantmentHolder, enchantmentHolder.unwrapKey().orElseThrow().identifier(), enchantmentHolder.value().getMaxLevel());
-                            if (description != null) {
-
-                                tooltip.add(description);
-                            }
-                        }
-                    });
-                }
-            }
-
-        }
+        EnchantmentTooltip.append(event.getToolTip(), event.getItemStack());
     }
 }

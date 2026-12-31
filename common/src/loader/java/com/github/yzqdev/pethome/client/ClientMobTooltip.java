@@ -72,8 +72,8 @@ public class ClientMobTooltip implements ClientTooltipComponent {
         if (this.cachedEntity != null) {
             float xAngle = (float) ((System.currentTimeMillis() / 25.0) % 720) / 20.0F;
             int width = this.getWidth(font);
-            InventoryScreen.renderEntityInInventoryFollowsAngle(guiGraphics,
-                    pX, pY, pX + width, pY + this.getHeight(font), 25, 0.0625F, xAngle, 0.0F, this.cachedEntity);
+            InventoryScreen.extractEntityInInventoryFollowsMouse(guiGraphics,
+                    pX, pY, pX + width, pY + this.getHeight(font), 25, 0.0625F, pX + width / 2.0F + (float) Math.sin(xAngle) * 40, pY + this.getHeight(font) / 2.0F, this.cachedEntity);
         }
     }
 }

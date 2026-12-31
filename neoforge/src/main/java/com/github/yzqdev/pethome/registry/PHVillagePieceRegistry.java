@@ -13,4 +13,8 @@ public class PHVillagePieceRegistry {
 
     public static final DeferredHolder<StructurePoolElementType<?>, StructurePoolElementType<PetshopStructurePoolElement>> PETSHOP = DEF_REG.register("petshop", () -> () -> PetshopStructurePoolElement.CODEC);
 
+
+    public static StructurePoolElementType<PetshopStructurePoolElement> petshop() {
+        return PETSHOP.get();
+    }
 }
