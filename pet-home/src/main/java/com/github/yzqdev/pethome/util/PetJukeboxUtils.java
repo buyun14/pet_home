@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.util;
 
+import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.NbtKeys;
 import net.minecraft.core.UUIDUtil;
@@ -31,7 +32,7 @@ final class PetJukeboxUtils {
                         net.minecraft.world.entity.EntitySelector.NO_SPECTATORS.and(pet));
         int charismas = 0;
         for (LivingEntity entity : list) {
-            charismas += 10 * PetEnchantmentUtils.getEnchantLevel(entity, PHEnchantments.CHARISMA);
+            charismas += 10 * PetEnchantmentService.getEnchantLevel(entity, PHEnchantments.CHARISMA);
         }
         return Math.min(charismas, 50);
     }

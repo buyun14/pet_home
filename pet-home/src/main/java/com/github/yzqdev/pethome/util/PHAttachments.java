@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.util;
 
+import com.github.yzqdev.pethome.enchantment.PetEnchantCache;
 import com.github.yzqdev.pethome.PHConstants;
 import com.github.yzqdev.pethome.PetHomeMod;
 import net.minecraft.core.UUIDUtil;

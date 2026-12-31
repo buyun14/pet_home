@@ -1,5 +1,7 @@
 package com.github.yzqdev.pethome.util;
 
+import com.github.yzqdev.pethome.enchantment.PetEnchantCache;
+import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,12 +29,12 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  *
  * <ul>
  *   <li>{@link PetOwnershipUtils}：归属、驯服状态、物种开关、项圈、安全血量、灯笼召回判定
- *   <li>{@link PetEnchantmentUtils}：附魔缓存读取、列表写入、属性修饰符同步
+ *   <li>{@link PetEnchantmentService}：附魔缓存读取、列表写入、属性修饰符同步
  *   <li>{@link PetStateUtils}：状态与计时器、宠物床坐标
  *   <li>{@link PetEntityQueryUtils}：附近实体查询与传送筛选
  *   <li>{@link PetEnchantmentBehaviorUtils}：附魔行为执行
  *   <li>{@link PetJukeboxUtils}：唱片机数据与魅力折扣
- *   <li>{@link PetDataKeys}：tag 键与属性修饰符常量；{@link PetDataSync}：citadel tag 写入唯一出口
+ *   <li>{@link PetDataKeys}：tag 键与指令编号；{@link PetDataSync}：citadel tag 写入唯一出口
  * </ul>
  *
  * <p>本类不承载游戏逻辑——所有 public 方法一行转发，签名/参数/返回类型/可见性/静态调用方式与拆分前一致，
@@ -172,17 +174,17 @@ public class TameableUtils {
 
     /** 清空宠物全部附魔（走 {@link #setEnchantmentTag}，会顺带把项圈置为已戴上并触发属性重算）。 */
     public static void clearEnchants(LivingEntity entity) {
-        PetEnchantmentUtils.clearEnchants(entity);
+        PetEnchantmentService.clearEnchants(entity);
     }
 
     /** {@link #getEnchantLevel} 的布尔形态。 */
     public static boolean hasEnchant(LivingEntity entity, ResourceKey<Enchantment> enchantment) {
-        return PetEnchantmentUtils.hasEnchant(entity, enchantment);
+        return PetEnchantmentService.hasEnchant(entity, enchantment);
     }
 
     /** 快速判断是否携带至少一个宠物附魔（未挂附件或无附魔键时不分配缓存附件）。 */
     public static boolean hasAnyEnchant(LivingEntity entity) {
-        return PetEnchantmentUtils.hasAnyEnchant(entity);
+        return PetEnchantmentService.hasAnyEnchant(entity);
     }
 
     /**
@@ -191,7 +193,7 @@ public class TameableUtils {
      * 未挂附件或无该附魔返回 0。
      */
     public static int getEnchantLevel(LivingEntity entity, ResourceKey<Enchantment> enchantment) {
-        return PetEnchantmentUtils.getEnchantLevel(entity, enchantment);
+        return PetEnchantmentService.getEnchantLevel(entity, enchantment);
     }
 
     /**
@@ -199,7 +201,7 @@ public class TameableUtils {
      * 语言键为 {@code enchantment.<namespace>.<path>} + {@code enchantment.level.<n>}，Jade tooltip 与宠物信息面板共用。
      */
     public static List<Component> getEnchantDescriptions(LivingEntity entity) {
-        return PetEnchantmentUtils.getEnchantDescriptions(entity);
+        return PetEnchantmentService.getEnchantDescriptions(entity);
     }
 
     /**
@@ -208,17 +210,17 @@ public class TameableUtils {
      */
     @Nullable
     public static Map<Identifier, Integer> getEnchants(LivingEntity entity) {
-        return PetEnchantmentUtils.getEnchants(entity);
+        return PetEnchantmentService.getEnchants(entity);
     }
 
     /** 构造附魔列表的单个条目 tag：{@code id} 存 {@link Identifier} 字符串、{@code lvl} 存 short（三侧同格式）。 */
     public static CompoundTag storeEnchantment(@Nullable Identifier pId, int pLevel) {
-        return PetEnchantmentUtils.storeEnchantment(pId, pLevel);
+        return PetEnchantmentService.storeEnchantment(pId, pLevel);
     }
 
     /** 把 {@link ItemEnchantments}（附魔书内容）整表写入宠物附魔列表——覆盖旧列表而非追加（对齐 DI 原版附魔书行为）。 */
     public static void addEnchant(LivingEntity entity, ItemEnchantments itemEnchantments) {
-        PetEnchantmentUtils.addEnchant(entity, itemEnchantments);
+        PetEnchantmentService.addEnchant(entity, itemEnchantments);
     }
 
     /** 双向同主人判定（两方向任一成立即可），光环治疗、引力、敌对排除等团队逻辑用。 */

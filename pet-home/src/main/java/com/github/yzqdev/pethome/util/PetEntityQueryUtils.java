@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.util;
 
+import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
@@ -41,7 +42,7 @@ final class PetEntityQueryUtils {
 
     /** 16 格内「有 healing_aura 且当前空闲（healingAuraTime==0）」的同主人宠物，用于受击冲能（EntityHurtHandler）。 */
     static List<LivingEntity> getNearbyHealers(LivingEntity hurtOwner) {
-        Predicate<Entity> healer = (animal) -> PetOwnershipUtils.hasSameOwnerAs((LivingEntity) animal, hurtOwner) && PetEnchantmentUtils.hasEnchant((LivingEntity) animal, PHEnchantments.HEALING_AURA) && PetStateUtils.getHealingAuraTime((LivingEntity) animal) == 0;
+        Predicate<Entity> healer = (animal) -> PetOwnershipUtils.hasSameOwnerAs((LivingEntity) animal, hurtOwner) && PetEnchantmentService.hasEnchant((LivingEntity) animal, PHEnchantments.HEALING_AURA) && PetStateUtils.getHealingAuraTime((LivingEntity) animal) == 0;
         return hurtOwner.level().getEntitiesOfClass(LivingEntity.class, hurtOwner.getBoundingBox().inflate(16, 4, 16), EntitySelector.NO_SPECTATORS.and(healer));
     }
 
@@ -50,7 +51,7 @@ final class PetEntityQueryUtils {
      * 三态宠物需处于跟随态（command==2）；原版可驯服动物需未坐下且在 10 格内。
      */
     static boolean isValidTeleporter(LivingEntity owner, Mob animal) {
-        if (PetEnchantmentUtils.hasEnchant(animal, PHEnchantments.TETHERED_TELEPORT)) {
+        if (PetEnchantmentService.hasEnchant(animal, PHEnchantments.TETHERED_TELEPORT)) {
             if (animal instanceof IComandableMob commandableMob) {
                 return commandableMob.getCommand() == 2;
             } else if (animal instanceof TamableAnimal tame) {

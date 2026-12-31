@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.util;
 
+import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -126,7 +127,7 @@ final class PetStateUtils {
 
     /** immunity_frame 剩余无敌 tick（EntityInvulnerabilityCheck 消费）；未戴该附魔恒 0。 */
     static int getImmuneTime(LivingEntity enchanted) {
-        if (PetEnchantmentUtils.hasEnchant(enchanted, PHEnchantments.IMMUNITY_FRAME)) {
+        if (PetEnchantmentService.hasEnchant(enchanted, PHEnchantments.IMMUNITY_FRAME)) {
             CompoundTag tag = CitadelEntityData.getCitadelTag(enchanted);
             return tag.getIntOr(PetDataKeys.IMMUNITY_TIME_TAG, 0);
         }
@@ -134,7 +135,7 @@ final class PetStateUtils {
     }
 
     static void setImmuneTime(LivingEntity enchanted, int time) {
-        if (PetEnchantmentUtils.hasEnchant(enchanted, PHEnchantments.IMMUNITY_FRAME)) {
+        if (PetEnchantmentService.hasEnchant(enchanted, PHEnchantments.IMMUNITY_FRAME)) {
             CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
             tag.putInt(PetDataKeys.IMMUNITY_TIME_TAG, time);
             PetDataSync.sync(enchanted, tag);

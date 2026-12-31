@@ -77,6 +77,7 @@ public final class PetHomeGameTests {
             Map.entry("recall_ticket", PetHomeGameTests::recallTicket),
             Map.entry("pet_release_cleanup", PetHomeGameTests::petReleaseCleanup),
             Map.entry("friendly_fire_and_ownership", PetHomeGameTests::friendlyFireAndOwnership),
+            Map.entry("legacy_pet_enchants", EnchantmentGameTests::legacyPetEnchants),
             Map.entry("enchant_cache_and_immaturity", PetHomeGameTests::enchantCacheAndImmaturity),
             Map.entry("corrupt_data_safety", PetHomeGameTests::corruptDataSafety),
             Map.entry("net_entity_serialization", PetHomeGameTests::netEntitySerialization),
