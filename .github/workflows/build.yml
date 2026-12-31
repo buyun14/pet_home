@@ -8,72 +8,104 @@ on:
     branches:
       - "26.3-neoforge"
   workflow_dispatch:
+    inputs:
+      maintenance:
+        description: Also build the six maintenance branches
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  current:
+    name: 26.3 / ${{ matrix.loader }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: [neoforge, fabric]
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 25
-        uses: actions/setup-java@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "25"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Build
-        run: ./gradlew --no-daemon clean build
-
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and run NeoForge tests
+        if: matrix.loader == 'neoforge'
+        run: ./gradlew --no-daemon clean build :neoforge:runGameTestServer
       - name: Verify datagen is committed
-        shell: bash
+        if: matrix.loader == 'neoforge'
         run: |
-          set -euo pipefail
           ./gradlew --no-daemon :neoforge:runData
-          if [ -n "$(git status --porcelain -- common/src/generated)" ]; then
-            echo 'Generated resources are out of date or were not committed:' >&2
-            git status --short -- common/src/generated >&2
-            exit 1
-          fi
+          git status --short -- common/src/generated
+          test -z "$(git status --porcelain -- common/src/generated)"
+      - name: Build and run Fabric tests
+        if: matrix.loader == 'fabric'
+        run: ./gradlew --no-daemon --no-configuration-cache -PenableFabric=true :fabric:clean :common:test :fabric:build :fabric:runGameTest
+      - name: Verify packaged mod
+        run: python3 scripts/verify_mod.py ${{ matrix.loader }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pet-home-26.3-${{ matrix.loader }}
+          path: ${{ matrix.loader }}/build/libs/*.jar
+          if-no-files-found: error
 
-      - name: Run GameTest server
-        run: ./gradlew --no-daemon :neoforge:runGameTestServer
-
-      - name: Verify packaged resources
-        shell: bash
+  maintenance:
+    if: github.event_name == 'workflow_dispatch' && inputs.maintenance
+    name: Maintenance / ${{ matrix.branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        branch:
+          - 1.20.1-forge
+          - 1.20.1-fabric
+          - 1.21.1-neoforge
+          - 1.21.1-fabric
+          - 26.1.2-neoforge
+          - 26.1.2-fabric
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/${{ matrix.branch }}
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build maintenance branch
+        run: bash ./gradlew --no-daemon --no-configuration-cache :pet-home:build
+      - name: Check loader metadata and select the release JAR
+        env:
+          BRANCH: ${{ matrix.branch }}
         run: |
           set -euo pipefail
-          jar="$(find neoforge/build/libs -maxdepth 1 -name '*.jar' | head -n 1)"
-          test -n "$jar"
-          unzip -Z1 "$jar" > jar-entries.txt
-          grep -Fxq 'com/github/yzqdev/pethome/pet/PetTicks.class' jar-entries.txt
-          grep -Fxq 'com/github/yzqdev/pethome/platform/NeoForgePlatform.class' jar-entries.txt
-          grep -Fxq 'META-INF/neoforge.mods.toml' jar-entries.txt
-          grep -Fxq 'pet_home.mixins.json' jar-entries.txt
-          if grep -Eq '(GameTests?\.class$|pet_home-common.*\.jar$)' jar-entries.txt || [ -n "$(sort jar-entries.txt | uniq -d)" ]; then
-            echo 'Unexpected tests, embedded common jar or duplicate entries in the mod' >&2
-            exit 1
-          fi
-          grep -q 'assets/pet_home/blockstates/drum.json' jar-entries.txt
-          grep -q 'assets/pet_home/items/whistle.json' jar-entries.txt
-          grep -q 'assets/pet_home/particles/zzz.json' jar-entries.txt
-          grep -q 'data/pet_home/recipe/whistle.json' jar-entries.txt
-          grep -q 'data/pet_home/loot_table/blocks/pet_bed_black.json' jar-entries.txt
-          if grep -q '^\.cache/' jar-entries.txt; then
-            echo 'Datagen cache leaked into the release jar' >&2
-            exit 1
-          fi
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+          case "$BRANCH" in
+            *-fabric) metadata=fabric.mod.json ;;
+            *-neoforge) metadata=META-INF/neoforge.mods.toml ;;
+            *-forge) metadata=META-INF/mods.toml ;;
+            *) exit 1 ;;
+          esac
+          mc="${BRANCH%-*}"
+          loader="${BRANCH##*-}"
+          shopt -s nullglob
+          jars=(pet-home/build/libs/pet_home-*-"$loader"-"$mc".jar)
+          test "${#jars[@]}" -eq 1
+          unzip -tq "${jars[0]}"
+          unzip -p "${jars[0]}" "$metadata" | grep 'pet_home'
+          echo "MOD_JAR=${jars[0]}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
         with:
-          name: pet-home-neoforge-26.3
-          path: neoforge/build/libs/*.jar
+          name: pet-home-${{ matrix.branch }}
+          path: ${{ env.MOD_JAR }}
           if-no-files-found: error
