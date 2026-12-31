@@ -52,13 +52,21 @@ jobs:
           set -euo pipefail
           jar="$(find neoforge/build/libs -maxdepth 1 -name '*.jar' | head -n 1)"
           test -n "$jar"
-          unzip -l "$jar" > jar-entries.txt
+          unzip -Z1 "$jar" > jar-entries.txt
+          grep -Fxq 'com/github/yzqdev/pethome/pet/PetTicks.class' jar-entries.txt
+          grep -Fxq 'com/github/yzqdev/pethome/platform/NeoForgePlatform.class' jar-entries.txt
+          grep -Fxq 'META-INF/neoforge.mods.toml' jar-entries.txt
+          grep -Fxq 'pet_home.mixins.json' jar-entries.txt
+          if grep -Eq '(GameTests?\.class$|pet_home-common.*\.jar$)' jar-entries.txt || [ -n "$(sort jar-entries.txt | uniq -d)" ]; then
+            echo 'Unexpected tests, embedded common jar or duplicate entries in the mod' >&2
+            exit 1
+          fi
           grep -q 'assets/pet_home/blockstates/drum.json' jar-entries.txt
           grep -q 'assets/pet_home/items/whistle.json' jar-entries.txt
           grep -q 'assets/pet_home/particles/zzz.json' jar-entries.txt
           grep -q 'data/pet_home/recipe/whistle.json' jar-entries.txt
           grep -q 'data/pet_home/loot_table/blocks/pet_bed_black.json' jar-entries.txt
-          if grep -q ' \.cache/' jar-entries.txt; then
+          if grep -q '^\.cache/' jar-entries.txt; then
             echo 'Datagen cache leaked into the release jar' >&2
             exit 1
           fi

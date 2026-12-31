@@ -6,11 +6,6 @@ pluginManagement {
   }
 }
 
-dependencyResolutionManagement {
-//  repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
-
-}
-
-rootProject.name="pet-home-root"
+rootProject.name = "pet-home-root"
 
 include(":common", ":neoforge")

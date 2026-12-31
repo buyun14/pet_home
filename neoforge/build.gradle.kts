@@ -22,9 +22,7 @@ val mainSourceSet = sourceSets.main.get()
 // Compile the same sources against the patched game so dev runs and the distributable
 // load a single mod, with the same classes, resources and access transformers.
 val common = rootProject.file("common/src")
-mainSourceSet.java.srcDir(common.resolve("main/java"))
-mainSourceSet.resources.srcDirs(common.resolve("main/resources"), common.resolve("generated/resources"))
-tasks.compileJava { dependsOn(":common:compileJava") }
+tasks.compileJava { source(common.resolve("main/java")) }
 tasks.test { dependsOn(":common:test") }
 
 val gameTests = sourceSets.create("gameTest") {
@@ -116,6 +114,8 @@ repositories {
 }
 
 dependencies {
+    // IDEs see common as a project dependency, without assigning its source roots to two modules.
+    compileOnly(project(":common"))
     compileOnly("maven.modrinth:jade:26.3.5+neoforge")
     compileOnly("com.geckolib:geckolib-neoforge-$minecraft_version:5.5.7")
 }
@@ -174,6 +174,7 @@ publishMods {
 
 }
 tasks.processResources {
+    from(common.resolve("main/resources"), common.resolve("generated/resources"))
     from(rootProject.file("LICENSE"))
     // Datagen's incremental cache is not part of the mod and must not ship in the jar.
     exclude(".cache/**")

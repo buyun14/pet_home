@@ -5,7 +5,8 @@ plugins {
 
 group = property("mod_group_id") as String
 version = property("mod_version") as String
-base.archivesName = "pet_home-common"
+val modId = property("mod_id") as String
+base.archivesName = "$modId-common"
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 // Compile against vanilla Minecraft, without NeoForge patches or loader libraries.
@@ -16,7 +17,8 @@ neoForge {
 repositories { mavenCentral() }
 
 sourceSets.main { resources.srcDir("src/generated/resources") }
-tasks.processResources { exclude(".cache/**") }
+// Generated loot modifiers use NeoForge conditions and belong only in its mod jar.
+tasks.processResources { exclude(".cache/**", "data/*/loot_modifiers/**") }
 
 dependencies {
     compileOnly("org.jetbrains:annotations:26.1.0")
