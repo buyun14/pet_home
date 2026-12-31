@@ -12,7 +12,7 @@ import com.github.yzqdev.pethome.storage.PetRecord;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -52,7 +52,7 @@ public final class CompassService {
     private static void sendRecords(ServerPlayer player, boolean refreshOnly) {
         var views = PetRecordMaintenance.reconcile(player);
         var payload = CompassQuery.build(player, views, refreshOnly);
-        PacketDistributor.sendToPlayer(player, new PetCompassDataPacket(payload));
+        PlatformServices.get().network().sendToPlayer(player, new PetCompassDataPacket(payload));
     }
 
     public static void handleAction(ServerPlayer player, CompoundTag tag) {

@@ -39,7 +39,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.*;
 import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
@@ -223,7 +223,7 @@ public class ServerEvent {
     public static void onItemTooltip(ItemTooltipEvent event) {
         var tooltip = event.getToolTip();
         var stack = event.getItemStack();
-        if (!ModList.get().isLoaded("enchdesc") && !stack.isEmpty() && stack.is(Items.ENCHANTED_BOOK)) {
+        if (!PlatformServices.get().isModLoaded("enchdesc") && !stack.isEmpty() && stack.is(Items.ENCHANTED_BOOK)) {
             var enchantments = stack.get(DataComponents.STORED_ENCHANTMENTS);
             if (enchantments != null && !enchantments.isEmpty()) {
                 for (Holder<Enchantment> enchantmentHolder : enchantments.keySet()) {

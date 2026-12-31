@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.network;
 
-import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.PHConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,7 +17,7 @@ public record PetCompassDataPacket(CompoundTag tag) implements CustomPacketPaylo
     public static final StreamCodec<FriendlyByteBuf, PetCompassDataPacket> STREAM_CODEC =
             StreamCodec.composite(ByteBufCodecs.COMPOUND_TAG, PetCompassDataPacket::tag, PetCompassDataPacket::new);
     public static final Type<PetCompassDataPacket> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath(PetHomeMod.MODID, "pet_compass_data"));
+            new Type<>(Identifier.fromNamespaceAndPath(PHConstants.MOD_ID, "pet_compass_data"));
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

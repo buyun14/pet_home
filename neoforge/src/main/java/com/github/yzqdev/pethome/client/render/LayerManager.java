@@ -8,14 +8,14 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.fml.ModList;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 
 public class LayerManager {
 
     private static boolean geckolibLoaded() {
-        return ModList.get().isLoaded("geckolib");
+        return PlatformServices.get().isModLoaded("geckolib");
     }
 
     public static void addLayerIfApplicable(EntityType<?> entityType, EntityRenderersEvent.AddLayers event) {

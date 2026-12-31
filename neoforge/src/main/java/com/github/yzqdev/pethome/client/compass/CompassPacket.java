@@ -9,7 +9,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import com.github.yzqdev.pethome.ClientHooks;
 
 /**
  * 罗盘的网络收发：S2C {@code pet_compass_data} 解析为 {@link CompassEntry} 列表；C2S 动作/删除/打开请求发包。
@@ -79,7 +79,7 @@ public final class CompassPacket {
 
     /** C2S 打开罗盘请求（PetCompassItem 右键触发） */
     public static void sendOpen() {
-        ClientPacketDistributor.sendToServer(PetCompassOpenPacket.INSTANCE);
+        ClientHooks.get().sendToServer(PetCompassOpenPacket.INSTANCE);
     }
 
     /** C2S 传送/召回动作（{@code action}: to_pet / to_player）；服务端有所有权校验，客户端隐藏按钮不是权限边界 */
@@ -87,13 +87,13 @@ public final class CompassPacket {
         CompoundTag tag = new CompoundTag();
         tag.putString("PetId", petId.toString());
         tag.putString("Action", action);
-        ClientPacketDistributor.sendToServer(new PetCompassActionPacket(tag));
+        ClientHooks.get().sendToServer(new PetCompassActionPacket(tag));
     }
 
     /** C2S 删除档案（C2S petCompassForget）；服务端会再校验一次所有权 */
     public static void sendForget(UUID petId) {
         CompoundTag tag = new CompoundTag();
         tag.putString("PetId", petId.toString());
-        ClientPacketDistributor.sendToServer(new PetCompassForgetRequest(tag));
+        ClientHooks.get().sendToServer(new PetCompassForgetRequest(tag));
     }
 }

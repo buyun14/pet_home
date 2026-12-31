@@ -14,7 +14,9 @@ import com.github.yzqdev.pethome.registry.PHSoundRegistry;
 import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.registry.PHVillagePieceRegistry;
 import com.github.yzqdev.pethome.registry.PHVillagerRegistry;
-import com.github.yzqdev.pethome.recall.ChunkLoader;
+import com.github.yzqdev.pethome.platform.NeoForgeChunkTickets;
+import com.github.yzqdev.pethome.platform.NeoForgePlatform;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.util.PHAttachments;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -31,6 +33,7 @@ public class PetHomeMod {
 
     public PetHomeMod(IEventBus modEventBus, ModContainer modContainer) {
 
+        PlatformServices.install(new NeoForgePlatform());
         PHVillagePieceRegistry.DEF_REG.register(modEventBus);
         PHBlockRegistry.DEF_REG.register(modEventBus);
 
@@ -49,7 +52,7 @@ public class PetHomeMod {
 
         PHLootRegistry.DEF_REG.register(modEventBus);
 
-        ChunkLoader.TICKETS.register(modEventBus);
+        NeoForgeChunkTickets.TICKETS.register(modEventBus);
         PHAttachments.ATTACHMENT_TYPES.register(modEventBus);
         PHAttachments.ENTITY_DATA_SERIALIZERS.register(modEventBus);
 
