@@ -8,16 +8,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.equine.Horse;
-import net.minecraft.world.entity.animal.equine.ZombieHorse;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -29,50 +30,43 @@ import net.minecraft.world.level.storage.TagValueOutput;
 final class PetConversions {
     private PetConversions() {}
 
-    static boolean convert(Player player, InteractionHand hand, LivingEntity living, ItemStack itemstack) {
-        boolean clientSide = living.level().isClientSide();
-        // 马 -> 僵尸马 (烂苹果)
-        if (living.getType() == EntityTypes.HORSE && itemstack.is(PlatformServices.get().registry().rottenApple())) {
-            if (PlatformServices.get().entities().canConvert(living, EntityTypes.ZOMBIE_HORSE)) {
-                if (clientSide) {
-                    player.swing(hand, SwingAnimation.DEFAULT, false);
-                } else {
-                    convertHorse(player, hand, (Horse) living,
-                            EntityTypes.ZOMBIE_HORSE.create(living.level(), EntitySpawnReason.CONVERSION), itemstack);
-                }
-                return true;
-            }
+    static InteractionResult interact(Player player, InteractionHand hand, LivingEntity target, ItemStack stack) {
+        var type = target.getType();
+        if (type == EntityTypes.RABBIT && stack.is(PlatformServices.get().registry().sinisterCarrot())) {
+            Rabbit rabbit = (Rabbit) target;
+            if (!TameableUtils.isTamed(rabbit)) return InteractionResult.PASS;
+            // isPetOf 也接受盟友。转化会永久改变宠物，必须核对实际主人。
+            if (!rabbit.isAlive() || player.isSpectator() || rabbit.getVariant() == Rabbit.Variant.EVIL
+                    || !player.getUUID().equals(TameableUtils.getOwnerUUIDOf(rabbit))) return InteractionResult.FAIL;
+            if (target.level().isClientSide()) return InteractionResult.CONSUME;
+            if (!PlatformServices.get().entities().canConvert(rabbit, EntityTypes.RABBIT)) return InteractionResult.FAIL;
+            convertRabbitToEvil(player, hand, rabbit, stack);
+            return InteractionResult.SUCCESS;
         }
-        // 兔子 -> 邪恶兔子 (阴森胡萝卜)
-        else if (living.getType() == EntityTypes.RABBIT && itemstack.is(PlatformServices.get().registry().sinisterCarrot())) {
-            if (TameableUtils.isTamed(living) && TameableUtils.isPetOf(player, living) &&
-                    PlatformServices.get().entities().canConvert(living, EntityTypes.RABBIT)) {
-                if (clientSide) {
-                    player.swing(hand, SwingAnimation.DEFAULT, false);
-                } else {
-                    convertRabbitToEvil(player, hand, (Rabbit) living, itemstack);
-                }
-                return true;
-            }
+
+        EntityType<? extends AbstractHorse> replacement;
+        if (type == EntityTypes.HORSE && stack.is(PlatformServices.get().registry().rottenApple())) {
+            replacement = EntityTypes.ZOMBIE_HORSE;
+        } else if (type == EntityTypes.ZOMBIE_HORSE && stack.is(PlatformServices.get().registry().sinisterCarrot())) {
+            replacement = EntityTypes.SKELETON_HORSE;
+        } else {
+            return InteractionResult.PASS;
         }
-        // 僵尸马 -> 骷髅马 (阴森胡萝卜)
-        else if (living.getType() == EntityTypes.ZOMBIE_HORSE && itemstack.is(PlatformServices.get().registry().sinisterCarrot())) {
-            if (PlatformServices.get().entities().canConvert(living, EntityTypes.SKELETON_HORSE)) {
-                if (clientSide) {
-                    player.swing(hand, SwingAnimation.DEFAULT, false);
-                } else {
-                    convertHorse(player, hand, (ZombieHorse) living,
-                            EntityTypes.SKELETON_HORSE.create(living.level(), EntitySpawnReason.CONVERSION), itemstack);
-                }
-                return true;
-            }
-        }
-        return false;
+
+        var horse = (AbstractHorse) target;
+        var owner = horse.getOwnerReference();
+        if (!horse.isAlive() || player.isSpectator()
+                || (owner != null && !player.getUUID().equals(owner.getUUID()))) return InteractionResult.FAIL;
+        if (target.level().isClientSide()) return InteractionResult.CONSUME;
+        if (!PlatformServices.get().entities().canConvert(target, replacement)) return InteractionResult.FAIL;
+        return convertHorse(player, hand, horse,
+                replacement.create(target.level(), EntitySpawnReason.CONVERSION), stack)
+                ? InteractionResult.SUCCESS : InteractionResult.FAIL;
     }
 
-    private static void convertHorse(Player player, InteractionHand hand, AbstractHorse horse,
-                                     AbstractHorse replacement, ItemStack itemstack) {
-        if (replacement == null || !(horse.level() instanceof ServerLevel level)) return;
+    private static boolean convertHorse(Player player, InteractionHand hand, AbstractHorse horse,
+                                        AbstractHorse replacement, ItemStack itemstack) {
+        if (replacement == null || !(horse.level() instanceof ServerLevel level)) return false;
         TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, horse.registryAccess());
         horse.saveWithoutId(output);
         transferBasicData(horse, replacement, output.buildResult());
@@ -80,7 +74,7 @@ final class PetConversions {
         ItemStack armor = horse instanceof Horse ? horse.getBodyArmorItem().copy() : ItemStack.EMPTY;
         if (!armor.isEmpty()) replacement.setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
         PlatformServices.get().entities().onConvert(horse, replacement);
-        if (!level.addFreshEntity(replacement)) return;
+        if (!level.addFreshEntity(replacement)) return false;
 
         player.swing(hand, SwingAnimation.DEFAULT, false);
         horse.playSound(SoundEvents.HORSE_DEATH, 0.8F, horse.getVoicePitch());
@@ -89,16 +83,15 @@ final class PetConversions {
         if (!armor.isEmpty()) horse.spawnAtLocation(level, armor);
         horse.discard();
         consumeItem(player, itemstack);
+        return true;
     }
 
     private static void convertRabbitToEvil(Player player, InteractionHand hand, Rabbit rabbit, ItemStack itemstack) {
-        if (rabbit.getVariant() != Rabbit.Variant.EVIL) {
-            player.swing(hand, SwingAnimation.DEFAULT, false);
-            rabbit.playSound(SoundEvents.RABBIT_ATTACK, 0.8F, rabbit.getVoicePitch());
-            rabbit.playSound(SoundEvents.ZOMBIE_INFECT, 0.8F, rabbit.getVoicePitch());
-            PlatformServices.get().entities().makeRabbitEvil(rabbit);
-            consumeItem(player, itemstack);
-        }
+        player.swing(hand, SwingAnimation.DEFAULT, false);
+        rabbit.playSound(SoundEvents.RABBIT_ATTACK, 0.8F, rabbit.getVoicePitch());
+        rabbit.playSound(SoundEvents.ZOMBIE_INFECT, 0.8F, rabbit.getVoicePitch());
+        PlatformServices.get().entities().makeRabbitEvil(rabbit);
+        consumeItem(player, itemstack);
     }
 
     /**

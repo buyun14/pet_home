@@ -43,7 +43,7 @@
 | 罗盘 | `compass/CompassService` | 检查手持物品、归属和配置。先由 `PetRecordMaintenance` 核实旧档及容器位置，再由 `CompassQuery` 只读生成列表 |
 | 召回 | `recall/PetRecallService`、`RecallQueue`、`ChunkLoader` | 罗盘与哨子共享移动逻辑。执行前重新校验目标与主人，哨子保留独立开关语义 |
 | 附魔读写 | `enchantment/PetEnchantmentService`、`PetEnchantmentAttributes` | 整表替换一次，更新属性。旧调用仍可通过 `TameableUtils` 访问 |
-| 实体交互 | `interaction/PetInteractionService` | 捕网优先，其次是喂食和装备、契约和铃铛、兔子、转化。返回 `PASS` 时保留原版处理 |
+| 实体交互 | `interaction/PetInteractionService` | 依次处理生物球、转化、喂食与装备、契约与铃铛、兔子指令。返回 `PASS` 时保留原版处理 |
 | 伤害 | `server/event/EntityHurtHandler`、`enchantment/combat/` | 友伤保护先于防御。防御取消事件后跳过攻击效果。伤害计算前后分别处理暴力和受击反馈 |
 | 周期效果 | `enchantment/tick/PetTickPlan`、`ExperienceTransfer`、`TetheredTeleport` | 实体效果只遍历已装备的主动附魔。玩家附近的经验球按维度处理，跨维度跟随队列只由主世界处理 |
 | 客户端 | `client/PetHomeModClient`、`client/ClientModEvents` | 通过 `ClientHooks` 处理共享代码的客户端调用。罗盘接收处理器只在客户端注册 |

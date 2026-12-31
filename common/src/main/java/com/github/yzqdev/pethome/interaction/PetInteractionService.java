@@ -11,13 +11,15 @@ import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** 按捕网、喂食和装备、归属、兔子指令、转化的顺序处理右键。未命中时交还原版。 */
+/** 专用转化道具也是食物，必须先于贪吃喂食和兔子指令处理。 */
 public final class PetInteractionService {
     private PetInteractionService() {}
 
     public static InteractionResult interact(Player player, InteractionHand hand, Entity target, ItemStack stack) {
         if (handleNetCapture(player, hand, target, stack)) return InteractionResult.SUCCESS;
         if (!(target instanceof LivingEntity living)) return InteractionResult.PASS;
+        var conversion = PetConversions.interact(player, hand, living, stack);
+        if (conversion != InteractionResult.PASS) return conversion;
         if (PetEquipment.apply(player, living, stack)) return InteractionResult.SUCCESS;
 
         // 契约的受让人和野兔的驯服者都可能不是当前主人。
@@ -25,9 +27,6 @@ public final class PetInteractionService {
                 || OwnershipItems.handleFreedomBell(player, hand, living, stack)) return InteractionResult.SUCCESS;
         if (living instanceof Rabbit rabbit && PlatformServices.get().config().tameableRabbit()
                 && RabbitInteraction.interact(player, rabbit, stack)) return InteractionResult.SUCCESS;
-        if (PetConversions.convert(player, hand, living, stack)) {
-            return living.level().isClientSide() ? InteractionResult.CONSUME : InteractionResult.SUCCESS;
-        }
         return InteractionResult.PASS;
     }
 
