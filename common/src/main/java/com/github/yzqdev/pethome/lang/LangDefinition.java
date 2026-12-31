@@ -316,6 +316,9 @@ public interface LangDefinition {
     String ITEM_NET_LAUNCHER = item("net_launcher");
     String ITEM_PET_COMPASS = item("pet_compass");
     String TOOLTIP_PET_COMPASS_DESC = tooltips("pet_compass.desc");
+    String ENTITY_GIANT_BUBBLE = entity("giant_bubble");
+    String ENTITY_HIGHLIGHTED_BLOCK = entity("highlighted_block");
+    String ENTITY_NET_ENTITY = entity("net_entity");
     String ENTITY_CHAIN_LIGHTNING = entity("chain_lightning");
     String ENTITY_FEATHER = entity("feather");
     String ENTITY_FOLLOWING_JUKEBOX = entity("following_jukebox");
