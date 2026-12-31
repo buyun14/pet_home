@@ -44,6 +44,11 @@ public class FabricGameTests {
     }
 
     @GameTest
+    public void drumRedstone(GameTestHelper helper) {
+        PetTravelGameTests.drumRedstone(helper);
+    }
+
+    @GameTest
     public void recallBudget(GameTestHelper helper) {
         PetTravelGameTests.recallBudget(helper);
     }

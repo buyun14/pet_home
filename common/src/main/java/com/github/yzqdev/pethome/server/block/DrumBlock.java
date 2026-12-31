@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
@@ -118,7 +119,10 @@ public class DrumBlock extends BaseEntityBlock {
     }
 
 
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable net.minecraft.core.Direction orientation, boolean movedByPiston) {
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block,
+                                   @Nullable Orientation orientation, boolean movedByPiston) {
+        if (level.isClientSide()) return;
         boolean flag = level.hasNeighborSignal(pos);
         if (flag != state.getValue(POWERED)) {
             if (flag) {

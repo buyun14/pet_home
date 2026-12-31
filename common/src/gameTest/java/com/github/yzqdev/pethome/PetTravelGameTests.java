@@ -13,6 +13,8 @@ import com.github.yzqdev.pethome.recall.PetRecallService;
 import com.github.yzqdev.pethome.recall.RecallBudget;
 import com.github.yzqdev.pethome.recall.SafePetPlacement;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
+import com.github.yzqdev.pethome.server.block.DrumBlock;
+import com.github.yzqdev.pethome.server.block.DrumBlockEntity;
 import com.github.yzqdev.pethome.server.block.WaywardLanternBlockEntity;
 import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.storage.PHWorldData;
@@ -87,6 +89,39 @@ final class PetTravelGameTests {
                 ClientInformation.createDefault()) {
             @Override public void sendSystemMessage(Component message, boolean overlay) {}
         };
+    }
+
+    static void drumRedstone(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = owner(helper);
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        var other = helper.spawn(EntityTypes.WOLF, 0, 1, 1);
+        wolf.tame(player);
+        other.tame(owner(helper));
+        for (var pet : List.of(wolf, other)) ((IComandableMob) pet).setCommand(2);
+
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var drum = block("drum");
+        var state = drum.defaultBlockState().setValue(DrumBlock.COMMAND, 1);
+        level.setBlockAndUpdate(pos, state);
+        drum.setPlacedBy(level, pos, state, player, ItemStack.EMPTY);
+        var saved = level.getBlockEntity(pos).saveWithoutMetadata(level.registryAccess());
+        level.removeBlock(pos, false);
+        level.setBlockAndUpdate(pos, state);
+        var loaded = (DrumBlockEntity) level.getBlockEntity(pos);
+        loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        helper.assertTrue(player.getUUID().equals(loaded.getPlacerUUID()), "Drum lost placer after reload");
+
+        level.setBlockAndUpdate(pos.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        helper.assertTrue(level.getBlockState(pos).getValue(DrumBlock.POWERED), "Drum ignored redstone power");
+        helper.assertTrue(wolf.isOrderedToSit() && ((IComandableMob) wolf).getCommand() == 1,
+                "Powered drum ignored the placer's pet");
+        helper.assertTrue(((IComandableMob) other).getCommand() == 2, "Powered drum commanded another player's pet");
+        ((IComandableMob) wolf).setCommand(2);
+        level.removeBlock(pos.above(), false);
+        helper.assertTrue(!level.getBlockState(pos).getValue(DrumBlock.POWERED)
+                && ((IComandableMob) wolf).getCommand() == 2, "Drum did not reset on falling edge");
+        helper.succeed();
     }
 
     static void whistle(GameTestHelper helper) {

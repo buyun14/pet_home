@@ -104,6 +104,7 @@ public final class PetHomeGameTests {
             Map.entry("lantern_rescue", PetTravelGameTests::lanternRescue),
             Map.entry("lantern_owner", PetTravelGameTests::lanternOwner),
             Map.entry("landing", PetTravelGameTests::landing),
+            Map.entry("drum_redstone", PetTravelGameTests::drumRedstone),
             Map.entry("whistle", PetTravelGameTests::whistle),
             Map.entry("residence", PetTravelGameTests::residence),
             Map.entry("collar_ticks", EnchantmentGameTests::collarTicks),
