@@ -80,7 +80,7 @@ python scripts/verify_mod.py fabric
 
 `SaveCompatibilityTests` 使用独立编写的旧格式 NBT，验证缺省字段、未知实体数据、存档键和读写一致性。修改持久化格式时保留旧样本。服务端测试还覆盖实体收放、复活、转让和罗盘权限。改动界面或渲染后另用 `:neoforge:runClient` 检查。
 
-`EnchantmentGameTests` 检查旧附魔条目、属性、冷却和攻防顺序。`InteractionGameTests` 通过模拟玩家手持物品验证附魔书、项圈、契约、二次放生，并在马匹转化时模拟其他模组取消新实体生成。
+`common/src/gameTest/java` 的玩法测试由两端各自的测试入口调用。`EnchantmentGameTests` 检查旧附魔条目、属性、冷却和攻防顺序。`InteractionGameTests` 通过模拟玩家手持物品验证附魔书、项圈、契约、二次放生，并在马匹转化时模拟其他模组取消新实体生成。
 
 `PlatformGameTests` 检查旧计时器迁移、未知字段保留、缓存不落盘、掉落捕网保护、巨泡骑乘姿势和罗盘网络编解码。更改平台接口后同时运行共享模块测试与服务端回归测试。
 

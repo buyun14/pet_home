@@ -26,6 +26,7 @@ tasks.compileJava { source(common.resolve("main/java"), common.resolve("loader/j
 tasks.test { dependsOn(":common:test") }
 
 val gameTests = sourceSets.create("gameTest") {
+    java.srcDir(common.resolve("gameTest/java"))
     compileClasspath += mainSourceSet.output
     runtimeClasspath += mainSourceSet.output
 }

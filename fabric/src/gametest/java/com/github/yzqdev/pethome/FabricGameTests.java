@@ -39,6 +39,42 @@ import net.minecraft.world.phys.Vec3;
 
 public class FabricGameTests {
     @GameTest
+    public void mechanicsCarrot(GameTestHelper helper) {
+        PetMechanicsGameTests.carrot(helper, (player, target) -> UseEntityCallback.EVENT.invoker()
+                .interact(player, helper.getLevel(), InteractionHand.MAIN_HAND, target, null));
+    }
+
+    @GameTest
+    public void mechanicsShield(GameTestHelper helper) {
+        PetMechanicsGameTests.shield(helper);
+    }
+
+    @GameTest
+    public void mechanicsCounterattack(GameTestHelper helper) {
+        PetMechanicsGameTests.counterattack(helper);
+    }
+
+    @GameTest
+    public void mechanicsShare(GameTestHelper helper) {
+        PetMechanicsGameTests.share(helper);
+    }
+
+    @GameTest
+    public void mechanicsBlight(GameTestHelper helper) {
+        PetMechanicsGameTests.blight(helper);
+    }
+
+    @GameTest
+    public void mechanicsLoot(GameTestHelper helper) {
+        PetMechanicsGameTests.loot(helper);
+    }
+
+    @GameTest
+    public void mechanicsCapture(GameTestHelper helper) {
+        PetMechanicsGameTests.capture(helper);
+    }
+
+    @GameTest
     public void attachments(GameTestHelper helper) {
         var level = helper.getLevel();
         var wolf = EntityTypes.WOLF.create(level, EntitySpawnReason.EVENT);

@@ -15,6 +15,7 @@ import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.server.entity.NetEntity;
 import com.github.yzqdev.pethome.registry.PHEntityRegistry;
+import com.github.yzqdev.pethome.server.event.PlayerInteractEntityHandler;
 import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.storage.LanternRequest;
@@ -62,6 +63,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 @EventBusSubscriber(modid = PetHomeMod.MODID)
@@ -80,6 +82,15 @@ public final class PetHomeGameTests {
             Map.entry("recall_ticket", PetHomeGameTests::recallTicket),
             Map.entry("pet_release_cleanup", PetHomeGameTests::petReleaseCleanup),
             Map.entry("friendly_fire_and_ownership", PetHomeGameTests::friendlyFireAndOwnership),
+            Map.entry("mechanics_carrot", helper -> PetMechanicsGameTests.carrot(helper, (player, target) ->
+                    PlayerInteractEntityHandler.onInteractWithEntity(new PlayerInteractEvent.EntityInteract(
+                            player, InteractionHand.MAIN_HAND, target, target.position())))),
+            Map.entry("mechanics_shield", PetMechanicsGameTests::shield),
+            Map.entry("mechanics_counterattack", PetMechanicsGameTests::counterattack),
+            Map.entry("mechanics_share", PetMechanicsGameTests::share),
+            Map.entry("mechanics_blight", PetMechanicsGameTests::blight),
+            Map.entry("mechanics_loot", PetMechanicsGameTests::loot),
+            Map.entry("mechanics_capture", PetMechanicsGameTests::capture),
             Map.entry("collar_ticks", EnchantmentGameTests::collarTicks),
             Map.entry("damage_order", EnchantmentGameTests::damageOrder),
             Map.entry("pet_equipment", InteractionGameTests::petEquipment),

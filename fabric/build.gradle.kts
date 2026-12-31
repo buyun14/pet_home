@@ -57,3 +57,7 @@ fabricApi {
         enableClientGameTests = providers.gradleProperty("clientTests").map(String::toBoolean).orElse(false)
     }
 }
+
+sourceSets.named("gametest") {
+    java.srcDir(common.resolve("gameTest/java"))
+}
