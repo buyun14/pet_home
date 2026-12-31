@@ -1,10 +1,8 @@
 package com.github.yzqdev.pethome.enchantment.combat;
 
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
-import com.github.yzqdev.pethome.registry.PHEntityRegistry;
-import com.github.yzqdev.pethome.registry.PHParticleRegistry;
-import com.github.yzqdev.pethome.registry.PHSoundRegistry;
 import com.github.yzqdev.pethome.server.entity.ChainLightningEntity;
 import com.github.yzqdev.pethome.server.entity.GiantBubbleEntity;
 import com.github.yzqdev.pethome.util.TameableUtils;
@@ -17,21 +15,19 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.fox.Fox;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /** 受击方未拦截时，按原顺序应用宠物攻击附魔。 */
 public final class PetOffense {
     private PetOffense() {}
 
-    public static void apply(LivingIncomingDamageEvent event, LivingEntity attacker) {
+    public static void apply(LivingEntity victim, LivingEntity attacker, float amount) {
         if (!TameableUtils.isTamed(attacker)) return;
-        var victim = event.getEntity();
         var enchants = PetEnchantmentService.lookup(attacker);
         int lightning = enchants.level(PHEnchantments.CHAIN_LIGHTNING);
         if (lightning > 0) chainLightning(victim, attacker, lightning);
         int vampire = enchants.level(PHEnchantments.VAMPIRE);
         if (vampire > 0 && attacker.getHealth() < attacker.getMaxHealth()) {
-            drain(victim, attacker, event.getAmount(), vampire);
+            drain(victim, attacker, amount, vampire);
         }
         int bubbling = enchants.level(PHEnchantments.BUBBLING);
         if (bubbling > 0) bubble(victim, bubbling);
@@ -45,7 +41,7 @@ public final class PetOffense {
     }
 
     private static void chainLightning(LivingEntity victim, LivingEntity attacker, int lightningLevel) {
-        ChainLightningEntity lightning = PHEntityRegistry.CHAIN_LIGHTNING.get().create(victim.level(), EntitySpawnReason.EVENT);
+        ChainLightningEntity lightning = PlatformServices.get().registry().chainLightningEntity().create(victim.level(), EntitySpawnReason.EVENT);
         if (lightning != null) {
             lightning.setCreatorEntityID(attacker.getId());
             lightning.setFromEntityID(attacker.getId());
@@ -56,7 +52,7 @@ public final class PetOffense {
             if (victim.level() instanceof ServerLevel victimLevel) {
                 victimLevel.addFreshEntity(lightning);
             }
-            victim.playSound(PHSoundRegistry.CHAIN_LIGHTNING.get(), 1F, 1F);
+            victim.playSound(PlatformServices.get().registry().chainLightningSound(), 1F, 1F);
         }
     }
 
@@ -69,14 +65,14 @@ public final class PetOffense {
                 double f2 = victim.getY(0.4F + victim.getRandom().nextFloat() * 0.2F);
                 double f3 = victim.getRandomZ(0.7F);
                 Vec3 motion = attacker.getEyePosition().subtract(f1, f2, f3).normalize().scale(0.2F);
-                serverLevel.sendParticles(PHParticleRegistry.VAMPIRE.get(), f1, f2, f3, 1, motion.x, motion.y, motion.z, 0.2F);
+                serverLevel.sendParticles(PlatformServices.get().registry().vampireParticle(), f1, f2, f3, 1, motion.x, motion.y, motion.z, 0.2F);
             }
         }
     }
 
     private static void bubble(LivingEntity victim, int bubblingLevel) {
         if (!(victim.getRootVehicle() instanceof GiantBubbleEntity) && (victim.onGround() || victim.isInWater() || victim.isInLava())) {
-            GiantBubbleEntity bubble = PHEntityRegistry.GIANT_BUBBLE.get().create(victim.level(), EntitySpawnReason.EVENT);
+            GiantBubbleEntity bubble = PlatformServices.get().registry().giantBubbleEntity().create(victim.level(), EntitySpawnReason.EVENT);
             if (bubble != null) {
                 bubble.copyPosition(victim);
                 victim.startRiding(bubble, true, false);
@@ -85,7 +81,7 @@ public final class PetOffense {
                 if (victim.level() instanceof ServerLevel victimLevel) {
                     victimLevel.addFreshEntity(bubble);
                 }
-                victim.playSound(PHSoundRegistry.GIANT_BUBBLE_INFLATE.get(), 1F, 1F);
+                victim.playSound(PlatformServices.get().registry().giantBubbleInflateSound(), 1F, 1F);
             }
         }
     }

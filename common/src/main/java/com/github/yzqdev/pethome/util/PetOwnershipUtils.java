@@ -28,8 +28,8 @@ final class PetOwnershipUtils {
     /**
      * 改造物种 → {@code tameable*} 开关的运行时视图（{@link #isTamed} 用）：
      * {@code null} 值表示该物种不是改造驯服对象（无需开关门）。马走 {@code TamableAnimal} 分支 +
-     * 马匹适配层 自身覆写 {@code isTame}，不经此表。
-     * 惰性初始化，配置刷新后由 {@code 平台配置加载} 后重算。
+     * 马匹适配层自身覆写 {@code isTame}，不经此表。
+     * 惰性初始化，平台加载或刷新配置后重算。
      */
     private static final Map<EntityType<?>, Boolean> SPECIES_ENCHANT_GATES = new HashMap<>();
 

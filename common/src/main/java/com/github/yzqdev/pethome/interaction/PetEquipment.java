@@ -1,10 +1,9 @@
 package com.github.yzqdev.pethome.interaction;
 
-import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.platform.PlatformServices;
+import com.github.yzqdev.pethome.PHConstants;
 import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
-import com.github.yzqdev.pethome.registry.PHItemRegistry;
-import com.github.yzqdev.pethome.registry.PHSoundRegistry;
 import com.github.yzqdev.pethome.server.misc.CollarTickTracker;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.Holder;
@@ -29,7 +28,7 @@ final class PetEquipment {
 
     static boolean apply(Player player, LivingEntity pet, ItemStack stack) {
         if (!stack.has(DataComponents.FOOD) && !stack.is(Items.ENCHANTED_BOOK)
-                && !stack.is(PHItemRegistry.COLLAR_TAG)) return false;
+                && !stack.is(PlatformServices.get().registry().collarTag())) return false;
         if (!TameableUtils.isPetOf(player, pet)) return false;
         return handleGluttonousFeeding(player, pet, stack)
                 || handleEnchantedBook(player, pet, stack)
@@ -60,13 +59,13 @@ final class PetEquipment {
         }
         ItemEnchantments stored = itemstack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
         // 兼容旧物品直接写在 ENCHANTMENTS 上的附魔。
-        if (stored.isEmpty()) stored = itemstack.getTagEnchantments();
+        if (stored.isEmpty()) stored = itemstack.getEnchantments();
         ItemEnchantments.Mutable petEnchants = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
         int petEnchantCount = 0;
         for (Holder<Enchantment> holder : stored.keySet()) {
             boolean isPetEnchant = holder.unwrapKey()
                     .map(ResourceKey::identifier)
-                    .map(id -> id.getNamespace().equals(PetHomeMod.MODID))
+                    .map(id -> id.getNamespace().equals(PHConstants.MOD_ID))
                     .orElse(false);
             if (isPetEnchant) {
                 petEnchants.set(holder, stored.getLevel(holder));
@@ -87,9 +86,9 @@ final class PetEquipment {
     }
 
     private static boolean handleCollarTag(Player player, LivingEntity living, ItemStack itemstack) {
-        if (itemstack.is(PHItemRegistry.COLLAR_TAG.get())) {
+        if (itemstack.is(PlatformServices.get().registry().collarTag())) {
             if (!player.level().isClientSide() && living.isAlive()) {
-                var itemEnchantments = itemstack.getTagEnchantments();
+                var itemEnchantments = itemstack.getEnchantments();
                 Map<Identifier, Integer> entityEnchantments = TameableUtils.getEnchants(living);
 
                 if (itemstack.has(DataComponents.CUSTOM_NAME)) {
@@ -100,7 +99,7 @@ final class PetEquipment {
                 }
 
                 if (TameableUtils.hasCollar(living)) {
-                    ItemStack collarFrom = new ItemStack(PHItemRegistry.COLLAR_TAG.get());
+                    ItemStack collarFrom = new ItemStack(PlatformServices.get().registry().collarTag());
                     if (entityEnchantments != null) {
                         // 26.1: RegistryAccess#registry 改名 lookup，Registry#get 改名 getValue
                         var reg = living.level().registryAccess().lookup(Registries.ENCHANTMENT);
@@ -120,7 +119,7 @@ final class PetEquipment {
                 }
 
                 CollarTickTracker.block(living);
-                living.playSound(PHSoundRegistry.COLLAR_TAG.get(), 1, 1);
+                living.playSound(PlatformServices.get().registry().collarTagSound(), 1, 1);
                 // 整表替换包含空项圈。一次写入避免短暂清除属性、重复同步附件。
                 PetEnchantmentService.addEnchant(living, itemEnchantments);
             }

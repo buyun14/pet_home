@@ -24,14 +24,22 @@ final class NeoForgeRegistry implements PlatformRegistry {
     @Override public EntityType<ChainLightningEntity> chainLightningEntity() { return PHEntityRegistry.CHAIN_LIGHTNING.get(); }
     @Override public EntityType<FeatherEntity> featherEntity() { return PHEntityRegistry.FEATHER.get(); }
     @Override public EntityType<FollowingJukeboxEntity> followingJukeboxEntity() { return PHEntityRegistry.FOLLOWING_JUKEBOX.get(); }
+    @Override public EntityType<GiantBubbleEntity> giantBubbleEntity() { return PHEntityRegistry.GIANT_BUBBLE.get(); }
     @Override public EntityType<HighlightedBlockEntity> highlightedBlockEntity() { return PHEntityRegistry.HIGHLIGHTED_BLOCK.get(); }
     @Override public EntityType<NetEntity> netEntity() { return PHEntityRegistry.NET_ENTITY.get(); }
     @Override public EntityType<PsychicWallEntity> psychicWallEntity() { return PHEntityRegistry.PSYCHIC_WALL.get(); }
+    @Override public EntityType<RecallBallEntity> recallBallEntity() { return PHEntityRegistry.RECALL_BALL.get(); }
     @Override public Holder<MobEffect> drunkEffect() { return PHEffects.DRUNK; }
+    @Override public Item collarTag() { return PHItemRegistry.COLLAR_TAG.get(); }
+    @Override public Item deedOfOwnership() { return PHItemRegistry.DEED_OF_OWNERSHIP.get(); }
     @Override public Item filledNet() { return PHItemRegistry.NET_HAS_ITEM.get(); }
+    @Override public Item freedomBell() { return PHItemRegistry.FREEDOM_BELL.get(); }
     @Override public Item netItem() { return PHItemRegistry.NET_ITEM.get(); }
     @Override public Item petCompass() { return PHItemRegistry.PET_COMPASS.get(); }
+    @Override public Item rottenApple() { return PHItemRegistry.ROTTEN_APPLE.get(); }
+    @Override public Item sinisterCarrot() { return PHItemRegistry.SINISTER_CARROT.get(); }
     @Override public SimpleParticleType blightParticle() { return PHParticleRegistry.BLIGHT.get(); }
+    @Override public SimpleParticleType deflectionShieldParticle() { return PHParticleRegistry.DEFLECTION_SHIELD.get(); }
     @Override public SimpleParticleType giantPopParticle() { return PHParticleRegistry.GIANT_POP.get(); }
     @Override public SimpleParticleType intimidationParticle() { return PHParticleRegistry.INTIMIDATION.get(); }
     @Override public SimpleParticleType lanternBugsParticle() { return PHParticleRegistry.LANTERN_BUGS.get(); }
@@ -40,8 +48,13 @@ final class NeoForgeRegistry implements PlatformRegistry {
     @Override public SimpleParticleType questionMarkParticle() { return PHParticleRegistry.QUESTION_MARK_PARTICLE_TYPE.get(); }
     @Override public SimpleParticleType simpleBubbleParticle() { return PHParticleRegistry.SIMPLE_BUBBLE.get(); }
     @Override public SimpleParticleType sniffParticle() { return PHParticleRegistry.SNIFF.get(); }
+    @Override public SimpleParticleType vampireParticle() { return PHParticleRegistry.VAMPIRE.get(); }
     @Override public SimpleParticleType zzzParticle() { return PHParticleRegistry.ZZZ.get(); }
+    @Override public SoundEvent blazingProtectionSound() { return PHSoundRegistry.BLAZING_PROTECTION.get(); }
+    @Override public SoundEvent chainLightningSound() { return PHSoundRegistry.CHAIN_LIGHTNING.get(); }
+    @Override public SoundEvent collarTagSound() { return PHSoundRegistry.COLLAR_TAG.get(); }
     @Override public SoundEvent drumSound() { return PHSoundRegistry.DRUM.get(); }
+    @Override public SoundEvent giantBubbleInflateSound() { return PHSoundRegistry.GIANT_BUBBLE_INFLATE.get(); }
     @Override public SoundEvent giantBubblePopSound() { return PHSoundRegistry.GIANT_BUBBLE_POP.get(); }
     @Override public SoundEvent magnetLoopSound() { return PHSoundRegistry.MAGNET_LOOP.get(); }
     @Override public SoundEvent psychicWallDeflectSound() { return PHSoundRegistry.PSYCHIC_WALL_DEFLECT.get(); }

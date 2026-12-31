@@ -1,7 +1,6 @@
 package com.github.yzqdev.pethome.interaction;
 
-import com.github.yzqdev.pethome.mixin.RabbitAccessor;
-import com.github.yzqdev.pethome.registry.PHItemRegistry;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -25,7 +24,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
-import net.neoforged.neoforge.event.EventHooks;
 
 /** 马匹和兔子的物品转化。马匹保留宠物数据，替代实体加入世界后再移除原实体。 */
 final class PetConversions {
@@ -34,8 +32,8 @@ final class PetConversions {
     static boolean convert(Player player, InteractionHand hand, LivingEntity living, ItemStack itemstack) {
         boolean clientSide = living.level().isClientSide();
         // 马 -> 僵尸马 (烂苹果)
-        if (living.getType() == EntityTypes.HORSE && itemstack.is(PHItemRegistry.ROTTEN_APPLE)) {
-            if (EventHooks.canLivingConvert(living, EntityTypes.ZOMBIE_HORSE, (timer) -> {})) {
+        if (living.getType() == EntityTypes.HORSE && itemstack.is(PlatformServices.get().registry().rottenApple())) {
+            if (PlatformServices.get().entities().canConvert(living, EntityTypes.ZOMBIE_HORSE)) {
                 if (clientSide) {
                     player.swing(hand, SwingAnimation.DEFAULT, false);
                 } else {
@@ -46,9 +44,9 @@ final class PetConversions {
             }
         }
         // 兔子 -> 邪恶兔子 (阴森胡萝卜)
-        else if (living.getType() == EntityTypes.RABBIT && itemstack.is(PHItemRegistry.SINISTER_CARROT)) {
+        else if (living.getType() == EntityTypes.RABBIT && itemstack.is(PlatformServices.get().registry().sinisterCarrot())) {
             if (TameableUtils.isTamed(living) && TameableUtils.isPetOf(player, living) &&
-                    EventHooks.canLivingConvert(living, EntityTypes.RABBIT, (timer) -> {})) {
+                    PlatformServices.get().entities().canConvert(living, EntityTypes.RABBIT)) {
                 if (clientSide) {
                     player.swing(hand, SwingAnimation.DEFAULT, false);
                 } else {
@@ -58,8 +56,8 @@ final class PetConversions {
             }
         }
         // 僵尸马 -> 骷髅马 (阴森胡萝卜)
-        else if (living.getType() == EntityTypes.ZOMBIE_HORSE && itemstack.is(PHItemRegistry.SINISTER_CARROT)) {
-            if (EventHooks.canLivingConvert(living, EntityTypes.SKELETON_HORSE, (timer) -> {})) {
+        else if (living.getType() == EntityTypes.ZOMBIE_HORSE && itemstack.is(PlatformServices.get().registry().sinisterCarrot())) {
+            if (PlatformServices.get().entities().canConvert(living, EntityTypes.SKELETON_HORSE)) {
                 if (clientSide) {
                     player.swing(hand, SwingAnimation.DEFAULT, false);
                 } else {
@@ -81,7 +79,7 @@ final class PetConversions {
 
         ItemStack armor = horse instanceof Horse ? horse.getBodyArmorItem().copy() : ItemStack.EMPTY;
         if (!armor.isEmpty()) replacement.setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
-        EventHooks.onLivingConvert(horse, replacement);
+        PlatformServices.get().entities().onConvert(horse, replacement);
         if (!level.addFreshEntity(replacement)) return;
 
         player.swing(hand, SwingAnimation.DEFAULT, false);
@@ -98,7 +96,7 @@ final class PetConversions {
             player.swing(hand, SwingAnimation.DEFAULT, false);
             rabbit.playSound(SoundEvents.RABBIT_ATTACK, 0.8F, rabbit.getVoicePitch());
             rabbit.playSound(SoundEvents.ZOMBIE_INFECT, 0.8F, rabbit.getVoicePitch());
-            ((RabbitAccessor) rabbit).invokeSetVariant(Rabbit.Variant.EVIL);
+            PlatformServices.get().entities().makeRabbitEvil(rabbit);
             consumeItem(player, itemstack);
         }
     }

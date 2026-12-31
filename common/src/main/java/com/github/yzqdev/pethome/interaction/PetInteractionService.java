@@ -1,7 +1,6 @@
 package com.github.yzqdev.pethome.interaction;
 
-import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.registry.PHItemRegistry;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.server.item.Type;
 import net.minecraft.world.InteractionHand;
@@ -24,7 +23,7 @@ public final class PetInteractionService {
         // 契约的受让人和野兔的驯服者都可能不是当前主人。
         if (OwnershipItems.handleDeedOfOwnership(player, hand, living, stack)
                 || OwnershipItems.handleFreedomBell(player, hand, living, stack)) return InteractionResult.SUCCESS;
-        if (living instanceof Rabbit rabbit && PetHomeConfig.tameableRabbit
+        if (living instanceof Rabbit rabbit && PlatformServices.get().config().tameableRabbit()
                 && RabbitInteraction.interact(player, rabbit, stack)) return InteractionResult.SUCCESS;
         if (PetConversions.convert(player, hand, living, stack)) {
             return living.level().isClientSide() ? InteractionResult.CONSUME : InteractionResult.SUCCESS;
@@ -33,7 +32,7 @@ public final class PetInteractionService {
     }
 
     private static boolean handleNetCapture(Player player, InteractionHand hand, Entity target, ItemStack itemstack) {
-        if (!itemstack.is(PHItemRegistry.NET_ITEM)) {
+        if (!itemstack.is(PlatformServices.get().registry().netItem())) {
             return false;
         }
         var netItem = (NetItem) itemstack.getItem();

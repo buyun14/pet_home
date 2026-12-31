@@ -36,11 +36,11 @@ public class FriendlyFireCommon {
 
 
     public static void init() {
-
-        PHConstants.LOG.debug("Protect children = {}", PlatformServices.get().config().protectChildren());
-        PHConstants.LOG.debug("Protect pets from owner = {}", PlatformServices.get().config().protectPetsFromOwner());
-        PHConstants.LOG.debug("Protect pets from pets = {}", PlatformServices.get().config().protectPetsFromPets());
-        PHConstants.LOG.debug("Reflect damage = {}", PlatformServices.get().config().reflectDamage());
+        var config = PlatformServices.get().config();
+        PHConstants.LOG.debug("Protect children = {}", config.protectChildren());
+        PHConstants.LOG.debug("Protect pets from owner = {}", config.protectPetsFromOwner());
+        PHConstants.LOG.debug("Protect pets from pets = {}", config.protectPetsFromPets());
+        PHConstants.LOG.debug("Reflect damage = {}", config.reflectDamage());
     }
 
     /** 保护判定入口：{@code isProtected} 为真时取消攻击；攻击者是服务端玩家且配置开启时发"目标受保护"提示。 */
@@ -67,12 +67,11 @@ public class FriendlyFireCommon {
     public static boolean isProtected(Entity victim, Entity attacker, float amount) {
         // 目标或来源为 null 时无法判定保护；潜行攻击完全绕过本模组的保护规则。
         if (victim == null || attacker == null || attacker.isCrouching()) {
-
             return false;
         }
 
-        if (PlatformServices.get().config().noProtectionEntity() != null && PlatformServices.get().config().noProtectionEntity().contains(victim.getType())) {
-
+        var config = PlatformServices.get().config();
+        if (config.noProtectionEntity() != null && config.noProtectionEntity().contains(victim.getType())) {
             return false;
         }
 
@@ -80,34 +79,28 @@ public class FriendlyFireCommon {
         final ItemStack heldItem = attacker instanceof LivingEntity attackerLiving ? attackerLiving.getMainHandItem() : ItemStack.EMPTY;
 
         // 手持 bypass_all_protection 标签物品时始终可造成伤害。
-        if (PlatformServices.get().config().canHurtAllItem()!=null&&PlatformServices.get().config().canHurtAllItem().contains(heldItem.getItem())) {
-
+        if (config.canHurtAllItem() != null && config.canHurtAllItem().contains(heldItem.getItem())) {
             return false;
         }
 
         // 在 general_protection 标签中的生物几乎总是受保护。
-        if (PlatformServices.get().config().otherShouldProtectionEntity()!=null&&PlatformServices.get().config().otherShouldProtectionEntity().contains(victim.getType())) {
-
+        if (config.otherShouldProtectionEntity() != null && config.otherShouldProtectionEntity().contains(victim.getType())) {
             return true;
         }
 
         // 在 player_protection 标签中的生物不受玩家伤害。
-        if (attacker instanceof Player player && PlatformServices.get().config().playerCantHurtEntity() != null && PlatformServices.get().config().playerCantHurtEntity().contains(victim.getType())) {
-
+        if (attacker instanceof Player player && config.playerCantHurtEntity() != null && config.playerCantHurtEntity().contains(victim.getType())) {
             return true;
         }
 
         // 获取宠物的主人 ID；非宠物生物返回 null。
         final UUID ownerId = getOwner(victim);
 
-        if (ownerId != null &&PlatformServices.get().config().canHurtPetItem()!=null&& !PlatformServices.get().config().canHurtPetItem().contains(heldItem.getItem())) {
-
+        if (ownerId != null && config.canHurtPetItem() != null && !config.canHurtPetItem().contains(heldItem.getItem())) {
             // 保护主人不被自家宠物判定所伤（即主人无法伤害自家宠物）。
-            if (PlatformServices.get().config().protectPetsFromOwner() && ownerId.equals(attacker.getUUID())) {
-
+            if (config.protectPetsFromOwner() && ownerId.equals(attacker.getUUID())) {
                 // 开启反弹时，让攻击者转而伤害自己。
-                if (PlatformServices.get().config().reflectDamage() && attacker.level() instanceof ServerLevel serverLevel) {
-
+                if (config.reflectDamage() && attacker.level() instanceof ServerLevel serverLevel) {
                     attacker.hurtServer(serverLevel, serverLevel.damageSources().generic(), amount);
                 }
 
@@ -115,20 +108,17 @@ public class FriendlyFireCommon {
             }
 
             // 保护同主人的宠物之间互相伤害。
-            else if (PlatformServices.get().config().protectPetsFromPets() && ownerId.equals(getOwner(attacker))) {
-
+            else if (config.protectPetsFromPets() && ownerId.equals(getOwner(attacker))) {
                 return true;
             }
         }
 
-        if (PlatformServices.get().config().protectTeamMembers() && isOnProtectedTeam(attacker, victim)) {
-
+        if (config.protectTeamMembers() && isOnProtectedTeam(attacker, victim)) {
             return true;
         }
 
         // 幼年动物保护：非敌对生物的幼体不可被玩家击杀。
-        if (PlatformServices.get().config().protectChildren() && attacker instanceof Player && !(victim instanceof Enemy) && victim instanceof AgeableMob agable && agable.isBaby() && !attacker.isCrouching()) {
-
+        if (config.protectChildren() && attacker instanceof Player && !(victim instanceof Enemy) && victim instanceof AgeableMob agable && agable.isBaby() && !attacker.isCrouching()) {
             return true;
         }
 

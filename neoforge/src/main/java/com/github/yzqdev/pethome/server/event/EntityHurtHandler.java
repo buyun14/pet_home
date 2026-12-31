@@ -8,6 +8,7 @@ import com.github.yzqdev.pethome.enchantment.combat.PetOffense;
 import com.github.yzqdev.pethome.util.FriendlyFireCommon;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -28,18 +29,23 @@ public class EntityHurtHandler {
             return;
         }
         if (!(event.getSource().getEntity() instanceof LivingEntity attacker)) return;
-        PetDefense.apply(event, attacker);
-        if (!event.isCanceled()) PetOffense.apply(event, attacker);
+        if (PetDefense.blocks(event.getEntity(), attacker, event.getSource(), event.getAmount())) {
+            event.setCanceled(true);
+        } else if (!event.isCanceled()) {
+            PetOffense.apply(event.getEntity(), attacker, event.getAmount());
+        }
     }
 
     @SubscribeEvent
     public static void onEntityHurtPre(LivingDamageEvent.Pre event) {
-        DamageEffects.beforeDamage(event);
+        float current = event.getNewDamage();
+        float result = DamageEffects.beforeDamage(event.getEntity(), event.getSource(), event.getOriginalDamage(), current);
+        if (result != current) event.setNewDamage(result);
     }
 
     @SubscribeEvent
     public static void onEntityHurt(LivingDamageEvent.Post event) {
-        DamageEffects.afterDamage(event);
+        DamageEffects.afterDamage(event.getEntity(), event.getSource(), event.getOriginalDamage());
         if (FriendlyFireCommon.preventAttack(event.getEntity(), event.getSource(), event.getHealthDamage())) {
             clearAggro(event.getEntity(), event.getSource().getEntity());
         }
@@ -52,11 +58,12 @@ public class EntityHurtHandler {
 
     @SubscribeEvent
     public static void onProjectileImpactEvent(ProjectileImpactEvent event) {
-        ImpactProtection.projectile(event);
+        if (event.getRayTraceResult() instanceof EntityHitResult hit
+                && ImpactProtection.projectile(event.getProjectile(), hit.getEntity())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Start event) {
-        ImpactProtection.defuse(event);
+        if (ImpactProtection.defuse(event.getLevel(), event.getExplosion().center())) event.setCanceled(true);
     }
 }

@@ -2,19 +2,14 @@ package com.github.yzqdev.pethome.server.event;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.compass.CompassService;
-import com.github.yzqdev.pethome.enchantment.tick.ExperienceTransfer;
+import com.github.yzqdev.pethome.pet.PetTicks;
 import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
-import com.github.yzqdev.pethome.interaction.OwnershipItems;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
-import com.github.yzqdev.pethome.recall.ChunkLoader;
-import com.github.yzqdev.pethome.recall.PetRecallService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.server.block.PetBedBlock;
 import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.*;
-import com.github.yzqdev.pethome.server.misc.CollarTickTracker;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.github.yzqdev.pethome.worldgen.PetshopStructurePoolElement;
 import com.github.yzqdev.pethome.worldgen.VillageHouseManager;
@@ -80,23 +75,14 @@ public class ServerEvent {
 
     @SubscribeEvent
     public static void serverStopped(ServerStoppedEvent event) {
-        TetheredTeleport.clear();
-        CollarTickTracker.clear();
-        OwnershipItems.clearPendingReleases();
+        PetTicks.serverStopped();
     }
 
     /** 各维度处理本地玩家，跨维度队列只在主世界处理一次。 */
     @SubscribeEvent
     public static void onServerTick(LevelTickEvent.Post tick) {
         if (!(tick.getLevel() instanceof ServerLevel level)) return;
-        CollarTickTracker.tick(level);
-        long time = level.getGameTime();
-        if (level.dimension() == Level.OVERWORLD && time % ChunkLoader.REFRESH_INTERVAL == 0) {
-            PetRecallService.processRecallQueue(level.getServer(), time, CompassService::refresh);
-        }
-        if (time % 10 != 0) return;
-        ExperienceTransfer.tick(level);
-        if (level.dimension() == Level.OVERWORLD) TetheredTeleport.tick();
+        PetTicks.afterLevelTick(level);
     }
 
     /** 玩家换维度：把 20 格内 tethered_teleport 且可跟传的宠物带走（跨维度入 跟随队列）。 */

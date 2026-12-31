@@ -23,4 +23,5 @@ public abstract class PlatformServices {
     public abstract PlatformPetData data();
     public abstract PlatformConfig config();
     public abstract PlatformRegistry registry();
+    public abstract PlatformEntityHooks entities();
 }

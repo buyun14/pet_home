@@ -1,10 +1,9 @@
 package com.github.yzqdev.pethome.interaction;
 
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.PHModLogger;
 import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
-import com.github.yzqdev.pethome.registry.PHDataComponents;
-import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.server.item.DeedOfOwnershipItem;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.network.chat.Component;
@@ -38,7 +37,7 @@ public final class OwnershipItems {
     }
 
     static boolean handleDeedOfOwnership(Player player, InteractionHand hand, LivingEntity target, ItemStack itemstack) {
-        if (!itemstack.is(PHItemRegistry.DEED_OF_OWNERSHIP.get()) || !TameableUtils.isTamed(target)) {
+        if (!itemstack.is(PlatformServices.get().registry().deedOfOwnership()) || !TameableUtils.isTamed(target)) {
             return false;
         }
 
@@ -69,7 +68,7 @@ public final class OwnershipItems {
                     && !previousOwnerPlayer.getUUID().equals(player.getUUID())) {
                 previousOwnerPlayer.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_SET_OWNER, player.getName(), target.getName()));
             }
-            itemstack.remove(PHDataComponents.BOUND_PET);
+            itemstack.remove(PlatformServices.get().registry().boundPet());
             if (!player.isCreative()) {
                 itemstack.shrink(1);
             }
@@ -79,7 +78,7 @@ public final class OwnershipItems {
     }
 
     static boolean handleFreedomBell(Player player, InteractionHand hand, LivingEntity target, ItemStack itemstack) {
-        if (!itemstack.is(PHItemRegistry.FREEDOM_BELL.get()) || !TameableUtils.isTamed(target)) {
+        if (!itemstack.is(PlatformServices.get().registry().freedomBell()) || !TameableUtils.isTamed(target)) {
             return false;
         }
         if (!TameableUtils.isPetOf(player, target)) {

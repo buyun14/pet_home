@@ -2,7 +2,6 @@ package com.github.yzqdev.pethome.enchantment;
 
 import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
-import com.github.yzqdev.pethome.util.CitadelEntityData;
 import com.github.yzqdev.pethome.util.PetDataSync;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.ChatFormatting;
@@ -25,9 +24,10 @@ public final class PetEnchantmentService {
     private PetEnchantmentService() {}
 
     public static PetEnchantCache lookup(LivingEntity entity) {
-        CompoundTag live = CitadelEntityData.getExistingCitadelTagOrNull(entity);
+        var data = PlatformServices.get().data();
+        CompoundTag live = data.existing(entity);
         if (live == null || !live.contains(TameableUtils.ENCHANTMENT_TAG)) return PetEnchantCache.EMPTY;
-        PetEnchantCache cache = PlatformServices.get().data().enchantCache(entity);
+        PetEnchantCache cache = data.enchantCache(entity);
         cache.refresh(live);
         return cache;
     }
