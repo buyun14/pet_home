@@ -22,9 +22,9 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
@@ -119,45 +119,36 @@ public final class ControlEffects {
     }
 
     public static void destroyRandomPlants(LivingEntity living) {
-        if (living.level().isClientSide()) {
-            return;
-        }
-        if ((living.tickCount + living.getId()) % 200 == 0) {
-            int range = 2;
-            List<BlockPos> plants = new ArrayList<>();
-            List<BlockPos> grasses = new ArrayList<>();
-            BlockPos blockpos = living.blockPosition();
-            int half = range / 2;
-            RandomSource r = living.getRandom();
-            int maxPlants = 2 + r.nextInt(2);
-            for (int i = 0; i <= half && i >= -half; i = (i <= 0 ? 1 : 0) - i) {
-                for (int j = 0; j <= range && j >= -range; j = (j <= 0 ? 1 : 0) - j) {
-                    for (int k = 0; k <= range && k >= -range; k = (k <= 0 ? 1 : 0) - k) {
-                        BlockPos offset = blockpos.offset(j, i, k);
-                        BlockState state = living.level().getBlockState(offset);
-                        if (!state.isAir() && r.nextInt(4) == 0) {
-                            if (state.is(BlockTags.FLOWERS) || state.is(BlockTags.REPLACEABLE_BY_TREES) || state.is(BlockTags.CROPS)) {
-                                plants.add(offset);
-                            } else if (state.is(BlockTags.DIRT) && !state.is(Blocks.DIRT) && !state.is(Blocks.COARSE_DIRT) || state.is(Blocks.FARMLAND)) {
-                                grasses.add(offset);
-                            }
-                        }
-                    }
-                }
+        if ((living.tickCount + living.getId()) % 200 != 0 || !(living.level() instanceof ServerLevel level)
+                || !level.getGameRules().get(GameRules.MOB_GRIEFING)) return;
+
+        BlockPos center = living.blockPosition();
+        RandomSource random = living.getRandom();
+        int remaining = 2 + random.nextInt(2);
+        // 随机起点，避免限额总被同一侧的植物占用。只访问已加载区块。
+        int start = random.nextInt(75);
+        var pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 75 && remaining > 0; i++) {
+            int index = (start + i) % 75;
+            pos.setWithOffset(center, index % 5 - 2, index / 25 - 1, index / 5 % 5 - 2);
+            if (random.nextInt(4) != 0 || !level.hasChunkAt(pos)) continue;
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir()) continue;
+            BlockState replacement;
+            if (state.is(BlockTags.FLOWERS) || state.is(BlockTags.REPLACEABLE_BY_TREES) || state.is(BlockTags.CROPS)) {
+                replacement = Blocks.AIR.defaultBlockState();
+            } else if (state.is(Blocks.FARMLAND)
+                    || (state.is(BlockTags.DIRT) && !state.is(Blocks.DIRT) && !state.is(Blocks.COARSE_DIRT))) {
+                replacement = (random.nextBoolean() ? Blocks.COARSE_DIRT : Blocks.DIRT).defaultBlockState();
+            } else {
+                continue;
             }
-            if (living.level() instanceof ServerLevel serverLevel) {
-                for (BlockPos plant : plants) {
-                    serverLevel.setBlockAndUpdate(plant, Blocks.AIR.defaultBlockState());
-                    for (int i = 0; i < 1 + r.nextInt(2); i++) {
-                        serverLevel.sendParticles(PlatformServices.get().registry().blightParticle(), plant.getX() + r.nextFloat(), plant.getY() + r.nextFloat(), plant.getZ() + r.nextFloat(), 0, 0.0D, 0.08D, 0.0D, 1.0D);
-                    }
-                }
-                for (BlockPos dirt : grasses) {
-                    serverLevel.setBlockAndUpdate(dirt, r.nextBoolean() ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.DIRT.defaultBlockState());
-                    for (int i = 0; i < 1 + r.nextInt(2); i++) {
-                        serverLevel.sendParticles(PlatformServices.get().registry().blightParticle(), dirt.getX() + r.nextFloat(), dirt.getY() + 1, dirt.getZ() + r.nextFloat(), 0, 0.0D, 0.08D, 0.0D, 1.0D);
-                    }
-                }
+            if (!level.setBlockAndUpdate(pos.immutable(), replacement)) continue;
+            remaining--;
+            for (int j = 0; j < 1 + random.nextInt(2); j++) {
+                level.sendParticles(PlatformServices.get().registry().blightParticle(),
+                        pos.getX() + random.nextFloat(), pos.getY() + (replacement.isAir() ? random.nextFloat() : 1),
+                        pos.getZ() + random.nextFloat(), 0, 0.0D, 0.08D, 0.0D, 1.0D);
             }
         }
     }
