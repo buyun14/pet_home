@@ -21,7 +21,8 @@ public final class ImpactProtection {
     private ImpactProtection() {}
 
     public static boolean projectile(Projectile projectile, Entity hit) {
-        boolean friendly = projectile.getOwner() instanceof Player player && TameableUtils.isPetOf(player, hit);
+        boolean friendly = projectile.getOwner() instanceof Player player
+                && (hit.isAlliedTo(player) || TameableUtils.isPetOf(player, hit));
         if (!(hit instanceof LivingEntity pet) || !TameableUtils.isTamed(pet)) return friendly;
         // 穿透箭继续命中同一实体会触发原版异常，先清穿透再丢弃。
         if (projectile instanceof AbstractArrow arrow && arrow.getPierceLevel() > 0) {

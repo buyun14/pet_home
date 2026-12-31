@@ -119,10 +119,7 @@ public class TameableUtils {
         return PetOwnershipUtils.isTamed(entity);
     }
 
-    /**
-     * 玩家视角的「自家宠物」判定：{@code entity} 与玩家结盟，或 entity 的主人就是该玩家
-     * （单向归属，见 {@link #hasSameOwnerAsOneWay}）。网络包鉴权、交互分发、友好保护等均以此为入口。
-     */
+    /** 仅已驯服且主人 UUID 与玩家一致的宠物。战斗中的盟友关系由调用方单独判断。 */
     public static boolean isPetOf(Player player, Entity entity) {
         return PetOwnershipUtils.isPetOf(player, entity);
     }

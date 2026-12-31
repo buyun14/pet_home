@@ -147,12 +147,9 @@ final class PetOwnershipUtils {
         return entity instanceof TamableAnimal tamableAnimal && tamableAnimal.isTame();
     }
 
-    /**
-     * 玩家视角的「自家宠物」判定：{@code entity} 与玩家结盟，或 entity 的主人就是该玩家
-     * （单向归属，见 {@link #hasSameOwnerAsOneWay}）。网络包鉴权、交互分发、友好保护等均以此为入口。
-     */
+    /** 同队关系不能授予宠物操作权限。直接读取存档中的主人 UUID，无需解析在线实体。 */
     static boolean isPetOf(Player player, Entity entity) {
-        return entity != null && (entity.isAlliedTo(player) || hasSameOwnerAsOneWay(entity, player));
+        return isTamed(entity) && player.getUUID().equals(getOwnerUUIDOf(entity));
     }
 
     /** 单向归属判定：tameable 的主人是 target（target 为另一只宠物时比对双方 owner），或 target 就是主人本人。 */

@@ -45,6 +45,12 @@ public class FabricGameTests {
     }
 
     @GameTest
+    public void mechanicsOwnership(GameTestHelper helper) {
+        PetMechanicsGameTests.ownership(helper, (player, target) -> UseEntityCallback.EVENT.invoker()
+                .interact(player, helper.getLevel(), InteractionHand.MAIN_HAND, target, null));
+    }
+
+    @GameTest
     public void mechanicsShield(GameTestHelper helper) {
         PetMechanicsGameTests.shield(helper);
     }

@@ -85,6 +85,9 @@ public final class PetHomeGameTests {
             Map.entry("mechanics_carrot", helper -> PetMechanicsGameTests.carrot(helper, (player, target) ->
                     PlayerInteractEntityHandler.onInteractWithEntity(new PlayerInteractEvent.EntityInteract(
                             player, InteractionHand.MAIN_HAND, target, target.position())))),
+            Map.entry("mechanics_ownership", helper -> PetMechanicsGameTests.ownership(helper, (player, target) ->
+                    PlayerInteractEntityHandler.onInteractWithEntity(new PlayerInteractEvent.EntityInteract(
+                            player, InteractionHand.MAIN_HAND, target, target.position())))),
             Map.entry("mechanics_shield", PetMechanicsGameTests::shield),
             Map.entry("mechanics_counterattack", PetMechanicsGameTests::counterattack),
             Map.entry("mechanics_share", PetMechanicsGameTests::share),

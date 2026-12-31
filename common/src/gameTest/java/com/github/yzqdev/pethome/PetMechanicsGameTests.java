@@ -5,6 +5,7 @@ import com.github.yzqdev.pethome.pet.PetTicks;
 import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
+import com.github.yzqdev.pethome.server.item.DeedOfOwnershipItem;
 import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.TameableUtils;
@@ -109,6 +110,57 @@ final class PetMechanicsGameTests {
                 "Skeleton horse conversion failed or lost owner");
         feed(use, owner, horse, carrots);
         helper.assertTrue(carrots.getCount() == 2, "Removed horse converted twice");
+        helper.succeed();
+    }
+
+    static void ownership(GameTestHelper helper, BiConsumer<Player, Entity> use) {
+        var owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        var ally = helper.makeMockPlayer(GameType.SURVIVAL);
+        var wolf = helper.spawn(EntityTypes.WOLF, 1, 1, 1);
+        wolf.tame(owner);
+        var registry = PlatformServices.get().registry();
+        var board = helper.getLevel().getScoreboard();
+        var team = board.addPlayerTeam("pet_home_owner");
+        try {
+            board.addPlayerToTeam(ally.getScoreboardName(), team);
+            board.addPlayerToTeam(owner.getScoreboardName(), team);
+            board.addPlayerToTeam(wolf.getScoreboardName(), team);
+            helper.assertTrue(wolf.isAlliedTo(ally) && owner.isAlliedTo(ally)
+                    && !owner.getUUID().equals(ally.getUUID()), "Expected distinct allied players");
+            var collar = new ItemStack(registry.collarTag());
+            feed(use, ally, owner, collar);
+            helper.assertTrue(!collar.isEmpty() && !TameableUtils.hasCollar(owner), "Player wore a collar");
+            enchant(wolf, PHEnchantments.TOUGH, 2);
+            feed(use, ally, wolf, collar);
+            var stored = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+            stored.set(wolf.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                    .getOrThrow(PHEnchantments.AMPHIBIOUS), 1);
+            var book = new ItemStack(Items.ENCHANTED_BOOK);
+            book.set(DataComponents.STORED_ENCHANTMENTS, stored.toImmutable());
+            feed(use, ally, wolf, book);
+            helper.assertTrue(!collar.isEmpty() && !book.isEmpty()
+                    && TameableUtils.getEnchantLevel(wolf, PHEnchantments.TOUGH) == 2,
+                    "Ally replaced pet equipment");
+            var deed = new ItemStack(registry.deedOfOwnership());
+            feed(use, ally, wolf, deed);
+            helper.assertTrue(!DeedOfOwnershipItem.isBound(deed), "Ally bound deed");
+            var bell = new ItemStack(registry.freedomBell());
+            feed(use, ally, wolf, bell);
+            feed(use, ally, wolf, bell);
+            helper.assertTrue(!bell.isEmpty() && TameableUtils.isPetOf(owner, wolf)
+                    && !TameableUtils.isPetOf(ally, wolf), "Ally released pet");
+            var arrow = helper.spawn(EntityTypes.ARROW, 0, 1, 1);
+            arrow.setOwner(ally);
+            helper.assertTrue(ImpactProtection.projectile(arrow, wolf), "Lost allied projectile protection");
+            feed(use, owner, wolf, deed);
+            helper.assertTrue(DeedOfOwnershipItem.isBound(deed), "Owner could not bind deed");
+            owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            feed(use, ally, wolf, deed);
+            helper.assertTrue(deed.isEmpty() && TameableUtils.isPetOf(ally, wolf)
+                    && !TameableUtils.isPetOf(owner, wolf), "Authorized transfer failed");
+        } finally {
+            board.removePlayerTeam(team);
+        }
         helper.succeed();
     }
 
