@@ -5,13 +5,11 @@ import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.compass.CompassService;
 import com.github.yzqdev.pethome.enchantment.tick.ExperienceTransfer;
 import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
-import com.github.yzqdev.pethome.mixin.ArrowAccessor;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.recall.PetRecallService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
-import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import com.github.yzqdev.pethome.server.block.PetBedBlock;
 import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.*;
@@ -23,7 +21,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -32,20 +29,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -54,14 +45,12 @@ import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
-import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.*;
-import java.util.function.Predicate;
 
 /**
  * @author yzqde
@@ -131,46 +120,6 @@ public class ServerEvent {
         }
     }
 
-    /**
-     * 投射物命中保护：玩家投射物不伤自家宠物（取消）；穿透箭打到宠物时清穿透并 discard（修原版软崩溃）；
-     * 宠物有 deflection 附魔时反弹投射物（速度取反 + 粒子 + 转向）。
-     */
-    @SubscribeEvent
-    public static void onProjectileImpactEvent(ProjectileImpactEvent event) {
-        if (event.getRayTraceResult() instanceof EntityHitResult) {
-            Entity hit = ((EntityHitResult) event.getRayTraceResult()).getEntity();
-            if (event.getProjectile().getOwner() instanceof Player) {
-                Player player = (Player) event.getProjectile().getOwner();
-                if (TameableUtils.isPetOf(player, hit)) {
-                    event.setCanceled(true);
-                }
-            }
-            if (TameableUtils.isTamed(hit)) {
-                if (event.getEntity() instanceof AbstractArrow arrow) {
-                    // 规避原版实体的软崩溃
-                    if (arrow.getPierceLevel() > 0) {
-
-                        ((ArrowAccessor) arrow).invokeSetPierceLevel((byte) 0);
-                        arrow.remove(Entity.RemovalReason.DISCARDED);
-                        event.setCanceled(true);
-                        return;
-                    }
-                }
-                if (hit instanceof LivingEntity livingHit && TameableUtils.hasEnchant(livingHit, PHEnchantments.DEFLECTION)) {
-                    event.setCanceled(true);
-                    float xRot = event.getProjectile().getXRot();
-                    float yRot = event.getProjectile().yRotO;
-                    Vec3 vec3 = event.getProjectile().position().subtract(hit.position()).normalize().scale(hit.getBbWidth() + 0.5F);
-                    Vec3 vec32 = hit.position().add(vec3);
-                    hit.level().addParticle(PHParticleRegistry.DEFLECTION_SHIELD.get(), vec32.x, vec32.y, vec32.z, xRot, yRot, 0.0F);
-                    event.getProjectile().setDeltaMovement(event.getProjectile().getDeltaMovement().scale(-0.2D));
-                    event.getProjectile().setYRot(yRot + 180);
-                    event.getProjectile().setXRot(xRot + 180);
-                }
-            }
-        }
-    }
-
     /** 玩家主动下巨泡时阻止下潜取消（泡未破前骑乘者无法自行脱离）；破泡导致的下客走 ejectPassengers 不受影响。 */
     @SubscribeEvent
     public static void onEntityMount(EntityMountEvent event) {
@@ -210,34 +159,6 @@ public class ServerEvent {
         if (!(pet instanceof TamableAnimal) && level.getGameRules().get(GameRules.SHOW_DEATH_MESSAGES)
                 && TameableUtils.getOwnerOf(pet) instanceof ServerPlayer owner) {
             owner.sendSystemMessage(pet.getCombatTracker().getDeathMessage());
-        }
-    }
-
-    /** defusal（拆除）附魔：30 格内若有等级足够的拆除宠物，取消爆炸并播放灭火音效 + 云粒子。 */
-    @SubscribeEvent
-    public static void onExplosion(ExplosionEvent.Start event) {
-        float dist = 30;
-        Vec3 center = event.getExplosion().center();
-        Vec3 bottom = center.add(-dist, -dist, -dist);
-        Vec3 top = center.add(dist, dist, dist);
-        Predicate<Entity> defusal = (animal) -> TameableUtils.isTamed(animal) && TameableUtils.hasEnchant((LivingEntity) animal, PHEnchantments.DEFUSAL);
-        boolean flag = false;
-        for (LivingEntity defuser : event.getLevel().getEntitiesOfClass(LivingEntity.class, new AABB(bottom, top), EntitySelector.NO_SPECTATORS.and(defusal))) {
-            float level = 10 * TameableUtils.getEnchantLevel(defuser, PHEnchantments.DEFUSAL);
-            if (defuser.distanceToSqr(center) <= level * level) {
-                flag = true;
-                break;
-            }
-        }
-        if (flag) {
-            event.setCanceled(true);
-            float pitch = 1.5F + event.getLevel().getRandom().nextFloat();
-            event.getLevel().playSound(null, center.x, center.y, center.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1, pitch);
-            if (event.getLevel() instanceof ServerLevel serverLevel) {
-                for (int i = 0; i < 5; i++) {
-                    serverLevel.sendParticles(ParticleTypes.CLOUD, center.x, center.y + 1.0F, center.z, 5, 0, 0F, 0, 0.2F);
-                }
-            }
         }
     }
 

@@ -1,17 +1,18 @@
 package com.github.yzqdev.pethome.enchantment.tick;
 
 import com.github.yzqdev.pethome.registry.PHEnchantments;
-import com.github.yzqdev.pethome.server.entity.*;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.*;
 
-import java.util.*;
+import java.util.HashSet;
+import java.util.Set;
 
 /** 每十 tick 在玩家附近吸取经验。多人范围重叠时每只宠物只查询、寻路一次，经验仍归主人。 */
 public final class ExperienceTransfer {

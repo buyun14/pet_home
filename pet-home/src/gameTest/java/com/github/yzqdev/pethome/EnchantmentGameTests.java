@@ -1,10 +1,13 @@
 package com.github.yzqdev.pethome;
 
 import com.github.yzqdev.pethome.registry.PHEnchantments;
+import com.github.yzqdev.pethome.server.event.EntityHurtHandler;
 import com.github.yzqdev.pethome.server.event.EntityTickHandler;
 import com.github.yzqdev.pethome.server.misc.CollarTickTracker;
 import com.github.yzqdev.pethome.util.CitadelEntityData;
 import com.github.yzqdev.pethome.util.TameableUtils;
+import com.mojang.authlib.GameProfile;
+import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -13,6 +16,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 final class EnchantmentGameTests {
@@ -87,6 +93,32 @@ final class EnchantmentGameTests {
         wolf.setAirSupply(15);
         EntityTickHandler.onLivingUpdate(tick);
         helper.assertTrue(wolf.getAirSupply() == 15, "Removed enchant still ticking");
+        helper.succeed();
+    }
+
+    static void damageOrder(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var attacker = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        var victim = helper.spawn(EntityTypes.WOLF, 1, 1, 0);
+        attacker.tame(new FakePlayer(level, new GameProfile(UUID.randomUUID(), "attacker")));
+        victim.tame(new FakePlayer(level, new GameProfile(UUID.randomUUID(), "victim")));
+        var registry = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var attack = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        attack.set(registry.getOrThrow(PHEnchantments.FROST_FANG), 1);
+        TameableUtils.addEnchant(attacker, attack.toImmutable());
+        var defense = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        defense.set(registry.getOrThrow(PHEnchantments.IMMUNITY_FRAME), 1);
+        TameableUtils.addEnchant(victim, defense.toImmutable());
+
+        var source = attacker.damageSources().mobAttack(attacker);
+        var first = new LivingIncomingDamageEvent(victim, new DamageContainer(source, 4F));
+        EntityHurtHandler.onLivingDamage(first);
+        helper.assertTrue(!first.isCanceled() && TameableUtils.getImmuneTime(victim) == 40
+                && victim.getTicksFrozen() > 0, "First hit should start immunity and apply frost");
+        victim.setTicksFrozen(0);
+        var second = new LivingIncomingDamageEvent(victim, new DamageContainer(source, 4F));
+        EntityHurtHandler.onLivingDamage(second);
+        helper.assertTrue(second.isCanceled() && victim.getTicksFrozen() == 0, "Blocked attack applied frost");
         helper.succeed();
     }
 }
