@@ -1,14 +1,10 @@
 package com.github.yzqdev.pethome.util;
 
-import com.github.yzqdev.pethome.enchantment.tick.ControlEffects;
-import com.github.yzqdev.pethome.enchantment.tick.CombatEffects;
-import com.github.yzqdev.pethome.enchantment.tick.UtilityEffects;
 import com.github.yzqdev.pethome.enchantment.PetEnchantCache;
 import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import javax.annotation.Nullable;
+import com.github.yzqdev.pethome.enchantment.tick.CombatEffects;
+import com.github.yzqdev.pethome.enchantment.tick.ControlEffects;
+import com.github.yzqdev.pethome.enchantment.tick.UtilityEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -23,6 +19,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import javax.annotation.Nullable;
 
 /**
  * 全模组核心工具类（<b>门面</b>）：驯服判定与归属、附魔读写、宠物计时器、宠物床坐标、行为辅助（音波/嗅矿/威吓等）。

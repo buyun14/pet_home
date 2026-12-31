@@ -2,10 +2,10 @@ package com.github.yzqdev.pethome.server.event;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.interaction.OwnershipItems;
 import com.github.yzqdev.pethome.compass.CompassService;
 import com.github.yzqdev.pethome.enchantment.tick.ExperienceTransfer;
 import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
+import com.github.yzqdev.pethome.interaction.OwnershipItems;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.recall.PetRecallService;

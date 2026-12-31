@@ -13,14 +13,26 @@
 | 存档与索引 | `storage/PHWorldData` | 通过写入方法替换不可变的 `PetRecord` 快照，同时维护索引和脏标记 |
 | 罗盘 | `compass/CompassService` | 检查手持物品、归属和配置。先由 `PetRecordMaintenance` 核实旧档及容器位置，再由 `CompassQuery` 只读生成列表 |
 | 召回 | `recall/PetRecallService`、`RecallQueue`、`ChunkLoader` | 罗盘与哨子共享移动逻辑。执行前重新校验目标与主人，哨子保留独立开关语义 |
+| 附魔读写 | `enchantment/PetEnchantmentService`、`PetEnchantmentAttributes` | 整表替换一次，更新属性。旧调用仍可通过 `TameableUtils` 访问 |
+| 实体交互 | `interaction/PetInteractionService` | 捕网优先，其次是喂食和装备、契约和铃铛、兔子、转化。返回 `PASS` 时保留原版处理 |
+| 伤害 | `server/event/EntityHurtHandler`、`enchantment/combat/` | 友伤保护先于防御。防御取消事件后跳过攻击效果。伤害计算前后分别处理暴力和受击反馈 |
+| 周期效果 | `enchantment/tick/PetTickPlan`、`ExperienceTransfer`、`TetheredTeleport` | 实体效果只遍历已装备的主动附魔。玩家附近的经验球按维度处理，跨维度跟随队列只由主世界处理 |
 | 客户端 | `client/PetHomeModClient`、`client/ClientModEvents` | 通过 `ClientHooks` 处理共享代码的客户端调用。罗盘接收处理器只在客户端注册 |
 
 ## 存档约定
 
+- `PetHomeData.StoredPetEnchantments` 的条目沿用字符串 `id` 和短整型 `lvl`。保留 `HasPetCollar`、`CollarSwapCooldown` 以及属性修饰符 ID。物品上的附魔书优先读取 `STORED_ENCHANTMENTS`，为空时兼容旧的 `ENCHANTMENTS`。
 - 继续通过主世界的 `pet_home:pet_home_world_data` 保存 `PetRecords`、`RespawnList`、`LanternList`。各维度共用同一份数据。
 - 宠物附件中的 `PetHomeData.PetId` 是永久 UUID 字符串。档案中的 `entityUuid` 用于定位当前实体，`ballUuid` 用于定位收存容器。不要把这些标识相互替换。
 - 缺少 `inBall`、`ballUuid`、`ballKind` 时分别采用 `false`、空字符串、`recall`。旧灯笼请求缺少 `Dimension` 时使用主世界。宠物床同时接受维度 ID 与旧的 `ResourceKey.toString()`。
 - 主人、床坐标和复活实体 UUID 索引由存档内容重建。临时召回队列仅属于当前主世界，读档时为空。只有宠物床和灯笼的持久请求会跨重启保留。
+
+## 扩展附魔与事件
+
+- 仅属性型附魔放在属性结算中。需要逐 Tick 运行时，在 `PetTickPlan.ORDER` 中按生存、辅助、战斗、控制顺序绑定效果。先检查端侧与触发间隔，再查找主人、实体或方块。
+- `PetEnchantCache` 和执行清单仅存在于运行期。读取附件时不要原地改动 NBT。通过副本写回，列表内容变化才重建清单。换项圈后暂停效果 5 Tick，罗盘档案仍每 20 Tick 错峰刷新。
+- 经验转移每 10 Tick 按当前维度玩家附近的宠物去重。临时集合只用于本轮处理。不要为查找宠物主动加载区块。
+- 物品处理器在服务端修改实体与物品。契约受让、野兔驯服各自校验资格。马匹转化保留永久 `PetId`，生成新的实体 UUID，成功加入世界后才移除原马。
 
 ## 本地验证
 
@@ -34,3 +46,5 @@ git status --short -- pet-home/src/generated
 ```
 
 `SaveCompatibilityTests` 使用独立编写的旧格式 NBT，验证缺省字段、未知实体数据、存档键和读写一致性。修改持久化格式时保留旧样本。服务端测试还覆盖实体收放、复活、转让和罗盘权限。改动界面或渲染后另用 `:pet-home:runClient` 检查。
+
+`EnchantmentGameTests` 检查旧附魔条目、属性、冷却和攻防顺序。`InteractionGameTests` 通过模拟玩家手持物品验证附魔书、项圈、契约、二次放生，并在马匹转化时模拟其他模组取消新实体生成。

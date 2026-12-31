@@ -27,8 +27,6 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.neoforged.neoforge.event.EventHooks;
 
-import java.util.UUID;
-
 /** 马匹和兔子的物品转化。马匹保留宠物数据，替代实体加入世界后再移除原实体。 */
 final class PetConversions {
     private PetConversions() {}
