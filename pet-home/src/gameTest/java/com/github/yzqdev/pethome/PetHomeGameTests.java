@@ -9,11 +9,11 @@ import com.github.yzqdev.pethome.server.entity.NetEntity;
 import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
-import com.github.yzqdev.pethome.server.misc.LanternRequest;
-import com.github.yzqdev.pethome.server.misc.PHWorldData;
+import com.github.yzqdev.pethome.storage.LanternRequest;
+import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.server.misc.PetCompassTeleport;
 import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
-import com.github.yzqdev.pethome.server.misc.RespawnRequest;
+import com.github.yzqdev.pethome.storage.RespawnRequest;
 import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.util.FriendlyFireCommon;
 import com.github.yzqdev.pethome.util.IComandableMob;
@@ -61,6 +61,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 @EventBusSubscriber(modid = PetHomeMod.MODID)
 public final class PetHomeGameTests {
     private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.ofEntries(
+            Map.entry("legacy_world_data", SaveCompatibilityTests::legacyWorldData),
             Map.entry("pet_records", PetHomeGameTests::petRecords),
             Map.entry("recall_ownership", PetHomeGameTests::recallOwnership),
             Map.entry("pet_bed", PetHomeGameTests::petBed),
@@ -101,10 +102,10 @@ public final class PetHomeGameTests {
         PetCompassTracker.updateRecord(wolf);
         UUID petId = PetCompassTracker.getPetId(wolf);
         var world = PHWorldData.get(helper.getLevel());
-        helper.assertTrue(petId != null && world.getPetRecord(petId).ownerId.equals(owner.getUUID()), "Owner missing");
+        helper.assertTrue(petId != null && world.getPetRecord(petId).ownerId().equals(owner.getUUID()), "Owner missing");
         var tag = PHWorldData.CODEC.encodeStart(NbtOps.INSTANCE, world).getOrThrow();
         var copy = PHWorldData.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
-        helper.assertTrue(copy.getPetRecord(petId).entityUuid.equals(wolf.getStringUUID()), "Lost entity UUID");
+        helper.assertTrue(copy.getPetRecord(petId).entityUuid().equals(wolf.getStringUUID()), "Lost entity UUID");
         copy.setDirty(false);
         copy.removeMatchingLanternRequests(UUID.randomUUID());
         helper.assertTrue(!copy.isDirty(), "Empty lantern cleanup dirtied the save");

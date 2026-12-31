@@ -1,5 +1,8 @@
 package com.github.yzqdev.pethome.server.event;
 
+import com.github.yzqdev.pethome.storage.LanternRequest;
+import com.github.yzqdev.pethome.storage.PHWorldData;
+import com.github.yzqdev.pethome.storage.RespawnRequest;
 import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;

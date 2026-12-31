@@ -17,7 +17,7 @@ import com.github.yzqdev.pethome.server.item.PetCompassItem;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.server.item.Type;
 import com.github.yzqdev.pethome.registry.PHSoundRegistry;
-import com.github.yzqdev.pethome.server.misc.PHWorldData;
+import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.component.DataComponents;

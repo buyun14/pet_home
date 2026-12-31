@@ -2,8 +2,8 @@ package com.github.yzqdev.pethome.server.block;
 
 import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.PHModLogger;
-import com.github.yzqdev.pethome.server.misc.LanternRequest;
-import com.github.yzqdev.pethome.server.misc.PHWorldData;
+import com.github.yzqdev.pethome.storage.LanternRequest;
+import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.util.TameableUtils;

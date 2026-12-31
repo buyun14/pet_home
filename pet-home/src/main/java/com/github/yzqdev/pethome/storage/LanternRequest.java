@@ -1,4 +1,4 @@
-package com.github.yzqdev.pethome.server.misc;
+package com.github.yzqdev.pethome.storage;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,17 +16,17 @@ import java.util.UUID;
  * WaywardLanternBlockEntity 按 64 格内玩家拉取，按 {@link #getDimensionKey()} 到宠物所在维度强载区块找实体并传回灯笼旁。
  */
 public class LanternRequest {
-    private String entityType;
-    private long timestamp;
-    private String nametag;
+    private final String entityType;
+    private final long timestamp;
+    private final String nametag;
 
-    private UUID petUUID;
-    private UUID ownerUUID;
+    private final UUID petUUID;
+    private final UUID ownerUUID;
 
-    private BlockPos chunkPosition;
+    private final BlockPos chunkPosition;
 
     /** 宠物卸载时所在的维度（如 minecraft:the_nether）：灯笼要到这个维度找实体，而不是在自己维度里空找 */
-    private String dimension;
+    private final String dimension;
 
     public LanternRequest(UUID petUUID, String entityType, UUID ownerUUID, BlockPos chunkPosition, long timestamp, String nametag, String dimension) {
         this.petUUID = petUUID;

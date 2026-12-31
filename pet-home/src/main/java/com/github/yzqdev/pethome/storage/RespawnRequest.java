@@ -1,4 +1,4 @@
-package com.github.yzqdev.pethome.server.misc;
+package com.github.yzqdev.pethome.storage;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,7 +27,6 @@ public record RespawnRequest(
         String nametag
 ) {
 
-
     public static final Codec<RespawnRequest> CODEC = RecordCodecBuilder.create(instance ->
             instance.group(
                     Codec.STRING.fieldOf("entity_type").forGetter(RespawnRequest::entityType),
@@ -38,7 +37,6 @@ public record RespawnRequest(
                     Codec.STRING.fieldOf("nametag").forGetter(RespawnRequest::nametag)
             ).apply(instance, RespawnRequest::new)
     );
-
 
     /** 缺失模组实体时保留复活请求，避免按默认生物复活。 */
     @Nullable
