@@ -219,7 +219,7 @@ public class PetHomeConfig {
                 .comment("percent chance of mineshaft loot table containing Ore Scenting book:")
                 .defineInRange("ore_scenting_loot_chance", 0.15D, 0.0, 1.0D);
         BLAZING_PROTECTION_LOOT_CHANCE = BUILDER
-                .comment("percent chance of nether fortress loot table containing Blazing Protection book:")
+                .comment("percent chance of nether fortress loot table containing Blazing Shield book:")
                 .defineInRange("blazing_protection_loot_chance", 0.2D, 0.0, 1.0D);
         SHARE_LOOT_CHANCE = BUILDER
                 .comment("percent chance of ender city loot table containing share book:")
