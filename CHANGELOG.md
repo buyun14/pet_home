@@ -1,6 +1,6 @@
 # 更新记录
 
-## 未发布 · Minecraft 26.3
+## 1.2.0-beta.2 · Minecraft 26.3 · 2027-01-01
 
 ### Added
 
