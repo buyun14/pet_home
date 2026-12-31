@@ -67,6 +67,9 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 @EventBusSubscriber(modid = PetHomeMod.MODID)
 public final class PetHomeGameTests {
     private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.ofEntries(
+            Map.entry("platform_attachments", PlatformGameTests::attachments),
+            Map.entry("platform_callbacks", PlatformGameTests::callbacks),
+            Map.entry("compass_protocol", PlatformGameTests::compassProtocol),
             Map.entry("legacy_world_data", SaveCompatibilityTests::legacyWorldData),
             Map.entry("compass_query", PetHomeGameTests::compassQuery),
             Map.entry("pet_transfer", PetHomeGameTests::petTransfer),
