@@ -3,6 +3,9 @@ package com.github.yzqdev.pethome.storage;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import net.minecraft.core.GlobalPos;
+
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -11,7 +14,15 @@ import java.util.UUID;
  */
 public record PetRecord(UUID petId, UUID ownerId, String entityType, String displayName,
                         String dimension, int x, int y, int z, String entityUuid, long lastKnownTime,
-                        boolean alive, boolean inBall, String ballUuid, String ballKind) {
+                        boolean alive, boolean inBall, String ballUuid, String ballKind,
+                        Optional<GlobalPos> home, int command) {
+
+    public PetRecord(UUID petId, UUID ownerId, String entityType, String displayName, String dimension,
+                     int x, int y, int z, String entityUuid, long lastKnownTime, boolean alive,
+                     boolean inBall, String ballUuid, String ballKind) {
+        this(petId, ownerId, entityType, displayName, dimension, x, y, z, entityUuid, lastKnownTime, alive,
+                inBall, ballUuid, ballKind, Optional.empty(), -1);
+    }
 
     public PetRecord(UUID petId, UUID ownerId, String entityType, String displayName, String dimension,
                      int x, int y, int z, String entityUuid, long lastKnownTime, boolean alive) {
@@ -20,12 +31,12 @@ public record PetRecord(UUID petId, UUID ownerId, String entityType, String disp
 
     public PetRecord awaitingRespawn() {
         return new PetRecord(petId, ownerId, entityType, displayName, dimension, x, y, z,
-                entityUuid, lastKnownTime, false, inBall, ballUuid, ballKind);
+                entityUuid, lastKnownTime, false, inBall, ballUuid, ballKind, home, command);
     }
 
     public PetRecord stored(String kind, String container, String dim, int x, int y, int z, long time) {
         return new PetRecord(petId, ownerId, entityType, displayName, dim, x, y, z,
-                entityUuid, time, alive, true, container, kind);
+                entityUuid, time, alive, true, container, kind, home, command);
     }
 
     public static final Codec<PetRecord> CODEC = RecordCodecBuilder.create(instance ->
@@ -43,14 +54,17 @@ public record PetRecord(UUID petId, UUID ownerId, String entityType, String disp
                     Codec.BOOL.fieldOf("alive").forGetter(r -> r.alive),
                     Codec.BOOL.optionalFieldOf("inBall", false).forGetter(r -> r.inBall),
                     Codec.STRING.optionalFieldOf("ballUuid", "").forGetter(r -> r.ballUuid),
-                    Codec.STRING.optionalFieldOf("ballKind", "recall").forGetter(r -> r.ballKind)
+                    Codec.STRING.optionalFieldOf("ballKind", "recall").forGetter(r -> r.ballKind),
+                    GlobalPos.CODEC.optionalFieldOf("home").forGetter(PetRecord::home),
+                    Codec.INT.optionalFieldOf("command", -1).forGetter(PetRecord::command)
             ).apply(instance, PetRecord::fromCodec)
     );
 
     private static PetRecord fromCodec(String petId, String ownerId, String entityType, String displayName,
                                        String dimension, int x, int y, int z, String entityUuid, long lastKnownTime, boolean alive,
-                                       boolean inBall, String ballUuid, String ballKind) {
+                                       boolean inBall, String ballUuid, String ballKind,
+                                       Optional<GlobalPos> home, int command) {
         return new PetRecord(UUID.fromString(petId), UUID.fromString(ownerId), entityType, displayName,
-                dimension, x, y, z, entityUuid, lastKnownTime, alive, inBall, ballUuid, ballKind);
+                dimension, x, y, z, entityUuid, lastKnownTime, alive, inBall, ballUuid, ballKind, home, command);
     }
 }

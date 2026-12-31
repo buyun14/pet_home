@@ -2,6 +2,7 @@ package com.github.yzqdev.pethome.pet.lifecycle;
 
 import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.pet.identity.PetIdentity;
+import com.github.yzqdev.pethome.pet.PetResidence;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.server.entity.RecallBallEntity;
 import com.github.yzqdev.pethome.storage.LanternRequest;
@@ -142,15 +143,19 @@ public final class PetLifecycleService {
         String name = pet.getName().getString();
         String dimension = pet.level().dimension().identifier().toString();
         PetRecord existing = data.getPetRecord(petId);
+        var home = PetResidence.home(pet, existing);
+        int command = PetResidence.command(pet);
         if (existing != null && existing.alive() && !existing.inBall()
                 && existing.ownerId().equals(ownerUUID) && existing.entityType().equals(type)
                 && existing.displayName().equals(name) && existing.dimension().equals(dimension)
                 && existing.x() == pet.getBlockX() && existing.y() == pet.getBlockY() && existing.z() == pet.getBlockZ()
-                && existing.entityUuid().equals(pet.getStringUUID())) {
+                && existing.entityUuid().equals(pet.getStringUUID()) && existing.command() == command
+                && existing.home().equals(home)) {
             return;
         }
         data.putPetRecord(new PetRecord(petId, ownerUUID, type, name, dimension,
-                pet.getBlockX(), pet.getBlockY(), pet.getBlockZ(), pet.getStringUUID(), pet.level().getGameTime(), true));
+                pet.getBlockX(), pet.getBlockY(), pet.getBlockZ(), pet.getStringUUID(), pet.level().getGameTime(),
+                true, false, "", "recall", home, command));
     }
 
     public static void onPetCapturedByRecallBall(LivingEntity pet, RecallBallEntity ball) {

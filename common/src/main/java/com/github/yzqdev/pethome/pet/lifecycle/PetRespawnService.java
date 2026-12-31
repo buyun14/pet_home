@@ -3,7 +3,7 @@ package com.github.yzqdev.pethome.pet.lifecycle;
 import com.github.yzqdev.pethome.PHConstants;
 import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.storage.RespawnRequest;
-import com.github.yzqdev.pethome.util.IComandableMob;
+import com.github.yzqdev.pethome.pet.PetResidence;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -59,8 +59,7 @@ public final class PetRespawnService {
             case SOUTH -> pet.setYRot(0);
             case WEST -> pet.setYRot(90);
         }
-        if (pet instanceof IComandableMob commandable) commandable.setCommand(1);
-        if (pet instanceof TamableAnimal tameable) tameable.setOrderedToSit(true);
+        PetResidence.stay(pet);
         if (!level.addFreshEntity(pet)) return false;
         if (TameableUtils.getOwnerOf(pet) instanceof Player owner) {
             owner.sendSystemMessage(Component.translatable("message.pet_home.respawn", pet.getName()));

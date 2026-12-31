@@ -39,6 +39,11 @@ import net.minecraft.world.phys.Vec3;
 
 public class FabricGameTests {
     @GameTest
+    public void residence(GameTestHelper helper) {
+        PetTravelGameTests.residence(helper);
+    }
+
+    @GameTest
     public void mechanicsCarrot(GameTestHelper helper) {
         PetMechanicsGameTests.carrot(helper, (player, target) -> UseEntityCallback.EVENT.invoker()
                 .interact(player, helper.getLevel(), InteractionHand.MAIN_HAND, target, null));

@@ -22,6 +22,7 @@ public final class PetTicks {
     public static void beforeMobTick(Mob pet) {
         if (pet.level() instanceof ServerLevel level) {
             if ((pet.tickCount + pet.getId()) % 20 == 0) PetLifecycleService.updateRecord(pet);
+            if ((pet.tickCount + pet.getId()) % 100 == 0) PetResidence.guideWanderer(pet, level);
             if (CollarTickTracker.isBlocked(pet)) return;
             if (pet instanceof Monster monster) DrunkEffect.tick(monster, level);
         }

@@ -53,7 +53,7 @@ public class PetBedBlock extends BaseEntityBlock {
     }
 
     public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effectApplier, boolean isPrecise) {
-        if (TameableUtils.isTamed(entity) && !entity.getType().builtInRegistryHolder().is(PHTagRegistry.REFUSES_PET_BEDS) && !level.isClientSide() && PlatformServices.get().config().petBedRespawns()) {
+        if (TameableUtils.isTamed(entity) && !entity.getType().builtInRegistryHolder().is(PHTagRegistry.REFUSES_PET_BEDS) && !level.isClientSide()) {
             if ((entity.tickCount + entity.getId()) % 10 == 0 && random.nextInt(6) == 0) {
                 TameableUtils.setPetBedPos((LivingEntity) entity, pos);
                 Vec3 look = new Vec3(0, 0, -entity.getBbWidth()).yRot((float) Math.toRadians(180f - entity.getYHeadRot()));

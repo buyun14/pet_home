@@ -2,6 +2,7 @@ package com.github.yzqdev.pethome.server.item;
 
 import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
+import com.github.yzqdev.pethome.pet.PetResidence;
 import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.server.entity.NetEntity;
 import com.github.yzqdev.pethome.util.ItemMobTooltip;
@@ -87,6 +88,7 @@ public class NetItem extends Item {
         if (!(level instanceof ServerLevel server) || !containsEntity(stack)) return false;
         Entity entity = getEntityFromStack(stack, server, true);
         if (entity == null || server.getEntityInAnyDimension(entity.getUUID()) != null) return false;
+        if (entity instanceof LivingEntity pet && TameableUtils.isTamed(pet)) PetResidence.stay(pet);
         entity.snapTo(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
         return server.addFreshEntity(entity);
     }

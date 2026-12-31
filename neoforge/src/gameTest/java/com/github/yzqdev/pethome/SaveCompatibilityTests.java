@@ -44,7 +44,7 @@ final class SaveCompatibilityTests {
         var owner = new UUID(0, 2);
         var record = world.getPetRecord(new UUID(0, 1));
         helper.assertTrue(!record.alive() && !record.inBall() && record.ballUuid().isEmpty()
-                && record.ballKind().equals("recall"), "Legacy record defaults changed");
+                && record.ballKind().equals("recall") && record.home().isEmpty() && record.command() == -1, "Legacy record defaults changed");
         helper.assertTrue(world.getPetRecordsFor(owner).contains(record), "Missing owner index");
         var lantern = world.getLanternRequestsFor(owner).getFirst();
         helper.assertTrue(lantern.getDimension().equals("minecraft:overworld"), "Old lantern dimension changed");
