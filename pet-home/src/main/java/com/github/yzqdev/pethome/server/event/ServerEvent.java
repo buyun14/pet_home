@@ -1,40 +1,27 @@
 package com.github.yzqdev.pethome.server.event;
 
-import com.github.yzqdev.pethome.storage.LanternRequest;
-import com.github.yzqdev.pethome.storage.PHWorldData;
-import com.github.yzqdev.pethome.storage.RespawnRequest;
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.mixin.ArrowAccessor;
-import com.github.yzqdev.pethome.registry.PHDataComponents;
 import com.github.yzqdev.pethome.server.block.PetBedBlock;
 import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.*;
-import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
-import com.github.yzqdev.pethome.server.item.Type;
 import com.github.yzqdev.pethome.server.misc.*;
-import com.github.yzqdev.pethome.PHModLogger;
-import com.github.yzqdev.pethome.util.FriendlyFireCommon;
-import com.github.yzqdev.pethome.util.IComandableMob;
-import com.github.yzqdev.pethome.util.LivingUtils;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.github.yzqdev.pethome.worldgen.PetshopStructurePoolElement;
 import com.github.yzqdev.pethome.worldgen.VillageHouseManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -44,24 +31,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.animal.fox.Fox;
-import net.minecraft.world.entity.animal.rabbit.Rabbit;
-import net.minecraft.world.entity.animal.equine.Horse;
-import net.minecraft.world.entity.animal.equine.SkeletonHorse;
-import net.minecraft.world.entity.animal.equine.ZombieHorse;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
@@ -70,32 +43,26 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.*;
 import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.minecraft.world.level.portal.TeleportTransition;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.*;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 /**
  * @author yzqde
@@ -121,9 +88,6 @@ public class ServerEvent {
         VillageHouseManager.addAllHouses(registryAccess);
         PetshopStructurePoolElement.preloadMobLists();
     }
-
-
-
 
     private record TeleportingPet(Entity entity, ServerLevel targetLevel, UUID ownerUUID) {}
 
@@ -161,12 +125,10 @@ public class ServerEvent {
                 continue;
             }
 
-
             Entity owner = TameableUtils.getOwnerOf(pet);
             if (!(owner instanceof Player player)) {
                 continue;
             }
-
 
             for (ExperienceOrb orb : orbs) {
 
@@ -174,13 +136,11 @@ public class ServerEvent {
                 Vec3 vec3 = targetPos.subtract(orb.position());
                 double distSqr = vec3.lengthSqr();
 
-
                 if (distSqr < 2.0D) {
                     player.giveExperiencePoints(orb.getValue());
                     orb.discard();
                     continue;
                 }
-
 
                 if (distSqr < 64.0D) {
                     double d1 = 1.0D - Math.sqrt(distSqr) / 8.0D;
@@ -188,7 +148,6 @@ public class ServerEvent {
                     orb.setDeltaMovement(orb.getDeltaMovement().add(vec3.normalize().scale(d1 * d1 * 0.5D)));
                 }
             }
-
 
             ExperienceOrb closestOrb = orbs.getFirst();
             pet.getLookControl().setLookAt(closestOrb, 30.0F, 30.0F);
@@ -309,7 +268,6 @@ public class ServerEvent {
                     // 规避原版实体的软崩溃
                     if (arrow.getPierceLevel() > 0) {
 
-
                         ((ArrowAccessor) arrow).invokeSetPierceLevel((byte) 0);
                         arrow.remove(Entity.RemovalReason.DISCARDED);
                         event.setCanceled(true);
@@ -346,97 +304,30 @@ public class ServerEvent {
     @SubscribeEvent
     public static void onEntityJoinWorldEvent(EntityJoinLevelEvent event) {
 
-
-        // 宠物罗盘：档案更新（区块加载/维度切换/宠物床复活回到世界——复活实体带着原 PetId，重新绑定 Entity UUID）
-        if (event.getEntity() instanceof LivingEntity living && !event.getLevel().isClientSide() && TameableUtils.isTamed(living)) {
-            PetCompassTracker.updateRecord(living);
-        }
-
-        if (event.getEntity() instanceof LivingEntity living && TameableUtils.couldBeTamed(living)) {
-            if (TameableUtils.hasEnchant(living, PHEnchantments.HEALTH_BOOST)) {
-                living.setHealth((float) Math.max(living.getHealth(), TameableUtils.getSafePetHealth(living)));
-            }
-            if (living.isAlive() && TameableUtils.isTamed(living)) {
-                PHWorldData data = PHWorldData.get(living.level());
-                if (data != null) {
-                    data.removeMatchingLanternRequests(living.getUUID());
-                }
-            }
+        if (!(event.getEntity() instanceof LivingEntity pet)) return;
+        PetLifecycleService.onJoin(pet);
+        if (TameableUtils.couldBeTamed(pet) && TameableUtils.hasEnchant(pet, PHEnchantments.HEALTH_BOOST)) {
+            pet.setHealth((float) Math.max(pet.getHealth(), TameableUtils.getSafePetHealth(pet)));
         }
     }
 
-    /**
-     * 实体离开世界（仅服务端）：存活的已驯服宠物若满足 {@code shouldUnloadToLantern}（跟随态被卸载），
-     * 写入含维度的 {@link LanternRequest}（坐标按 blockPosition）；health_boost 宠物离开前存安全血量。
-     */
     @SubscribeEvent
     public static void onEntityLeaveWorld(EntityLeaveLevelEvent event) {
-        if (event.getEntity() instanceof LivingEntity living) {
-            if (!living.level().isClientSide() && living.isAlive() && TameableUtils.isTamed(living)) {
-                boolean recallToLantern = TameableUtils.shouldUnloadToLantern(living);
-                PHModLogger.debugLog("[lantern-debug] {} 离开世界: type={} comandable={} command={} orderedToSit={} 生成灯笼请求={}",
-                        living.getName().getString(),
-                        BuiltInRegistries.ENTITY_TYPE.getKey(living.getType()),
-                        living instanceof IComandableMob,
-                        living instanceof IComandableMob commandable ? commandable.getCommand() : -1,
-                        living instanceof TamableAnimal animal && animal.isOrderedToSit(),
-                        recallToLantern);
-                if (recallToLantern) {
-                    UUID ownerUUID = TameableUtils.getOwnerUUIDOf(event.getEntity());
-                    if (ownerUUID != null) {
-                        String saveName = event.getEntity().hasCustomName() ? event.getEntity().getCustomName().getString() : "";
-                        PHWorldData data = PHWorldData.get(living.level());
-                        if (data != null) {
-                            // 26.1: Level#getDayTime 改为 getOverworldClockTime
-                            LanternRequest request = new LanternRequest(living.getUUID(), BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType()).toString(), ownerUUID, living.blockPosition(), event.getEntity().level().getOverworldClockTime(), saveName, living.level().dimension().identifier().toString());
-                            data.addLanternRequest(request);
-                        }
-                    }
-                }
-            }
-            if (TameableUtils.couldBeTamed(living) && TameableUtils.hasEnchant(living, PHEnchantments.HEALTH_BOOST)) {
-                TameableUtils.setSafePetHealth(living, living.getHealth());
-            }
-
+        if (!(event.getEntity() instanceof LivingEntity pet)) return;
+        PetLifecycleService.onLeave(pet);
+        if (TameableUtils.couldBeTamed(pet) && TameableUtils.hasEnchant(pet, PHEnchantments.HEALTH_BOOST)) {
+            TameableUtils.setSafePetHealth(pet, pet.getHealth());
         }
     }
 
-    /**
-     * 宠物死亡：有宠物床 → 用 TagValueOutput 序列化完整实体 NBT 生成 {@link RespawnRequest} 入世界数据（次日复活）；
-     * 无床的非 TamableAnimal 宠物给在线主人发死亡消息（原版死亡消息规则只覆盖 TamableAnimal）；
-     * 最后交给罗盘 {@code onPetDeath} 更新档案。
-     */
     @SubscribeEvent
     public static void onLivingDie(LivingDeathEvent event) {
-        if (TameableUtils.isTamed(event.getEntity())) {
-
-            BlockPos bedPos = TameableUtils.getPetBedPos(event.getEntity());
-            if (bedPos != null && PetHomeConfig.petBedRespawns) {
-
-                TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, event.getEntity().registryAccess());
-                event.getEntity().saveWithoutId(output);
-                CompoundTag data = output.buildResult();
-                String saveName = event.getEntity().hasCustomName() ? event.getEntity().getCustomName().getString() : "";
-
-                RespawnRequest request = new RespawnRequest(BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType()).toString(), TameableUtils.getPetBedDimension(event.getEntity()), data, bedPos, event.getEntity().level().getOverworldClockTime(), saveName);
-                PHWorldData worldData = PHWorldData.get(event.getEntity().level());
-                if (worldData != null) {
-                    worldData.addRespawnRequest(request);
-                }
-            }
-            if (!(event.getEntity() instanceof TamableAnimal)) {
-                Entity owner = TameableUtils.getOwnerOf(event.getEntity());
-                if (!event.getEntity().level().isClientSide()
-                        && event.getEntity().level() instanceof ServerLevel serverLevel
-                        && serverLevel.getGameRules().get(GameRules.SHOW_DEATH_MESSAGES)
-                        && owner instanceof ServerPlayer) {
-                    ((ServerPlayer) owner).sendSystemMessage(event.getEntity().getCombatTracker().getDeathMessage());
-                }
-            }
-
-            // 宠物罗盘：死亡档案保留，仅标记待宠物床复活（档案不因实体消失而删除）
-            PetCompassTracker.onPetDeath(event.getEntity());
-
+        LivingEntity pet = event.getEntity();
+        if (!(pet.level() instanceof ServerLevel level) || !TameableUtils.isTamed(pet)) return;
+        PetLifecycleService.onPetDeath(pet);
+        if (!(pet instanceof TamableAnimal) && level.getGameRules().get(GameRules.SHOW_DEATH_MESSAGES)
+                && TameableUtils.getOwnerOf(pet) instanceof ServerPlayer owner) {
+            owner.sendSystemMessage(pet.getCombatTracker().getDeathMessage());
         }
     }
 

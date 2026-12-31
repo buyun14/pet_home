@@ -1,5 +1,7 @@
 package com.github.yzqdev.pethome;
 
+import com.github.yzqdev.pethome.pet.identity.PetIdentity;
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.block.DrumBlock;
 import com.github.yzqdev.pethome.registry.PHBlockRegistry;
@@ -12,7 +14,6 @@ import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.storage.LanternRequest;
 import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.server.misc.PetCompassTeleport;
-import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.storage.RespawnRequest;
 import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.util.FriendlyFireCommon;
@@ -62,6 +63,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public final class PetHomeGameTests {
     private static final Map<String, Consumer<GameTestHelper>> TESTS = Map.ofEntries(
             Map.entry("legacy_world_data", SaveCompatibilityTests::legacyWorldData),
+            Map.entry("pet_transfer", PetHomeGameTests::petTransfer),
             Map.entry("pet_records", PetHomeGameTests::petRecords),
             Map.entry("recall_ownership", PetHomeGameTests::recallOwnership),
             Map.entry("pet_bed", PetHomeGameTests::petBed),
@@ -95,12 +97,32 @@ public final class PetHomeGameTests {
                         new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 100, 1, true))));
     }
 
+    private static void petTransfer(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var first = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "first_owner"));
+        var next = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "new_owner"));
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        wolf.tame(first);
+        PetLifecycleService.onJoin(wolf);
+        var id = PetIdentity.getPetId(wolf);
+        var data = PHWorldData.get(level);
+        data.addLanternRequest(new LanternRequest(wolf.getUUID(), "minecraft:wolf", first.getUUID(),
+                wolf.blockPosition(), 1L, "", level.dimension().identifier().toString()));
+        PetLifecycleService.transfer(wolf, next.getUUID());
+        helper.assertTrue(id.equals(PetIdentity.getPetId(wolf)) && data.getPetRecordsFor(first.getUUID()).isEmpty()
+                && data.getPetRecord(id).ownerId().equals(next.getUUID()), "Transfer lost identity or left stale owner");
+        helper.assertTrue(data.getLanternRequestsFor(first.getUUID()).isEmpty(), "Transfer kept old lantern request");
+        helper.assertTrue(!PetLifecycleService.release(first, wolf), "Former owner released pet");
+        helper.assertTrue(PetLifecycleService.release(next, wolf) && data.getPetRecord(id) == null, "New owner release failed");
+        helper.succeed();
+    }
+
     private static void petRecords(GameTestHelper helper) {
         var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
         var owner = helper.makeMockPlayer(GameType.SURVIVAL);
         wolf.tame(owner);
-        PetCompassTracker.updateRecord(wolf);
-        UUID petId = PetCompassTracker.getPetId(wolf);
+        PetLifecycleService.updateRecord(wolf);
+        UUID petId = PetIdentity.getPetId(wolf);
         var world = PHWorldData.get(helper.getLevel());
         helper.assertTrue(petId != null && world.getPetRecord(petId).ownerId().equals(owner.getUUID()), "Owner missing");
         var tag = PHWorldData.CODEC.encodeStart(NbtOps.INSTANCE, world).getOrThrow();
@@ -109,7 +131,7 @@ public final class PetHomeGameTests {
         copy.setDirty(false);
         copy.removeMatchingLanternRequests(UUID.randomUUID());
         helper.assertTrue(!copy.isDirty(), "Empty lantern cleanup dirtied the save");
-        PetCompassTracker.onPetDeath(wolf);
+        PetLifecycleService.onPetDeath(wolf);
         helper.assertTrue(world.getPetRecord(petId) == null, "Unbound pet record survived death");
         helper.succeed();
     }
@@ -119,9 +141,9 @@ public final class PetHomeGameTests {
         var owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "pet_owner"));
         var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
         wolf.tame(owner);
-        PetCompassTracker.updateRecord(wolf);
+        PetLifecycleService.updateRecord(wolf);
         var action = new CompoundTag();
-        action.putString("PetId", PetCompassTracker.getPetId(wolf).toString());
+        action.putString("PetId", PetIdentity.getPetId(wolf).toString());
         action.putString("Action", "to_player");
         var original = wolf.position();
         owner.setPos(original.add(4, 0, 0));
@@ -178,11 +200,11 @@ public final class PetHomeGameTests {
         var owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "release_owner"));
         var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
         wolf.tame(owner);
-        PetCompassTracker.updateRecord(wolf);
-        UUID petId = PetCompassTracker.getPetId(wolf);
+        PetLifecycleService.updateRecord(wolf);
+        UUID petId = PetIdentity.getPetId(wolf);
         var world = PHWorldData.get(level);
         helper.assertTrue(petId != null && world.getPetRecord(petId) != null, "Wolf record missing before release");
-        PetCompassTracker.onPetReleased(wolf);
+        helper.assertTrue(PetLifecycleService.release(owner, wolf) && !TameableUtils.isTamed(wolf), "Release failed");
         helper.assertTrue(world.getPetRecord(petId) == null, "Released wolf record survived");
 
         var horse = helper.spawn(EntityTypes.HORSE, 1, 1, 0);
@@ -314,11 +336,17 @@ public final class PetHomeGameTests {
         var empty = new ItemStack(PHItemRegistry.NET_ITEM.get());
         owner.setItemInHand(hand, empty);
         helper.assertTrue(NetItem.captureEntity(owner, hand, wolf, empty), "Owner capture failed");
+        var petId = PetIdentity.getPetId(wolf);
+        var world = PHWorldData.get(level);
+        helper.assertTrue(petId != null && world.getPetRecord(petId).inBall(), "Missing stored pet identity");
         helper.assertTrue(wolf.isRemoved() && NetItem.containsEntity(owner.getItemInHand(hand)), "Missing captured wolf");
         helper.assertTrue(item.useOn(new UseOnContext(owner, hand, hit)) == InteractionResult.SUCCESS, "Release failed");
         var restored = level.getEntity(id);
         helper.assertTrue(restored != null && owner.getUUID().equals(TameableUtils.getOwnerUUIDOf(restored)),
                 "Released pet lost UUID or owner");
+        helper.assertTrue(restored instanceof net.minecraft.world.entity.LivingEntity living
+                && petId.equals(PetIdentity.getPetId(living)) && !world.getPetRecord(petId).inBall()
+                && world.getPetRecordsFor(owner.getUUID()).size() == 1, "Capture split the pet's identity");
         helper.assertTrue(!NetItem.containsEntity(owner.getItemInHand(hand)), "Successful release duplicated the pet");
         helper.succeed();
     }

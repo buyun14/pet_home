@@ -1,17 +1,15 @@
 package com.github.yzqdev.pethome.server.misc;
 
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.storage.PetRecord;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.network.PetCompassDataPacket;
-import com.github.yzqdev.pethome.server.entity.RecallBallEntity;
-import com.github.yzqdev.pethome.util.CitadelEntityData;
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -30,170 +28,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- *
- * 1. PetId 永久身份 —— 首次驯服（懒初始化）时生成并写入宠物 citadel 数据（附件持久化），
- *    宠物床复活的完整 NBT 会把它带回新实体，PetId 跨死亡/复活/存档不变；
- *    Entity UUID 只是当前实体实例的定位手段。
- * 2. PetRecord 档案 —— 事件驱动更新（join/tick 低频/死亡），存于 PHWorldData（内存更新 + setDirty，
- *    由原版正常保存机制落盘，不每 tick 写盘）。
- * 3. GUI 数据 —— 玩家右键罗盘后按 owner 打包档案（含动态 isLoaded/实时位置），S2C 发给玩家。
- */
+/** 罗盘列表、访问控制与请求处理。 */
 public class PetCompassTracker {
-
-    /** 宠物永久身份在 citadel 数据里的键（三侧同名） */
-    public static final String PET_ID_TAG = "PetId";
-
-    // ==================== PetId 身份 ====================
-
-    /** 只读 PetId（{@code PetId} 键，UUID 字符串）；未初始化或格式非法返回 {@code null}，不生成新 id。 */
-    @Nullable
-    public static UUID getPetId(LivingEntity pet) {
-        CompoundTag tag = CitadelEntityData.getExistingCitadelTagOrNull(pet);
-        if (tag == null) {
-            return null;
-        }
-        String id = tag.getStringOr(PET_ID_TAG, "");
-        try {
-            return id.isEmpty() ? null : UUID.fromString(id);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
-
-    /** 写入 PetId 到宠物 citadel 数据（随附件持久化；宠物床复活时随完整 NBT 回到新实体） */
-    private static UUID ensurePetId(LivingEntity pet) {
-        UUID petId = getPetId(pet);
-        if (petId != null) {
-            return petId;
-        }
-        petId = UUID.randomUUID();
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(pet);
-        tag.putString(PET_ID_TAG, petId.toString());
-        CitadelEntityData.setCitadelTag(pet, tag);
-        return petId;
-    }
-
-    // ==================== 档案更新（事件驱动） ====================
-
-    /**
-     * 更新宠物档案：懒初始化（首次驯服生成 PetId + 建档）+ 实时字段刷新。
-     * 入口：EntityJoinLevelEvent（加载/维度切换/复活）与 EntityTickHandler 的 20 tick 低频路径。
-     * 幂等：无变化时不写不标脏。
-     */
-    public static void updateRecord(LivingEntity pet) {
-        if (pet.level().isClientSide() || !pet.isAlive() || !TameableUtils.isTamed(pet)) {
-            return;
-        }
-        PHWorldData data = PHWorldData.get(pet.level());
-        if (data == null) {
-            return;
-        }
-        UUID ownerUUID = TameableUtils.getOwnerUUIDOf(pet);
-        if (ownerUUID == null) return;
-        UUID petId = ensurePetId(pet);
-        String type = BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).toString();
-        String name = pet.getName().getString();
-        String dimension = pet.level().dimension().identifier().toString();
-        PetRecord existing = data.getPetRecord(petId);
-        if (existing != null && existing.alive() && !existing.inBall()
-                && existing.ownerId().equals(ownerUUID) && existing.entityType().equals(type)
-                && existing.displayName().equals(name) && existing.dimension().equals(dimension)
-                && existing.x() == pet.getBlockX() && existing.y() == pet.getBlockY() && existing.z() == pet.getBlockZ()
-                && existing.entityUuid().equals(pet.getStringUUID())) {
-            return;
-        }
-        data.putPetRecord(new PetRecord(petId, ownerUUID, type, name, dimension,
-                pet.getBlockX(), pet.getBlockY(), pet.getBlockZ(), pet.getStringUUID(), pet.level().getGameTime(), true));
-    }
-
-    public static void onPetCapturedByRecallBall(LivingEntity pet, RecallBallEntity ball) {
-        capture(pet, ball, "recall");
-    }
-
-    public static void onPetCapturedByNet(LivingEntity pet, @Nullable Entity container) {
-        capture(pet, container, "net");
-    }
-
-    private static void capture(LivingEntity pet, @Nullable Entity container, String kind) {
-        PHWorldData data = PHWorldData.get(pet.level());
-        if (data == null) return;
-        // 宠物已被收进宝盒/捕网，不再需要灯笼召回旧实体。
-        data.removeMatchingLanternRequests(pet.getUUID());
-        PetRecord record = data.getPetRecord(getPetId(pet));
-        if (record == null && TameableUtils.isTamed(pet)) {
-            updateRecord(pet);
-            UUID petId = getPetId(pet);
-            record = petId == null ? null : data.getPetRecord(petId);
-        }
-        if (record == null) return;
-        long time = pet.level().getGameTime();
-        data.putPetRecord(container == null
-                ? record.stored(kind, "", record.dimension(), record.x(), record.y(), record.z(), time)
-                : storedAt(record, kind, container, time));
-    }
-
-    private static PetRecord storedAt(PetRecord record, String kind, Entity container, long time) {
-        return record.stored(kind, container.getStringUUID(), container.level().dimension().identifier().toString(),
-                container.getBlockX(), container.getBlockY(), container.getBlockZ(), time);
-    }
-
-    static PetRecord updateContainerPosition(PHWorldData data, PetRecord record, Entity container) {
-        if (data == null || (record.x() == container.getBlockX() && record.y() == container.getBlockY()
-                && record.z() == container.getBlockZ() && record.dimension().equals(container.level().dimension().identifier().toString()))) {
-            return record;
-        }
-        PetRecord moved = storedAt(record, record.ballKind(), container, container.level().getGameTime());
-        data.putPetRecord(moved);
-        return moved;
-    }
-
-    /** 宠物死亡：档案保留、alive 置 false（罗盘档案不因实体消失而删除）。 */
-    public static void onPetDeath(LivingEntity pet) {
-        if (pet.level().isClientSide() || !TameableUtils.isTamed(pet)) {
-            return;
-        }
-        UUID petId = getPetId(pet);
-        if (petId == null) {
-            return;
-        }
-        PHWorldData data = PHWorldData.get(pet.level());
-        if (data == null) {
-            return;
-        }
-        // 死亡/放生后旧实体不会重新 join，必须主动撤销可能残留的灯笼请求。
-        data.removeMatchingLanternRequests(pet.getUUID());
-        PetRecord record = data.getPetRecord(petId);
-        if (record == null) {
-            return;
-        }
-        if (PetHomeConfig.petBedRespawns && TameableUtils.getPetBedPos(pet) != null) {
-            // 有宠物床：标记待复活，档案保留
-            if (record.alive()) {
-                data.putPetRecord(record.awaitingRespawn());
-            }
-        } else {
-            // 没绑宠物床：死亡即永久消失，移除档案（不应显示"等待宠物床复活"）
-            data.removePetRecord(petId);
-        }
-    }
-
-    /** 宠物放生：仅服务端按 PetId 移除罗盘档案。 */
-    public static void onPetReleased(LivingEntity pet) {
-        if (pet.level().isClientSide()) {
-            return;
-        }
-        UUID petId = getPetId(pet);
-        if (petId == null) {
-            return;
-        }
-        PHWorldData data = PHWorldData.get(pet.level());
-        if (data != null) {
-            data.removeMatchingLanternRequests(pet.getUUID());
-            data.removePetRecord(petId);
-        }
-    }
-
     static boolean canUseCompass(ServerPlayer player) {
         return PetHomeConfig.petCompassEnable && player.isAlive() && player.isHolding(PHItemRegistry.PET_COMPASS.get());
     }
@@ -281,7 +117,7 @@ public class PetCompassTracker {
                     if (record.inBall()) {
                         Entity ball = findEntityByEntityUuid(player, record.ballUuid());
                         if (ball != null && ball.isAlive()) {
-                            record = updateContainerPosition(data, record, ball);
+                            record = PetLifecycleService.updateContainerPosition(data, record, ball);
                             entry.putLong("LastTime", record.lastKnownTime());
                         }
                         entry.putString("Dim", record.dimension());

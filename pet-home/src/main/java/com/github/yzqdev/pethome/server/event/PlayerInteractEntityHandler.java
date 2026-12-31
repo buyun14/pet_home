@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.server.event;
 
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.entity.EntityTypes;
 import com.github.yzqdev.pethome.PHModLogger;
@@ -13,18 +14,14 @@ import com.github.yzqdev.pethome.mixin.RabbitAccessor;
 import com.github.yzqdev.pethome.registry.PHDataComponents;
 import com.github.yzqdev.pethome.server.item.DeedOfOwnershipItem;
 import com.github.yzqdev.pethome.server.item.NetItem;
-import com.github.yzqdev.pethome.server.item.PetCompassItem;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.server.item.Type;
 import com.github.yzqdev.pethome.registry.PHSoundRegistry;
-import com.github.yzqdev.pethome.storage.PHWorldData;
-import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -38,7 +35,6 @@ import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.animal.equine.Horse;
 import net.minecraft.world.entity.animal.equine.SkeletonHorse;
 import net.minecraft.world.entity.animal.equine.ZombieHorse;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -299,16 +295,13 @@ public class PlayerInteractEntityHandler {
         }
 
         // 2. 已绑定 + 同一宠物 → 转让所有权给当前持有人
-        if (!boundPetId.equals(target.getUUID())) {
+        if (!(target instanceof LivingEntity living) || !boundPetId.equals(target.getUUID())) {
             return false;
         }
         if (!player.level().isClientSide()) {
             player.getCooldowns().addCooldown(itemstack, 5);
             Entity previousOwner = TameableUtils.getOwnerOf(target);
-            setOwnerOf(target, player.getUUID());
-            if (target instanceof LivingEntity living) {
-                PetCompassTracker.updateRecord(living);
-            }
+            PetLifecycleService.transfer(living, player.getUUID());
             player.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_SET_OWNER, player.getName(), target.getName()));
             if (previousOwner instanceof Player previousOwnerPlayer
                     && !previousOwnerPlayer.getUUID().equals(player.getUUID())) {
@@ -372,37 +365,13 @@ public class PlayerInteractEntityHandler {
     /** 放生：解除驯服（清附魔/宠物床/主人，起立），并同步删除罗盘档案（避免残留「失效」条目）。 自由之铃的二次确认已在调用方完成。仅服务端调用。 */
     private static void releasePet(Player player, InteractionHand hand, Entity target, ItemStack itemstack) {
         LivingEntity pet = (LivingEntity) target;
-        TameableUtils.clearEnchants(pet);
-        TameableUtils.removePetBedPos(pet);
-        if (pet instanceof TamableAnimal tamableAnimal) {
-            tamableAnimal.setTame(false, false);
-            // 26.1: TamableAnimal 不再有 setOwnerUUID
-            tamableAnimal.setOwnerReference(null);
-            tamableAnimal.setOrderedToSit(false);
-            tamableAnimal.setInSittingPose(false);
-        }
-        if (pet instanceof ModifiedToBeTameable modified) {
-            modified.setTame(false);
-            modified.setTameOwnerUUID(null);
-        }
-        PetCompassTracker.onPetReleased(pet);
+        if (!PetLifecycleService.release(player, pet)) return;
         player.sendOverlayMessage(Component.translatable(LangDefinition.MESSAGE_RELEASED, pet.getName()));
         if (!player.isCreative()) {
             itemstack.shrink(1);
         }
         player.swing(hand, SwingAnimation.DEFAULT, false);
     }
-
-    /** 设置宠物主人 UUID：本模组改造实体与原版 TamableAnimal 两类归属载体兼容。 */
-    private static void setOwnerOf(Entity pet, UUID ownerUuid) {
-        if (pet instanceof ModifiedToBeTameable modified) {
-            modified.setTame(true);
-            modified.setTameOwnerUUID(ownerUuid);
-        } else if (pet instanceof TamableAnimal tamableAnimal) {
-            tamableAnimal.setOwnerReference(EntityReference.of(ownerUuid));
-        }
-    }
-
 
     /**
      * 汇总处理实体的转换（进化/变异）逻辑。
@@ -498,7 +467,6 @@ public class PlayerInteractEntityHandler {
         player.swing(hand, SwingAnimation.DEFAULT, false);
         horse.playSound(SoundEvents.HORSE_DEATH, 0.8F, horse.getVoicePitch());
         horse.playSound(SoundEvents.ZOMBIE_INFECT, 0.8F, horse.getVoicePitch());
-
 
         TagValueOutput horseOutput = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, horse.registryAccess());
         horse.saveWithoutId(horseOutput);

@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.server.event;
 
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.ClientHooks;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
@@ -9,7 +10,6 @@ import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.github.yzqdev.pethome.server.entity.PsychicWallEntity;
 import com.github.yzqdev.pethome.registry.PHEffects;
 import com.github.yzqdev.pethome.registry.PHParticleRegistry;
-import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.registry.PHSoundRegistry;
 import com.github.yzqdev.pethome.util.LivingUtils;
 import com.github.yzqdev.pethome.util.TameableUtils;
@@ -48,11 +48,11 @@ public class EntityTickHandler {
     public static void onLivingUpdate( EntityTickEvent.Pre event) {
         var entity = event.getEntity();
 
+        // 档案更新与项圈冷却无关。仅服务端执行，按实体错峰。
+        if (entity instanceof Mob pet && !pet.level().isClientSide() && (pet.tickCount + pet.getId()) % 20 == 0) {
+            PetLifecycleService.updateRecord(pet);
+        }
         if (entity instanceof Mob pet && ServerEvent.canTickCollar(entity)) {
-            // 宠物罗盘：20 tick 低频档案更新（首次驯服懒初始化 PetId + 位置/名字/维度刷新，无变化不写盘）
-            if (pet.tickCount % 20 == 0) {
-                PetCompassTracker.updateRecord(pet);
-            }
             mobTick(event, pet);
 
             if (!TameableUtils.hasAnyEnchant(pet)) {

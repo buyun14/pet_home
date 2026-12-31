@@ -1,9 +1,9 @@
 package com.github.yzqdev.pethome.server.entity;
 
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
-import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import javax.annotation.Nonnull;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -61,7 +61,7 @@ public class NetEntity extends ThrowableItemProjectile {
         ItemEntity drop = createDroppedItemAtEntity(target, filled);
         if (!level().addFreshEntity(drop)) return false;
         if (target instanceof LivingEntity pet) {
-            PetCompassTracker.onPetCapturedByNet(pet, drop);
+            PetLifecycleService.onPetCapturedByNet(pet, drop);
         }
         target.discard();
         return true;

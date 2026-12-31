@@ -1,10 +1,10 @@
 package com.github.yzqdev.pethome.server.block;
 
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.PHModLogger;
 import com.github.yzqdev.pethome.storage.LanternRequest;
 import com.github.yzqdev.pethome.storage.PHWorldData;
-import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.BlockPos;
@@ -155,7 +155,7 @@ public class WaywardLanternBlockEntity extends BlockEntity {
                             continue;
                         }
                         if (arrived instanceof LivingEntity living) {
-                            PetCompassTracker.updateRecord(living);
+                            PetLifecycleService.updateRecord(living);
                         }
                         // 用请求中的 owner UUID 在灯笼所在维度解析主人（跨维度传送后实体已重建）
                         Entity owner = serverLevel.getPlayerByUUID(request.getOwnerUUID());

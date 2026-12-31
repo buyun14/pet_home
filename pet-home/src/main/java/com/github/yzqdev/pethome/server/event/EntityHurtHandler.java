@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.server.event;
 
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
@@ -8,7 +9,6 @@ import com.github.yzqdev.pethome.server.entity.GiantBubbleEntity;
 import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.github.yzqdev.pethome.server.entity.RecallBallEntity;
 import com.github.yzqdev.pethome.registry.PHEffects;
-import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.registry.PHDamageTypes;
 import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import com.github.yzqdev.pethome.registry.PHSoundRegistry;
@@ -166,6 +166,7 @@ public class EntityHurtHandler {
                     recallBall.setOwnerUUID(ownerUUID);
                     // 26.1: addAdditionalSaveData 改为写入 ValueOutput
                     TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, victim.registryAccess());
+                    PetLifecycleService.beforeCapture(victim);
                     victim.saveWithoutId(output);
                     CompoundTag tag = output.buildResult();
                     recallBall.setContainedData(tag);
@@ -178,7 +179,7 @@ public class EntityHurtHandler {
 
                     if (victim.level() instanceof ServerLevel victimLevel && victimLevel.addFreshEntity(recallBall)) {
                         // 罗盘档案标记「宝盒中」，位置改为宝盒落点（否则罗盘找不到实体、召回必失败）
-                        PetCompassTracker.onPetCapturedByRecallBall(victim, recallBall);
+                        PetLifecycleService.onPetCapturedByRecallBall(victim, recallBall);
                         // capture 需要宠物仍存活以便懒建档；先建档再 discard。
                         victim.discard();
                     }

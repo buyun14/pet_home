@@ -1,5 +1,7 @@
 package com.github.yzqdev.pethome.server.misc;
 
+import com.github.yzqdev.pethome.pet.identity.PetIdentity;
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.storage.PetRecord;
 import com.github.yzqdev.pethome.PetHomeConfig;
@@ -117,7 +119,7 @@ public final class PetCompassTeleport {
                     && record.ownerId().equals(ball.getOwnerUUID());
         }
         return entity instanceof LivingEntity pet && record.ownerId().equals(TameableUtils.getOwnerUUIDOf(pet))
-                && record.petId().equals(PetCompassTracker.getPetId(pet));
+                && record.petId().equals(PetIdentity.getPetId(pet));
     }
 
     private static boolean recall(ServerPlayer player, PetRecord record, boolean fromCompass) {
@@ -161,9 +163,9 @@ public final class PetCompassTeleport {
         }
         arrived.fallDistance = 0;
         if (arrived instanceof LivingEntity pet) {
-            PetCompassTracker.updateRecord(pet);
+            PetLifecycleService.updateRecord(pet);
         } else {
-            PetCompassTracker.updateContainerPosition(PHWorldData.get(player.level()), record, arrived);
+            PetLifecycleService.updateContainerPosition(PHWorldData.get(player.level()), record, arrived);
         }
         if (fromCompass) {
             feedback(player, record.inBall() ? "pet_compass.ball_recalled" : "pet_compass.recalled", true, record.displayName());

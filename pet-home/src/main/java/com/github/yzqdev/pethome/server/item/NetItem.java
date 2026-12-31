@@ -1,11 +1,11 @@
 package com.github.yzqdev.pethome.server.item;
 
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
 import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.registry.PHDataComponents;
 import com.github.yzqdev.pethome.server.entity.NetEntity;
-import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import com.github.yzqdev.pethome.util.ItemMobTooltip;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import java.util.Optional;
@@ -99,6 +99,7 @@ public class NetItem extends Item {
                 || !target.isAlive() || !canCatchMob(target) || !canCaptureBy(player, target)) {
             return ItemStack.EMPTY;
         }
+        PetLifecycleService.beforeCapture(target);
         CompoundTag nbt = getNBTfromEntity(target);
         if (nbt == null) return ItemStack.EMPTY;
         ItemStack filled = new ItemStack(PHItemRegistry.NET_HAS_ITEM.get());
@@ -116,7 +117,7 @@ public class NetItem extends Item {
         player.swing(hand, SwingAnimation.DEFAULT, false);
         player.setItemInHand(hand, filled);
         if (target instanceof LivingEntity pet) {
-            PetCompassTracker.onPetCapturedByNet(pet, player);
+            PetLifecycleService.onPetCapturedByNet(pet, player);
         }
         target.discard();
         player.getCooldowns().addCooldown(itemstack, 5);
