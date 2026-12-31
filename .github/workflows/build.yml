@@ -37,7 +37,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build and run NeoForge tests
         if: matrix.loader == 'neoforge'
-        run: ./gradlew --no-daemon clean build :neoforge:runGameTestServer
+        shell: bash
+        run: ./gradlew --no-daemon clean build :neoforge:runGameTestServer 2>&1 | tee "$RUNNER_TEMP/game-tests.log"
       - name: Verify datagen is committed
         if: matrix.loader == 'neoforge'
         run: |
@@ -46,7 +47,10 @@ jobs:
           test -z "$(git status --porcelain -- common/src/generated)"
       - name: Build and run Fabric tests
         if: matrix.loader == 'fabric'
-        run: ./gradlew --no-daemon --no-configuration-cache -PenableFabric=true :fabric:clean :common:test :fabric:build :fabric:runGameTest
+        shell: bash
+        run: ./gradlew --no-daemon --no-configuration-cache -PenableFabric=true :fabric:clean :common:test :fabric:build :fabric:runGameTest 2>&1 | tee "$RUNNER_TEMP/game-tests.log"
+      - name: Check player guide and capture candidates
+        run: python3 scripts/build_catalog.py --check --capture-log "$RUNNER_TEMP/game-tests.log"
       - name: Verify packaged mod
         run: python3 scripts/verify_mod.py ${{ matrix.loader }}
       - uses: actions/upload-artifact@v4
