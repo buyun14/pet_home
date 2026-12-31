@@ -64,8 +64,8 @@ Pet Home 的创建只有一个目标：让 Minecraft 中可驯服的生物不仅
 - [车万女仆 Touhou Little Maid](https://www.curseforge.com/minecraft/mc-mods/touhou-little-maid) 联动。
 
 ### 配置
-- 游戏内完整设置界面（模组列表"配置"按钮或 `/pet_home_config` 命令，仅 1.20.1），或手动编辑 `config/pet_home.toml`（NeoForge 26.3 为 `config/pet_home-common.toml`）。
-- 本模组维护 **Forge 1.20.1 / NeoForge 1.21.1 / NeoForge 26.1.2 / NeoForge 26.3** 版本，保持一致的核心功能。
+- 游戏内完整设置界面（模组列表"配置"按钮或 `/pet_home_config` 命令，Fabric 26.3 支持该命令），或手动编辑 `config/pet_home.toml`（NeoForge 26.3 为 `config/pet_home-common.toml`）。
+- 本模组维护 **Fabric 1.20.1 / 1.21.1 / 26.1.2 / 26.3, Forge 1.20.1, NeoForge 1.21.1 / 26.1.2 / 26.3** 版本，保持一致的核心功能。
 
 ## 与原模组的区别
 - 移除 Citadel 依赖，不再需要安装 Citadel
@@ -91,12 +91,13 @@ Pet Home 的创建只有一个目标：让 Minecraft 中可驯服的生物不仅
 
 使用 JDK 25，在仓库根目录运行以下命令。Windows 下将 `./gradlew` 换成 `gradlew.bat`。
 
-只安装 `neoforge/build/libs/` 下的 JAR，其中已包含共享代码和资源。`common/build/libs/` 下的 JAR 仅供开发使用。旧工作区的 `pet-home/build/libs/` 可能仍有上一次构建的文件。
+按加载器从 `neoforge/build/libs/` 或 `fabric/build/libs/` 选择一个安装包。Fabric 需要 Loader 0.20.1 和 Fabric API 0.169.4+26.3。旧存档请在同一加载器下升级并提前备份。详见[版本与构建矩阵](docs/build-matrix.md)。
 
 | 命令 | 用途 |
 | --- | --- |
 | `./gradlew :common:test` | 运行 JUnit 快速测试，覆盖主人索引、召回队列和罗盘确认状态 |
 | `./gradlew clean build` | 构建 Minecraft 26.3、NeoForge 26.3.0.119 的模组，输出到 `neoforge/build/libs/` |
+| `./gradlew --no-configuration-cache -PenableFabric=true :fabric:build :fabric:runGameTest` | 构建 Fabric 26.3 并验证专服 |
 | `./gradlew :neoforge:runGameTestServer` | 在独立测试世界运行服务端回归测试 |
 | `./gradlew :neoforge:runClient` | 启动开发客户端，检查界面和渲染 |
 | `./gradlew :neoforge:runData` | 更新配方、战利品、标签、语言与模型资源 |

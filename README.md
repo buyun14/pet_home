@@ -63,8 +63,8 @@ Owners can't hurt their pets, pets can't hurt each other, babies are protected, 
 - [Touhou Little Maid](https://www.curseforge.com/minecraft/mc-mods/touhou-little-maid) integration.
 
 ### Config
-- Full in-game config screen (mod list "Config" button or `/pet_home_config` command, 1.20.1), `config/pet_home.toml`, or `config/pet_home-common.toml` on NeoForge 26.3.
-- The mod is maintained for **Forge 1.20.1 / NeoForge 1.21.1 / NeoForge 26.1.2 / NeoForge 26.3** with the same feature set.
+- Full in-game config screen (mod list "Config" button or `/pet_home_config` command on Fabric 26.3), `config/pet_home.toml`, or `config/pet_home-common.toml` on NeoForge 26.3.
+- The mod is maintained for **Fabric 1.20.1 / 1.21.1 / 26.1.2 / 26.3, Forge 1.20.1, NeoForge 1.21.1 / 26.1.2 / 26.3** with the same feature set.
 
 ## Difference with the origin mod
 - remove citadel, now you dont need to add citadel as a dependency
@@ -75,7 +75,7 @@ Owners can't hurt their pets, pets can't hurt each other, babies are protected, 
   ![config screen](https://cdn.modrinth.com/data/cached_images/1333f626af50bfd15233076c8b0e9c1a29e4ea1b_0.webp)
 - 7 new enchantment books
 - animal tamers sell mod enchantment books not the librarian
-## NeoForge 26.3 branch notes
+## Minecraft 26.3 branch notes
 
 - Replaced vanilla permanent `/forceload` usage in recall/lantern logic with short-lived expiring mod chunk tickets.
 - Removed the client-to-server full pet-data overwrite packet in favor of NeoForge server-side synced attachments.
@@ -89,12 +89,13 @@ Owners can't hurt their pets, pets can't hurt each other, babies are protected, 
 
 Use JDK 25 and run these commands from the repository root. On Windows use `gradlew.bat` in place of `./gradlew`.
 
-Install only the mod JAR from `neoforge/build/libs/`. It includes all shared code and resources. The JAR in `common/build/libs/` is for development. Existing checkouts may still have a stale build in `pet-home/build/libs/`.
+Install one JAR from `neoforge/build/libs/` or `fabric/build/libs/` for your loader. Fabric requires Loader 0.20.1 and Fabric API 0.169.4+26.3. Back up your world and keep its existing loader when upgrading. See the [build matrix](docs/build-matrix.md).
 
 | Command | Purpose |
 | --- | --- |
 | `./gradlew :common:test` | Run JUnit checks for owner indexes, recall requests and compass confirmation state |
 | `./gradlew clean build` | Build for Minecraft 26.3 and NeoForge 26.3.0.119 in `neoforge/build/libs/` |
+| `./gradlew --no-configuration-cache -PenableFabric=true :fabric:build :fabric:runGameTest` | Build Fabric 26.3 and run server tests |
 | `./gradlew :neoforge:runGameTestServer` | Run the server regression suite in a separate test world |
 | `./gradlew :neoforge:runClient` | Check screens and rendering in the development client |
 | `./gradlew :neoforge:runData` | Regenerate recipes, loot, tags, translations and models |

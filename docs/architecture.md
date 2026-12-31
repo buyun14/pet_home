@@ -1,28 +1,35 @@
 # Pet Home 26.3 开发说明
 
-安装时只使用 `neoforge/build/libs/` 下的模组 JAR。当前分支支持 Minecraft 26.3 和 NeoForge 26.3.0.119。
+26.3 的两个加载器共用当前分支。按加载器从 `neoforge/build/libs/` 或 `fabric/build/libs/` 选择一个 JAR，客户端与服务器保持一致。Fabric 需要 Fabric Loader 0.20.1 和 Fabric API 0.169.4+26.3，NeoForge 构建基于 26.3.0.119。多版本维护规则见 [构建矩阵](build-matrix.md)。
 
 ## 模块边界
 
-- `:common` 通过 NeoForm 26.3-1 独立编译，可以使用原版 Minecraft 类型。宠物身份、生命周期、存档、罗盘协议、召回、附魔、交互、实体、物品与方块都在此模块。共享代码不引用 NeoForge、Mixin、可选模组或 Minecraft 客户端类。
-- `:neoforge` 负责模组入口、注册、事件订阅、配置文件、网络派发、附件序列化、Mixin、客户端渲染、模组兼容、数据生成与 GameTest。平台编译任务用 NeoForge 的游戏类重新编译同一份共享源码，开发运行和发布都只需加载一个模组。
-- `common/src/main/resources` 存放通用资源，`common/src/generated/resources` 是数据生成器的统一输出目录。含 NeoForge 条件的 `data/*/loot_modifiers/` 只进入平台 JAR。模组元数据、访问转换器和 Mixin 配置保留在 `neoforge`。
+- `common/src/main/java` 通过 NeoForm 26.3-1 独立编译，包含宠物身份、生命周期、存档、罗盘协议、召回、附魔、交互、实体、物品与方块。这里不引用加载器、Mixin、可选模组或 Minecraft 客户端类。
+- `common/src/loader/java` 由两端各自编译，存放共用的 Mixin、渲染、村庄结构、战利品类型和可选联动。依赖平台类路径的代码留在这一层。各端的 Mixin 清单分别维护。横扫判定在 NeoForge 五参重载和 Fabric 原版四参方法中各自注入。
+- `:neoforge` 和 `:fabric` 各自提供注册、事件、配置、网络、附件、客户端入口和 GameTest。两端分别将上述源码编入单个安装包。`-PenableFabric=true` 启用 Loom，普通 NeoForge 构建不解析 Fabric 依赖。
+- `common/src/main/resources` 和 `common/src/generated/resources` 是两端共用的资源目录。数据生成统一运行 `:neoforge:runData`，含 NeoForge 条件的 `data/*/loot_modifiers/` 只进入 NeoForge 包。Fabric 使用原生战利品表回调。
 
 ### 平台调用约定
 
-`PetHomeMod` 在注册前安装一次 `NeoForgePlatform`。平台服务无世界和实体引用，配置读取反映当前已加载的值。添加新加载器时需要实现以下接口，并在注册前完成安装。
+`PetHomeMod` 在注册前安装一次 `NeoForgePlatform` 或 `FabricPlatform`。平台服务无世界和实体引用，配置读取反映当前已加载的值。添加新加载器时需要实现以下接口，并在注册前完成安装。
 
 | 接口 | 职责 |
 | --- | --- |
 | `PlatformServices` | 绑定平台实现、查询已加载的模组 |
 | `PlatformRegistry` | 在注册完成后通过已有句柄获取对象，不在 Tick 中按字符串查询 |
-| `PlatformConfig` | 读取生效配置。沿用 `pet_home-common.toml` 和原有键及默认值 |
+| `PlatformConfig` | 读取生效配置。NeoForge 使用 `pet_home-common.toml`，Fabric 沿用 `pet_home.toml` |
 | `PlatformPetData` | 读写宠物数据、计时器、运行期缓存和同步序列化器 |
 | `PlatformNetwork` | 服务端向玩家发包。客户端上行由 `ClientHooks` 处理。四个罗盘载荷沿用原 ID 和字节格式 |
 | `PlatformChunkTickets` | 续期 `pet_home:pet_recall` 短期票据，保留原半径与超时 |
 | `PlatformEntityHooks` | 对接实体转化事件和兔子、箭矢访问器 |
 
-平台事件调用 `pet/PetTicks` 推进实体与世界逻辑，停服时清理跟随队列、项圈窗口和放生确认。捕网掉落与巨泡骑乘由 NeoForge 子类接入对应回调。
+平台事件调用 `pet/PetTicks` 推进实体与世界逻辑，停服时清理跟随队列、项圈窗口和放生确认。Fabric 通过 `Mob.tick` 处理正在更新的生物，按实体 ID 错峰刷新宠物档案。世界队列只在对应的 `END_LEVEL_TICK` 回调推进。捕网保护走掉落物自身回调，无需另行收集全世界的实体。
+
+### 旧存档边界
+
+保留 `pet_home:pet_home_world_data` 和三个列表字段。Fabric 保留历史的 `pet_home:pet_compass_target` 组件、捕网数据和 `fabric:attachments` 内的附件 ID。实体进入服务端世界后，旧 `PetHealingAuraTime` 和 `PetFrozenTime` 迁入各自的整数附件。已有的整数值优先。未知字段保留，附魔缓存不写盘。NeoForge 继续使用原有 `neoforge:attachments` 包装和 `PetHomeData` 子键。
+
+兼容目标为同加载器升级。两端附件外层格式不同，直接更换加载器可能丢失实体附件。升级前保留整份世界和配置备份，用副本核对宠物归属、捕网、床与罗盘。回退时恢复成套备份。
 
 ## 修改功能时从哪里开始
 
@@ -65,6 +72,10 @@
 .\gradlew.bat :neoforge:runData
 git status --short -- common/src/generated
 .\gradlew.bat clean build :neoforge:runGameTestServer
+.\gradlew.bat --no-configuration-cache -PenableFabric=true :fabric:build :fabric:runGameTest
+.\gradlew.bat --no-configuration-cache -PenableFabric=true -PclientTests=true :fabric:runClientGameTest
+python scripts/verify_mod.py neoforge
+python scripts/verify_mod.py fabric
 ```
 
 `SaveCompatibilityTests` 使用独立编写的旧格式 NBT，验证缺省字段、未知实体数据、存档键和读写一致性。修改持久化格式时保留旧样本。服务端测试还覆盖实体收放、复活、转让和罗盘权限。改动界面或渲染后另用 `:neoforge:runClient` 检查。
@@ -72,3 +83,5 @@ git status --short -- common/src/generated
 `EnchantmentGameTests` 检查旧附魔条目、属性、冷却和攻防顺序。`InteractionGameTests` 通过模拟玩家手持物品验证附魔书、项圈、契约、二次放生，并在马匹转化时模拟其他模组取消新实体生成。
 
 `PlatformGameTests` 检查旧计时器迁移、未知字段保留、缓存不落盘、掉落捕网保护、巨泡骑乘姿势和罗盘网络编解码。更改平台接口后同时运行共享模块测试与服务端回归测试。
+
+`FabricGameTests` 验证旧附件读写、世界数据落盘重开、宠物归属和捕网、友伤、错峰更新与关键实体注入。`FabricClientTests` 从标题画面打开配置页再返回。它们使用 Loom 的独立测试源集。
