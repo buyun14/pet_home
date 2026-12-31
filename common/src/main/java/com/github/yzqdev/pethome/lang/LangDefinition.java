@@ -1,67 +1,67 @@
 package com.github.yzqdev.pethome.lang;
 
-import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.PHConstants;
 
 public interface LangDefinition {
     public static String text(String name) {
-        return "text." + PetHomeMod.MODID + "." + name;
+        return "text." + PHConstants.MOD_ID + "." + name;
 
     }
 
     public static String enchantment(String name) {
-        return "enchantment." + PetHomeMod.MODID + "." + name;
+        return "enchantment." + PHConstants.MOD_ID + "." + name;
     }
 
     public static String tooltips(String name) {
-        return "tooltips." + PetHomeMod.MODID + "." + name;
+        return "tooltips." + PHConstants.MOD_ID + "." + name;
     }
 
     public static String soundSubtitle(String name) {
-        return PetHomeMod.MODID + ".sound.subtitle." + name;
+        return PHConstants.MOD_ID + ".sound.subtitle." + name;
     }
 
     public static String message(String name) {
-        return "message." + PetHomeMod.MODID + "." + name;
+        return "message." + PHConstants.MOD_ID + "." + name;
     }
 
     public static String itemGroup() {
-        return "itemGroup." + PetHomeMod.MODID;
+        return "itemGroup." + PHConstants.MOD_ID;
     }
 
     public static String block(String name) {
-        return "block." + PetHomeMod.MODID + "." + name;
+        return "block." + PHConstants.MOD_ID + "." + name;
     }
 
     public static String item(String name) {
-        return "item." + PetHomeMod.MODID + "." + name;
+        return "item." + PHConstants.MOD_ID + "." + name;
     }
 
     public static String entity(String name) {
-        return "entity." + PetHomeMod.MODID + "." + name;
+        return "entity." + PHConstants.MOD_ID + "." + name;
     }
 
     public static String config(String name) {
-        return PetHomeMod.MODID + ".configuration." + name;
+        return PHConstants.MOD_ID + ".configuration." + name;
     }
 
     public static String configTooltip(String name) {
-        return PetHomeMod.MODID + ".configuration." + name + ".tooltip";
+        return PHConstants.MOD_ID + ".configuration." + name + ".tooltip";
     }
 
     public static String configButton(String name) {
-        return PetHomeMod.MODID + ".configuration." + name + ".button";
+        return PHConstants.MOD_ID + ".configuration." + name + ".button";
     }
 
     public static String gui(String number) {
-        return "gui." + PetHomeMod.MODID + "." + number;
+        return "gui." + PHConstants.MOD_ID + "." + number;
     }
 
     public static String event(String name) {
-        return "event." + PetHomeMod.MODID + "." + name;
+        return "event." + PHConstants.MOD_ID + "." + name;
     }
 
     public static String effect(String name) {
-        return "effect." + PetHomeMod.MODID + "." + name;
+        return "effect." + PHConstants.MOD_ID + "." + name;
     }
 
     String has_pet_bed_at_pos = text("has_petbed_at_pos");

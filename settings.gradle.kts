@@ -13,6 +13,4 @@ dependencyResolutionManagement {
 
 rootProject.name="pet-home-root"
 
-include(":pet-home")
-
-
+include(":common", ":neoforge")

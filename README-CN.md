@@ -93,13 +93,13 @@ Pet Home 的创建只有一个目标：让 Minecraft 中可驯服的生物不仅
 
 | 命令 | 用途 |
 | --- | --- |
-| `./gradlew :pet-home:test` | 运行 JUnit 快速测试，覆盖主人索引、召回队列和罗盘确认状态 |
-| `./gradlew clean build` | 构建 Minecraft 26.3、NeoForge 26.3.0.119 的模组，输出到 `pet-home/build/libs/` |
-| `./gradlew :pet-home:runGameTestServer` | 在独立测试世界运行服务端回归测试 |
-| `./gradlew :pet-home:runClient` | 启动开发客户端，检查界面和渲染 |
-| `./gradlew :pet-home:runData` | 更新配方、战利品、标签、语言与模型资源 |
+| `./gradlew :common:test` | 运行 JUnit 快速测试，覆盖主人索引、召回队列和罗盘确认状态 |
+| `./gradlew clean build` | 构建 Minecraft 26.3、NeoForge 26.3.0.119 的模组，输出到 `neoforge/build/libs/` |
+| `./gradlew :neoforge:runGameTestServer` | 在独立测试世界运行服务端回归测试 |
+| `./gradlew :neoforge:runClient` | 启动开发客户端，检查界面和渲染 |
+| `./gradlew :neoforge:runData` | 更新配方、战利品、标签、语言与模型资源 |
 
-修改数据生成器后先运行 `runData`，再构建。将 `pet-home/src/generated/resources/` 下的新增和修改文件与源码一起提交，排除 `.cache/`。
+修改数据生成器后先运行 `runData`，再构建。将 `common/src/generated/resources/` 下的新增和修改文件与源码一起提交，排除 `.cache/`。
 
 ## 游戏截图
 ![has petbed](https://cdn.modrinth.com/data/cached_images/ec137249f938c6170a7cc6fa85d66d76339d44d4.png)

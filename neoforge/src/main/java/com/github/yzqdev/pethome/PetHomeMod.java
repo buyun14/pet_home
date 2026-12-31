@@ -25,7 +25,7 @@ import net.neoforged.fml.config.ModConfig;
 @Mod(PetHomeMod.MODID)
 public class PetHomeMod {
 
-    public static final String MODID = "pet_home";
+    public static final String MODID = PHConstants.MOD_ID;
 
     public static final PHModLogger LOGGER = PHModLogger.getInstance();
 

@@ -1,6 +1,6 @@
 # Pet Home 26.3 开发说明
 
-当前分支保留 `:pet-home` 单模块。共享代码可以依赖 Minecraft，客户端类和 NeoForge 事件各有明确入口。
+共享代码在 :common 中独立编译，:neoforge 负责平台集成和最终打包。共享代码可以依赖 Minecraft，客户端类和 NeoForge 事件各有明确入口。
 
 ## 修改功能时从哪里开始
 
@@ -39,12 +39,12 @@
 使用 JDK 25 编译。NeoForge 下载游戏资源的任务还会查找 JDK 21。如果 Gradle 没有识别本机已安装的 JDK 21，可在调用时传入 `"-Porg.gradle.java.installations.paths=<JDK 21 目录>"`。
 
 ```powershell
-.\gradlew.bat :pet-home:test
-.\gradlew.bat :pet-home:runData
-git status --short -- pet-home/src/generated
-.\gradlew.bat clean build :pet-home:runGameTestServer
+.\gradlew.bat :common:test
+.\gradlew.bat :neoforge:runData
+git status --short -- common/src/generated
+.\gradlew.bat clean build :neoforge:runGameTestServer
 ```
 
-`SaveCompatibilityTests` 使用独立编写的旧格式 NBT，验证缺省字段、未知实体数据、存档键和读写一致性。修改持久化格式时保留旧样本。服务端测试还覆盖实体收放、复活、转让和罗盘权限。改动界面或渲染后另用 `:pet-home:runClient` 检查。
+`SaveCompatibilityTests` 使用独立编写的旧格式 NBT，验证缺省字段、未知实体数据、存档键和读写一致性。修改持久化格式时保留旧样本。服务端测试还覆盖实体收放、复活、转让和罗盘权限。改动界面或渲染后另用 `:neoforge:runClient` 检查。
 
 `EnchantmentGameTests` 检查旧附魔条目、属性、冷却和攻防顺序。`InteractionGameTests` 通过模拟玩家手持物品验证附魔书、项圈、契约、二次放生，并在马匹转化时模拟其他模组取消新实体生成。

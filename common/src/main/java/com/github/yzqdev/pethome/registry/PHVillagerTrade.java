@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.registry;
 
-import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.PHConstants;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -51,14 +51,14 @@ public class PHVillagerTrade {
     public static final TagKey<VillagerTrade> TAMER_LVL5 = createTagKey("tamer/level_5");
 
     public static ResourceKey<VillagerTrade> createKey(String name) {
-        return ResourceKey.create(Registries.VILLAGER_TRADE, Identifier.fromNamespaceAndPath(PetHomeMod.MODID, name));
+        return ResourceKey.create(Registries.VILLAGER_TRADE, Identifier.fromNamespaceAndPath(PHConstants.MOD_ID, name));
     }
 
     public static ResourceKey<TradeSet> createTradeSetKey(String name) {
-        return ResourceKey.create(Registries.TRADE_SET, Identifier.fromNamespaceAndPath(PetHomeMod.MODID, name));
+        return ResourceKey.create(Registries.TRADE_SET, Identifier.fromNamespaceAndPath(PHConstants.MOD_ID, name));
     }
 
     public static TagKey<VillagerTrade> createTagKey(String name) {
-        return TagKey.create(Registries.VILLAGER_TRADE, Identifier.fromNamespaceAndPath(PetHomeMod.MODID, name));
+        return TagKey.create(Registries.VILLAGER_TRADE, Identifier.fromNamespaceAndPath(PHConstants.MOD_ID, name));
     }
 }

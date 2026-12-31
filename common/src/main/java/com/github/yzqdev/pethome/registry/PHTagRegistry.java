@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.registry;
 
-import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.PHConstants;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
@@ -17,10 +17,10 @@ public class PHTagRegistry {
     public static final TagKey<Item> TAME_FROGS_WITH = registerItem("tame_frogs_with");
 
     private static TagKey<EntityType<?>> registerEntity(String name) {
-        return TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(PetHomeMod.MODID, name));
+        return TagKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(PHConstants.MOD_ID, name));
     }
 
     private static TagKey<Item> registerItem(String name) {
-        return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(PetHomeMod.MODID, name));
+        return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(PHConstants.MOD_ID, name));
     }
 }

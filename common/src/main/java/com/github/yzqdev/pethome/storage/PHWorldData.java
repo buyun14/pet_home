@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.storage;
 
-import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.PHConstants;
 import com.github.yzqdev.pethome.recall.RecallQueue;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -67,9 +67,10 @@ public class PHWorldData extends SavedData {
     );
 
     public static final SavedDataType<PHWorldData> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath(PetHomeMod.MODID, NAME),
+            Identifier.fromNamespaceAndPath(PHConstants.MOD_ID, NAME),
             PHWorldData::new,
-            CODEC
+            CODEC,
+            null // 模组存档无原版 DataFixTypes，等价于 NeoForge 的三参数构造。
     );
 
     /**

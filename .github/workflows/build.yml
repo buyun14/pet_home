@@ -36,21 +36,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon :pet-home:runData
-          if [ -n "$(git status --porcelain -- pet-home/src/generated)" ]; then
+          ./gradlew --no-daemon :neoforge:runData
+          if [ -n "$(git status --porcelain -- common/src/generated)" ]; then
             echo 'Generated resources are out of date or were not committed:' >&2
-            git status --short -- pet-home/src/generated >&2
+            git status --short -- common/src/generated >&2
             exit 1
           fi
 
       - name: Run GameTest server
-        run: ./gradlew --no-daemon :pet-home:runGameTestServer
+        run: ./gradlew --no-daemon :neoforge:runGameTestServer
 
       - name: Verify packaged resources
         shell: bash
         run: |
           set -euo pipefail
-          jar="$(find pet-home/build/libs -maxdepth 1 -name '*.jar' | head -n 1)"
+          jar="$(find neoforge/build/libs -maxdepth 1 -name '*.jar' | head -n 1)"
           test -n "$jar"
           unzip -l "$jar" > jar-entries.txt
           grep -q 'assets/pet_home/blockstates/drum.json' jar-entries.txt
@@ -67,5 +67,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pet-home-neoforge-26.3
-          path: pet-home/build/libs/*.jar
+          path: neoforge/build/libs/*.jar
           if-no-files-found: error

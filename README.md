@@ -91,13 +91,13 @@ Use JDK 25 and run these commands from the repository root. On Windows use `grad
 
 | Command | Purpose |
 | --- | --- |
-| `./gradlew :pet-home:test` | Run JUnit checks for owner indexes, recall requests and compass confirmation state |
-| `./gradlew clean build` | Build for Minecraft 26.3 and NeoForge 26.3.0.119 in `pet-home/build/libs/` |
-| `./gradlew :pet-home:runGameTestServer` | Run the server regression suite in a separate test world |
-| `./gradlew :pet-home:runClient` | Check screens and rendering in the development client |
-| `./gradlew :pet-home:runData` | Regenerate recipes, loot, tags, translations and models |
+| `./gradlew :common:test` | Run JUnit checks for owner indexes, recall requests and compass confirmation state |
+| `./gradlew clean build` | Build for Minecraft 26.3 and NeoForge 26.3.0.119 in `neoforge/build/libs/` |
+| `./gradlew :neoforge:runGameTestServer` | Run the server regression suite in a separate test world |
+| `./gradlew :neoforge:runClient` | Check screens and rendering in the development client |
+| `./gradlew :neoforge:runData` | Regenerate recipes, loot, tags, translations and models |
 
-After changing a generator, run `runData` before building. Commit new and updated files under `pet-home/src/generated/resources/` with the source changes. Exclude `.cache/`.
+After changing a generator, run `runData` before building. Commit new and updated files under `common/src/generated/resources/` with the source changes. Exclude `.cache/`.
 
 ## some pictures
 ![has petbed](https://cdn.modrinth.com/data/cached_images/ec137249f938c6170a7cc6fa85d66d76339d44d4.png)
