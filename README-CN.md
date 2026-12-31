@@ -87,10 +87,13 @@ Pet Home 的创建只有一个目标：让 Minecraft 中可驯服的生物不仅
 
 ### 本地构建与验证
 
+[开发架构与存档兼容说明](docs/architecture.md) · [更新记录](CHANGELOG.md)
+
 使用 JDK 25，在仓库根目录运行以下命令。Windows 下将 `./gradlew` 换成 `gradlew.bat`。
 
 | 命令 | 用途 |
 | --- | --- |
+| `./gradlew :pet-home:test` | 运行 JUnit 快速测试，覆盖主人索引、召回队列和罗盘确认状态 |
 | `./gradlew clean build` | 构建 Minecraft 26.3、NeoForge 26.3.0.119 的模组，输出到 `pet-home/build/libs/` |
 | `./gradlew :pet-home:runGameTestServer` | 在独立测试世界运行服务端回归测试 |
 | `./gradlew :pet-home:runClient` | 启动开发客户端，检查界面和渲染 |

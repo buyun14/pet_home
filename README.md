@@ -85,10 +85,13 @@ Owners can't hurt their pets, pets can't hurt each other, babies are protected, 
 
 ### Build and verify locally
 
+[Architecture and save compatibility (Chinese)](docs/architecture.md) · [Changelog](CHANGELOG.md)
+
 Use JDK 25 and run these commands from the repository root. On Windows use `gradlew.bat` in place of `./gradlew`.
 
 | Command | Purpose |
 | --- | --- |
+| `./gradlew :pet-home:test` | Run JUnit checks for owner indexes, recall requests and compass confirmation state |
 | `./gradlew clean build` | Build for Minecraft 26.3 and NeoForge 26.3.0.119 in `pet-home/build/libs/` |
 | `./gradlew :pet-home:runGameTestServer` | Run the server regression suite in a separate test world |
 | `./gradlew :pet-home:runClient` | Check screens and rendering in the development client |
