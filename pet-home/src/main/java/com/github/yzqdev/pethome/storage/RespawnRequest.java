@@ -1,17 +1,19 @@
 package com.github.yzqdev.pethome.storage;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.EntityType;
-
-import javax.annotation.Nullable;
-
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+
+import java.util.Optional;
+import java.util.UUID;
+import javax.annotation.Nullable;
 
 /**
  * 宠物床复活请求（PHWorldData 持久化）：宠物死亡时由 ServerEvent.onLivingDie 生成，
@@ -38,10 +40,15 @@ public record RespawnRequest(
             ).apply(instance, RespawnRequest::new)
     );
 
+    public Optional<UUID> entityId() {
+        return entityData.getIntArray("UUID").filter(a -> a.length == 4).map(UUIDUtil::uuidFromIntArray);
+    }
+
     /** 缺失模组实体时保留复活请求，避免按默认生物复活。 */
     @Nullable
     public EntityType<?> getEntityType() {
-        return BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.tryParse(entityType)).orElse(null);
+        Identifier id = Identifier.tryParse(entityType);
+        return id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
     }
 
     public static boolean matchesDimension(String saved, ResourceKey<Level> key) {

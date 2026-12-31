@@ -1,30 +1,21 @@
 package com.github.yzqdev.pethome.server.block;
 
-import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
-import com.github.yzqdev.pethome.PHConstants;
 import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.storage.PHWorldData;
+import com.github.yzqdev.pethome.pet.lifecycle.PetRespawnService;
+import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.storage.RespawnRequest;
-import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ProblemReporter;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-
 import javax.annotation.Nullable;
-import java.util.List;
-import java.util.function.Predicate;
 
 /**
  * 宠物床复活执行者：世界时间每天第 1 tick 检查本床的 {@link RespawnRequest}，
@@ -43,16 +34,8 @@ public class PetBedBlockEntity extends BlockEntity {
             return;
         }
         long time = level.getOverworldClockTime() % 24000L;
-        if (time == 1) {
-            PHWorldData data = PHWorldData.get(level);
-            if (data != null) {
-                List<RespawnRequest> requestList = data.getRespawnRequestsFor(level, pos);
-                for (RespawnRequest request : requestList) {
-                    if (addAndRemoveEntity(level, pos, state.getValue(PetBedBlock.FACING), request)) {
-                        data.removeRespawnRequest(request);
-                    }
-                }
-            }
+        if (time == 1 && level instanceof ServerLevel server) {
+            PetRespawnService.respawnAt(server, pos, state.getValue(PetBedBlock.FACING));
         }
     }
 
@@ -63,63 +46,7 @@ public class PetBedBlockEntity extends BlockEntity {
 
     /** 任意原因导致床被移除时的请求清理入口；不依赖 BlockEntity 实例仍存在。 */
     public static void removeAllRequestsFor(Level level, BlockPos pos, @Nullable Player message) {
-        PHWorldData data = PHWorldData.get(level);
-        if (data != null) {
-            List<RespawnRequest> requestList = data.getRespawnRequestsFor(level, pos);
-            for (RespawnRequest request : requestList) {
-                data.removeRespawnRequest(request);
-                if (message != null) {
-                    message.sendSystemMessage(Component.translatable("message.pet_home.goodbye", request.nametag()));
-                }
-            }
-        }
-    }
-
-    /** 单只宠物复活：create + load 完整 NBT（保住原 UUID/PetId/驯服数据）→ 满血/名字/按床朝向放置 → 停留态 → 生成实体并通知在线主人。类型不存在或非 LivingEntity 返回 false（请求保留）。 */
-    private static boolean addAndRemoveEntity(Level level, BlockPos pos, Direction dir, RespawnRequest request) {
-        EntityType<?> type = request.getEntityType();
-        if (type != null) {
-            Entity entity = type.create(level, EntitySpawnReason.TRIGGERED);
-            if (entity instanceof LivingEntity living) {
-                // 26.1: readAdditionalSaveData 为 protected，改用 TagValueInput + Entity#load
-                try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(living.problemPath(),  PHConstants.LOG)) {
-                    ValueInput input = TagValueInput.create(reporter, living.registryAccess(), request.entityData());
-                    living.load(input);
-                }
-                living.setPos(Vec3.upFromBottomCenterOf(pos, 0.8F));
-                living.setHealth(living.getMaxHealth());
-                if (!living.hasCustomName() && !request.nametag().isEmpty()) {
-                    living.setCustomName(Component.literal(request.nametag()));
-                }
-                switch (dir) {
-                    case NORTH:
-                        living.setYRot(180);
-                        break;
-                    case EAST:
-                        living.setYRot(-90);
-                        break;
-                    case SOUTH:
-                        living.setYRot(0);
-                        break;
-                    case WEST:
-                        living.setYRot(90);
-                        break;
-                }
-                if (living instanceof IComandableMob) {
-                    ((IComandableMob) living).setCommand(1);
-                }
-                if (living instanceof TamableAnimal) {
-                    ((TamableAnimal) living).setOrderedToSit(true);
-                }
-                if (!level.addFreshEntity(living)) return false;
-                Entity owner = TameableUtils.getOwnerOf(entity);
-                if (owner instanceof Player) {
-                    ((Player) owner).sendSystemMessage(Component.translatable("message.pet_home.respawn", entity.getName()));
-                }
-                return true;
-            }
-        }
-        return false;
+        if (level instanceof ServerLevel server) PetRespawnService.cancelAt(server, pos, message);
     }
 
     /** 床被拆后重置周边 10×5×10 格内绑定到本床的宠物：解绑其床坐标并通知主人。 */

@@ -98,6 +98,23 @@ public class PHWorldData extends SavedData {
         return respawns.at(level, pos);
     }
 
+    /** 拆床时立即清理最后一份请求对应的死亡档案。复活成功只消费请求，不走此路径。 */
+    public List<RespawnRequest> cancelRespawnsAt(ServerLevel level, BlockPos pos) {
+        List<RespawnRequest> cancelled = respawns.at(level, pos);
+        if (cancelled.isEmpty()) return cancelled;
+        Set<String> ended = new HashSet<>();
+        for (RespawnRequest request : cancelled) {
+            removeRespawnRequest(request);
+            request.entityId().filter(id -> !respawns.contains(id)).ifPresent(id -> ended.add(id.toString()));
+        }
+        if (!ended.isEmpty()) {
+            pets.entries().values().stream()
+                    .filter(pet -> !pet.alive() && !pet.inBall() && ended.contains(pet.entityUuid()))
+                    .map(PetRecord::petId).toList().forEach(this::removePetRecord);
+        }
+        return cancelled;
+    }
+
     public boolean hasRespawnRequestFor(UUID entityId) {
         return respawns.contains(entityId);
     }

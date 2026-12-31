@@ -7,6 +7,7 @@ import com.github.yzqdev.pethome.pet.lifecycle.PetRecordMaintenance;
 import com.github.yzqdev.pethome.compass.CompassService;
 import com.github.yzqdev.pethome.pet.identity.PetIdentity;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
+import com.github.yzqdev.pethome.pet.lifecycle.PetRespawnService;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.block.DrumBlock;
 import com.github.yzqdev.pethome.registry.PHBlockRegistry;
@@ -71,6 +72,7 @@ public final class PetHomeGameTests {
             Map.entry("pet_transfer", PetHomeGameTests::petTransfer),
             Map.entry("pet_records", PetHomeGameTests::petRecords),
             Map.entry("recall_ownership", PetHomeGameTests::recallOwnership),
+            Map.entry("pet_respawn", PetHomeGameTests::petRespawn),
             Map.entry("pet_bed", PetHomeGameTests::petBed),
             Map.entry("recall_ticket", PetHomeGameTests::recallTicket),
             Map.entry("pet_release_cleanup", PetHomeGameTests::petReleaseCleanup),
@@ -188,6 +190,38 @@ public final class PetHomeGameTests {
         wolf.setOwner(owner);
         PetRecallService.recallAllPets(owner);
         helper.assertTrue(wolf.distanceToSqr(owner) < 1, "Owner failed to recall wolf");
+        helper.succeed();
+    }
+
+    private static void petRespawn(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "bed_owner"));
+        var wolf = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        wolf.tame(owner);
+        var bed = wolf.blockPosition();
+        TameableUtils.setPetBedPos(wolf, bed);
+        PetLifecycleService.onJoin(wolf);
+        UUID petId = PetIdentity.getPetId(wolf);
+        UUID entityId = wolf.getUUID();
+        var data = PHWorldData.get(level);
+        var pending = new RecallQueue.Request(petId, owner.getUUID(), entityId, 100L, true);
+        data.recalls().offer(pending);
+        PetLifecycleService.onPetDeath(wolf);
+        helper.assertTrue(!data.recalls().current(pending) && !data.getPetRecord(petId).alive()
+                && data.hasRespawnRequestFor(entityId), "Death lost request or left a pending recall");
+        PetRespawnService.respawnAt(level, bed, Direction.NORTH);
+        helper.assertTrue(data.hasRespawnRequestFor(entityId), "Duplicate spawn consumed request");
+        wolf.discard();
+        PetRespawnService.respawnAt(level, bed, Direction.NORTH);
+        var restored = (net.minecraft.world.entity.LivingEntity) level.getEntity(entityId);
+        helper.assertTrue(restored != null && petId.equals(PetIdentity.getPetId(restored))
+                && data.getPetRecord(petId).alive() && !data.hasRespawnRequestFor(entityId)
+                && owner.getUUID().equals(TameableUtils.getOwnerUUIDOf(restored)), "Bed lost pet identity or owner");
+        PetLifecycleService.onPetDeath(restored);
+        restored.discard();
+        PetBedBlockEntity.removeAllRequestsFor(level, bed, null);
+        helper.assertTrue(!data.hasRespawnRequestFor(entityId) && data.getPetRecord(petId) == null,
+                "Removed bed kept pending pet");
         helper.succeed();
     }
 

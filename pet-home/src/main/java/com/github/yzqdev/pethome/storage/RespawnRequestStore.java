@@ -1,7 +1,6 @@
 package com.github.yzqdev.pethome.storage;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.level.Level;
 
 import java.util.*;
@@ -19,7 +18,7 @@ final class RespawnRequestStore {
     void add(RespawnRequest request) {
         requests.add(request);
         byBed.computeIfAbsent(request.bedPosition().immutable(), ignored -> new ArrayList<>()).add(request);
-        entityId(request).ifPresent(id -> byEntity.merge(id, 1, Integer::sum));
+        request.entityId().ifPresent(id -> byEntity.merge(id, 1, Integer::sum));
     }
 
     boolean remove(RespawnRequest request) {
@@ -27,13 +26,8 @@ final class RespawnRequestStore {
         var atBed = byBed.get(request.bedPosition());
         atBed.remove(request);
         if (atBed.isEmpty()) byBed.remove(request.bedPosition());
-        entityId(request).ifPresent(id -> byEntity.computeIfPresent(id, (key, n) -> n == 1 ? null : n - 1));
+        request.entityId().ifPresent(id -> byEntity.computeIfPresent(id, (key, n) -> n == 1 ? null : n - 1));
         return true;
-    }
-
-    static Optional<UUID> entityId(RespawnRequest request) {
-        return request.entityData().getIntArray("UUID")
-                .filter(a -> a.length == 4).map(UUIDUtil::uuidFromIntArray);
     }
 
     boolean contains(UUID entityId) {
