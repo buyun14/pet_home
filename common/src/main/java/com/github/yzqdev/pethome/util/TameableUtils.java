@@ -233,7 +233,7 @@ public class TameableUtils {
         UtilityEffects.xpTransfer(living);
     }
 
-    /** rejuvenation 附魔：宠物受伤后用 3 格内经验球回血，溢出经验按 26.1 方式（discard 后重建剩余值经验球）退回。 */
+    /** rejuvenation 附魔：按缺失生命消耗附近的经验，保留合并球中未用完的经验。 */
     public static void absorbExpOrbs(LivingEntity living) {
         CombatEffects.absorbExpOrbs(living);
     }

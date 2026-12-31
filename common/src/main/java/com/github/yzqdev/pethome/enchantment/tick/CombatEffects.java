@@ -151,37 +151,21 @@ public final class CombatEffects {
     }
 
     public static void absorbExpOrbs(LivingEntity living) {
-        if (living.getHealth() < living.getMaxHealth() && !living.level().isClientSide()) {
-            for (ExperienceOrb experienceorb : living.level().getEntitiesOfClass(ExperienceOrb.class, living.getBoundingBox().inflate(3D))) {
-                if (living.getHealth() >= living.getMaxHealth()) {
-                    break;
-                }
-                Vec3 vec3 = new Vec3(living.getX() - experienceorb.getX(), living.getY() + (double) living.getEyeHeight() / 2.0D - experienceorb.getY(), living.getZ() - experienceorb.getZ());
-                double d0 = vec3.lengthSqr();
-                if (d0 < 2.0D) {
-                    if (!living.isDeadOrDying()) {
-
-                        float h = living.getHealth() + experienceorb.getValue();
-                        living.setHealth(h);
-
-                        if (h - living.getMaxHealth() > 0) {
-                            // 26.1: ExperienceOrb#setValue 已私有，改为用剩余经验重建经验球
-                            int leftover = (int) Math.floor(h - living.getMaxHealth());
-                            experienceorb.discard();
-                            if (leftover > 0 && living.level() instanceof ServerLevel serverLevel) {
-                                serverLevel.addFreshEntity(new ExperienceOrb(living.level(), experienceorb.getX(), experienceorb.getY(), experienceorb.getZ(), leftover));
-                            }
-                            break;
-                        } else {
-                            experienceorb.discard();
-                        }
-                    }
-
-                }
-                if (d0 < 64.0D) {
-                    double d1 = 1.0D - Math.sqrt(d0) / 8.0D;
-                    experienceorb.setDeltaMovement(experienceorb.getDeltaMovement().add(vec3.normalize().scale(d1 * d1 * 0.5D)));
-                }
+        if (!(living.level() instanceof ServerLevel level) || living.isDeadOrDying()
+                || living.getHealth() >= living.getMaxHealth()) return;
+        Vec3 target = living.position().add(0, living.getEyeHeight() / 2.0D, 0);
+        for (ExperienceOrb orb : level.getEntitiesOfClass(ExperienceOrb.class, living.getBoundingBox().inflate(3D))) {
+            float missing = living.getMaxHealth() - living.getHealth();
+            if (missing <= 0) break;
+            Vec3 delta = target.subtract(orb.position());
+            double distance = delta.lengthSqr();
+            if (distance < 2.0D) {
+                // 延续旧版按整数经验结算的规则，最后不足一点的生命也消耗一点经验。
+                int used = ExperienceOrbStack.take(orb, Mth.ceil(missing));
+                if (used > 0) living.setHealth(living.getHealth() + used);
+            } else if (distance < 64.0D) {
+                double force = 1.0D - Math.sqrt(distance) / 8.0D;
+                orb.setDeltaMovement(orb.getDeltaMovement().add(delta.normalize().scale(force * force * 0.5D)));
             }
         }
     }

@@ -51,6 +51,11 @@ public class FabricGameTests {
     }
 
     @GameTest
+    public void mechanicsExperience(GameTestHelper helper) {
+        PetMechanicsGameTests.experience(helper);
+    }
+
+    @GameTest
     public void mechanicsShield(GameTestHelper helper) {
         PetMechanicsGameTests.shield(helper);
     }

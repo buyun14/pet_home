@@ -18,11 +18,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.equine.SkeletonHorse;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
@@ -34,6 +36,8 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -161,6 +165,54 @@ final class PetMechanicsGameTests {
         } finally {
             board.removePlayerTeam(team);
         }
+        helper.succeed();
+    }
+
+    private static ExperienceOrb mergedOrb(GameTestHelper helper, Mob pet, int value, int count) {
+        var level = helper.getLevel();
+        var orb = new ExperienceOrb(level, pet.getX(), pet.getY(), pet.getZ(), value);
+        // 读取原版已有存档格式，避免依赖随机合并或用待测访问器构造输入。
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        orb.saveWithoutId(output);
+        var saved = output.buildResult();
+        saved.putInt("Count", count);
+        orb.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        helper.assertTrue(level.addFreshEntity(orb), "Could not spawn merged orb");
+        return orb;
+    }
+
+    static void experience(GameTestHelper helper) {
+        var owner = helper.makeMockPlayer(GameType.SURVIVAL);
+        var wolf = helper.spawn(EntityTypes.WOLF, 1, 1, 1);
+        var orb = mergedOrb(helper, wolf, 3, 5);
+        TameableUtils.xpTransfer(wolf);
+        helper.assertTrue(!orb.isRemoved(), "Missing owner consumed XP");
+        wolf.tame(owner);
+        TameableUtils.xpTransfer(wolf);
+        TameableUtils.xpTransfer(wolf);
+        helper.assertTrue(orb.isRemoved() && owner.totalExperience == 15, "Expected 5 x 3 XP exactly once");
+
+        var healing = mergedOrb(helper, wolf, 3, 5);
+        wolf.setHealth(wolf.getMaxHealth() - 6);
+        TameableUtils.absorbExpOrbs(wolf);
+        helper.assertTrue(wolf.getHealth() == wolf.getMaxHealth() && !healing.isRemoved(),
+                "Whole units should remain in the original orb");
+        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, wolf.registryAccess());
+        healing.saveWithoutId(output);
+        helper.assertTrue(output.buildResult().getIntOr("Count", 0) == 3 && healing.getValue() == 3,
+                "Wrong saved remainder after healing");
+        wolf.setHealth(wolf.getMaxHealth() - 3.5F);
+        TameableUtils.absorbExpOrbs(wolf);
+        TameableUtils.absorbExpOrbs(wolf);
+        helper.assertTrue(wolf.getHealth() == wolf.getMaxHealth(), "Partial unit failed to heal");
+        TameableUtils.xpTransfer(wolf);
+        helper.assertTrue(owner.totalExperience == 20, "Expected 5 XP left after healing 6 + 3.5 HP");
+
+        var small = mergedOrb(helper, wolf, 1, 2);
+        wolf.setHealth(wolf.getMaxHealth() - 4);
+        TameableUtils.absorbExpOrbs(wolf);
+        helper.assertTrue(small.isRemoved() && wolf.getHealth() == wolf.getMaxHealth() - 2,
+                "Insufficient XP should heal exactly two HP");
         helper.succeed();
     }
 

@@ -17,6 +17,7 @@
     "CatMixin",
     "EntityMixin",
     "EntityInvoker",
+    "ExperienceOrbMixin",
     "FishingHookMixin",
     "FloatGoalMixin",
     "FollowOwnerGoalMixin",

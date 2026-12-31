@@ -11,7 +11,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
@@ -161,22 +160,6 @@ public final class UtilityEffects {
     }
 
     public static void xpTransfer(LivingEntity living) {
-        for (ExperienceOrb experienceorb : living.level().getEntitiesOfClass(ExperienceOrb.class, living.getBoundingBox().inflate(3D))) {
-
-            Vec3 vec3 = new Vec3(living.getX() - experienceorb.getX(), living.getY() + (double) living.getEyeHeight() / 2.0D - experienceorb.getY(), living.getZ() - experienceorb.getZ());
-            double d0 = vec3.lengthSqr();
-            if (d0 < 2.0D) {
-                Entity owner = TameableUtils.getOwnerOf(living);
-                if (owner instanceof Player player) {
-                    player.giveExperiencePoints(experienceorb.getValue());
-                }
-                experienceorb.discard();
-
-            }
-            if (d0 < 64.0D) {
-                double d1 = 1.0D - Math.sqrt(d0) / 8.0D;
-                experienceorb.setDeltaMovement(experienceorb.getDeltaMovement().add(vec3.normalize().scale(d1 * d1 * 0.5D)));
-            }
-        }
+        if (living.level() instanceof ServerLevel level) ExperienceTransfer.collect(level, living, 3.0, false);
     }
 }

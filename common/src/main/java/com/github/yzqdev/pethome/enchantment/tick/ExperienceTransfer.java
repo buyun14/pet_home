@@ -5,6 +5,7 @@ import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +25,7 @@ public final class ExperienceTransfer {
         for (ServerPlayer player : players) {
             AABB area = player.getBoundingBox().inflate(10.0);
             for (Mob pet : world.getEntitiesOfClass(Mob.class, area, ExperienceTransfer::canCollect)) {
-                if (seen == null || seen.add(pet)) collect(world, pet);
+                if (seen == null || seen.add(pet)) collect(world, pet, 10.0, true);
             }
         }
     }
@@ -36,9 +37,10 @@ public final class ExperienceTransfer {
                 && TameableUtils.isTamed(pet);
     }
 
-    private static void collect(ServerLevel world, Mob pet) {
-        var orbs = world.getEntitiesOfClass(ExperienceOrb.class, pet.getBoundingBox().inflate(10.0));
-        if (orbs.isEmpty() || !(TameableUtils.getOwnerOf(pet) instanceof Player player)) return;
+    static void collect(ServerLevel world, LivingEntity pet, double radius, boolean seek) {
+        if (!(TameableUtils.getOwnerOf(pet) instanceof Player player)) return;
+        var orbs = world.getEntitiesOfClass(ExperienceOrb.class, pet.getBoundingBox().inflate(radius));
+        if (orbs.isEmpty()) return;
 
         Vec3 targetPos = pet.position().add(0, pet.getEyeHeight() / 2.0D, 0);
         ExperienceOrb follow = null;
@@ -48,8 +50,8 @@ public final class ExperienceTransfer {
             double distSqr = vec3.lengthSqr();
 
             if (distSqr < 2.0D) {
-                player.giveExperiencePoints(orb.getValue());
-                orb.discard();
+                int amount = ExperienceOrbStack.take(orb, Integer.MAX_VALUE - Math.max(0, player.totalExperience));
+                if (amount > 0) player.giveExperiencePoints(amount);
                 continue;
             }
 
@@ -60,9 +62,9 @@ public final class ExperienceTransfer {
             }
             if (follow == null) follow = orb;
         }
-        if (follow != null) {
-            pet.getLookControl().setLookAt(follow, 30.0F, 30.0F);
-            pet.getNavigation().moveTo(follow, 1.2D);
+        if (seek && follow != null && pet instanceof Mob mob) {
+            mob.getLookControl().setLookAt(follow, 30.0F, 30.0F);
+            mob.getNavigation().moveTo(follow, 1.2D);
         }
     }
 }

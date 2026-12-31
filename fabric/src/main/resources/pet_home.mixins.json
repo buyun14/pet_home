@@ -23,6 +23,7 @@
     "DroppedItemMixin",
     "EntityInvoker",
     "EntityMixin",
+    "ExperienceOrbMixin",
     "ExplosionMixin",
     "FishingHookMixin",
     "FloatGoalMixin",
