@@ -4,6 +4,7 @@ import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.server.entity.ChainLightningEntity;
 import com.github.yzqdev.pethome.server.entity.FeatherEntity;
 import com.github.yzqdev.pethome.server.entity.FollowingJukeboxEntity;
+import com.github.yzqdev.pethome.platform.NeoForgeGiantBubble;
 import com.github.yzqdev.pethome.server.entity.GiantBubbleEntity;
 import com.github.yzqdev.pethome.server.entity.HighlightedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.NetEntity;
@@ -23,7 +24,7 @@ public class PHEntityRegistry {
 
     public static final DeferredRegister<EntityType<?>> DEF_REG = DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, PetHomeMod.MODID);
     public static final DeferredHolder<EntityType<?>, EntityType<ChainLightningEntity>> CHAIN_LIGHTNING = DEF_REG.register("chain_lightning", () -> build(EntityType.Builder.of(ChainLightningEntity::new, MobCategory.MISC).sized(0.5F, 0.5F).fireImmune(), "chain_lightning"));
-    public static final DeferredHolder<EntityType<?>, EntityType<GiantBubbleEntity>> GIANT_BUBBLE = DEF_REG.register("giant_bubble", () -> build(EntityType.Builder.of(GiantBubbleEntity::new, MobCategory.MISC).sized(1.2F, 1.8F).fireImmune(), "giant_bubble"));
+    public static final DeferredHolder<EntityType<?>, EntityType<GiantBubbleEntity>> GIANT_BUBBLE = DEF_REG.register("giant_bubble", () -> build(EntityType.Builder.<GiantBubbleEntity>of(NeoForgeGiantBubble::new, MobCategory.MISC).sized(1.2F, 1.8F).fireImmune(), "giant_bubble"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PsychicWallEntity>> PSYCHIC_WALL = DEF_REG.register("psychic_wall", () -> build(EntityType.Builder.of(PsychicWallEntity::new, MobCategory.MISC).sized(1F, 1F).fireImmune(), "psychic_wall"));
     public static final DeferredHolder<EntityType<?>, EntityType<HighlightedBlockEntity>> HIGHLIGHTED_BLOCK = DEF_REG.register("highlighted_block", () -> build(EntityType.Builder.of(HighlightedBlockEntity::new, MobCategory.MISC).sized(1.0F, 1.0F).fireImmune(), "highlighted_block"));

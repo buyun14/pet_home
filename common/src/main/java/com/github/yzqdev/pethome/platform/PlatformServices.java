@@ -20,4 +20,7 @@ public abstract class PlatformServices {
     public abstract boolean isModLoaded(String modId);
     public abstract PlatformNetwork network();
     public abstract PlatformChunkTickets tickets();
+    public abstract PlatformPetData data();
+    public abstract PlatformConfig config();
+    public abstract PlatformRegistry registry();
 }

@@ -6,7 +6,7 @@ import com.github.yzqdev.pethome.server.item.DeedOfOwnershipItem;
 import com.github.yzqdev.pethome.server.item.FeatherOnAStickItem;
 import com.github.yzqdev.pethome.server.item.FreedomBellItem;
 import com.github.yzqdev.pethome.server.item.InventoryOnlyItem;
-import com.github.yzqdev.pethome.server.item.NetItem;
+import com.github.yzqdev.pethome.platform.NeoForgeNetItem;
 import com.github.yzqdev.pethome.server.item.NetLauncherItem;
 import com.github.yzqdev.pethome.server.item.PetCompassItem;
 import com.github.yzqdev.pethome.server.item.RottenAppleItem;
@@ -33,7 +33,7 @@ public class PHItemRegistry {
     public static final DeferredItem<Item> WHISTLE = DEF_REG.registerItem("whistle", WhistleItem::new, () -> new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> FREEDOM_BELL = DEF_REG.registerItem("freedom_bell", FreedomBellItem::new, () -> new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> PET_COMPASS = DEF_REG.registerItem("pet_compass", PetCompassItem::new, () -> new Item.Properties().stacksTo(1));
-    public static final DeferredItem<Item> NET_ITEM = DEF_REG.registerItem("net", props -> new NetItem(Type.EMPTY, props), Item.Properties::new);
-    public static final DeferredItem<Item> NET_HAS_ITEM = DEF_REG.registerItem("net_has_item", props -> new NetItem(Type.HAS_MOB, props), Item.Properties::new);
+    public static final DeferredItem<Item> NET_ITEM = DEF_REG.registerItem("net", props -> new NeoForgeNetItem(Type.EMPTY, props), Item.Properties::new);
+    public static final DeferredItem<Item> NET_HAS_ITEM = DEF_REG.registerItem("net_has_item", props -> new NeoForgeNetItem(Type.HAS_MOB, props), Item.Properties::new);
     public static final DeferredItem<Item> NET_LAUNCHER_ITEM = DEF_REG.registerItem("net_launcher", NetLauncherItem::new, () -> new Item.Properties().durability(60).enchantable(14));
 }

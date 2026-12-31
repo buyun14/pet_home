@@ -4,6 +4,9 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class NeoForgePlatform extends PlatformServices {
+    private final PlatformPetData data = new NeoForgePetData();
+    private final PlatformConfig config = new NeoForgeConfig();
+    private final PlatformRegistry registry = new NeoForgeRegistry();
     private final PlatformNetwork network = PacketDistributor::sendToPlayer;
     private final PlatformChunkTickets tickets = new NeoForgeChunkTickets();
 
@@ -20,5 +23,20 @@ public final class NeoForgePlatform extends PlatformServices {
     @Override
     public PlatformChunkTickets tickets() {
         return tickets;
+    }
+
+    @Override
+    public PlatformPetData data() {
+        return data;
+    }
+
+    @Override
+    public PlatformConfig config() {
+        return config;
+    }
+
+    @Override
+    public PlatformRegistry registry() {
+        return registry;
     }
 }
