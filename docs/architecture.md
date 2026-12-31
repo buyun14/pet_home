@@ -38,10 +38,11 @@
 | 注册对象和资源键 | `registry/`、`lang/`、`loot/` | 运行时不导入 `datagen`。附魔、交易生成分别在 `EnchantmentBootstrap` 和 `VillagerTradeBootstrap` |
 | 实体身份 | `pet/identity/PetIdentity` | 只读查询用 `getPetId`。收存前调用 `PetLifecycleService.beforeCapture`，保证序列化结果包含永久身份 |
 | 转让、放生、死亡及收存 | `pet/lifecycle/PetLifecycleService` | 事件和物品负责交互、确认与物品消耗。档案变更由服务端执行 |
-| 宠物床 | `pet/lifecycle/PetRespawnService` | 复活成功才消费请求。拆床走取消路径，仅清理已无请求的死亡档案 |
+| 住所与复活 | `pet/PetResidence`、`pet/lifecycle/PetRespawnService` | 实体附件保存床位，关闭复活仍可登记住所。复活成功后消费请求，拆床仅清理已无请求的死亡档案 |
 | 存档与索引 | `storage/PHWorldData` | 通过写入方法替换不可变的 `PetRecord` 快照，同时维护索引和脏标记 |
-| 罗盘 | `compass/CompassService` | 检查手持物品、归属和配置。先由 `PetRecordMaintenance` 核实旧档及容器位置，再由 `CompassQuery` 只读生成列表 |
-| 召回 | `recall/PetRecallService`、`RecallQueue`、`ChunkLoader` | 罗盘与哨子共享移动逻辑。执行前重新校验目标与主人，哨子保留独立开关语义 |
+| 罗盘 | `compass/CompassService`、`CompassQuery`、`CompassTracking` | 服务端检查手持物、归属和配置，按主人核实档案。筛选在本地完成，追踪仅同步单个目标的变化 |
+| 灯笼 | `recall/lantern/LanternService`、`Rescue` | 装卸时按主人登记灯笼。满足停留条件后按宠物床选择最近的可用灯，救援完成前复核归属、指令、床位、方块实例和红石 |
+| 召回 | `recall/PetRecallService`、`RecallQueue`、`RecallBudget`、`SafePetPlacement` | 罗盘优先于批量请求，哨子只集合跟随者。所有召回和连接传送共用每刻移动额度及落点检查 |
 | 附魔读写 | `enchantment/PetEnchantmentService`、`PetEnchantmentAttributes` | 整表替换一次，更新属性。旧调用仍可通过 `TameableUtils` 访问 |
 | 实体交互 | `interaction/PetInteractionService` | 依次处理生物球、转化、喂食与装备、契约与铃铛、兔子指令。返回 `PASS` 时保留原版处理 |
 | 伤害 | `server/event/EntityHurtHandler`、`enchantment/combat/` | 友伤保护先于防御。防御取消事件后跳过攻击效果。伤害计算前后分别处理暴力和受击反馈 |
@@ -53,8 +54,17 @@
 - `PetHomeData.StoredPetEnchantments` 的条目沿用字符串 `id` 和短整型 `lvl`。保留 `HasPetCollar`、`CollarSwapCooldown` 以及属性修饰符 ID。物品上的附魔书优先读取 `STORED_ENCHANTMENTS`，为空时兼容旧的 `ENCHANTMENTS`。
 - 继续通过主世界的 `pet_home:pet_home_world_data` 保存 `PetRecords`、`RespawnList`、`LanternList`。各维度共用同一份数据。
 - 宠物附件中的 `PetHomeData.PetId` 是永久 UUID 字符串。档案中的 `entityUuid` 用于定位当前实体，`ballUuid` 用于定位收存容器。不要把这些标识相互替换。
-- 缺少 `inBall`、`ballUuid`、`ballKind` 时分别采用 `false`、空字符串、`recall`。旧灯笼请求缺少 `Dimension` 时使用主世界。宠物床同时接受维度 ID 与旧的 `ResourceKey.toString()`。
-- 主人、床坐标和复活实体 UUID 索引由存档内容重建。临时召回队列仅属于当前主世界，读档时为空。只有宠物床和灯笼的持久请求会跨重启保留。
+- 缺少 `inBall`、`ballUuid`、`ballKind` 时分别采用 `false`、空字符串、`recall`。可选的 `home` 与 `command` 默认无住所快照和未知指令（`-1`），加载宠物时从实体补齐。宠物床兼容维度 ID 与旧的 `ResourceKey.toString()`。
+- 旧灯笼请求的 `Dimension` 缺省为主世界，`Paused` 缺省为 `false`。缺少 `PlacerUUID` 的旧灯保持未认领状态。区块加载触发的实体加入事件不会直接清空救援请求。
+- 主人、床坐标和实体 UUID 索引从存档重建。复活、走失和手动暂停跨重启保留。追踪、排队、重试计时和票据预算只属于当前服务器会话。
+
+## 召回与服务器负载
+
+主世界统一推进队列。默认哨子只查本维度 128 格内已加载的跟随者。灯笼没有独立 Tick，按在线主人每 10 刻错峰检查，一次最多查看 16 条走失记录。每位主人至多进行一次救援，失败后依次等待 30 秒、2 分钟、10 分钟。手动优先救援不会绕过归属和床位检查。
+
+未加载的来源区块先异步检查地形是否已生成，按维度及区块合并临时票据。默认最多占用 4 个来源，每刻最多开始一次探测、签发一张新票据和执行两次移动。停止续期后票据自动过期。落点仅查询已加载的目标区域，失败时保留宠物。
+
+两端读取相同的召回选项，NeoForge 使用顶层键，Fabric 使用 `[general]`。预设只改动两项罗盘传送开关、哨子范围与加载开关、灯笼跨维度开关和床复活开关。
 
 ## 扩展附魔与事件
 

@@ -22,17 +22,21 @@ Equip your pet with an enchanted **Collar Tag**. Applying a pet enchantment book
 
 The [Chinese player guide](docs/guide.md) lists all 43 enchantments, their sources and conflicts.
 
-### Items & blocks
-- **Pet Bed** (16 colors): home for your pets, remembers where they belong.
-- **Wayward Lantern**: pets that are far away or unloaded will be teleported back next to the lantern.
-- **Feather on a Stick**: works like a fishing rod, but reels your pets in.
-- **Net / Net Launcher**: capture mobs and release them where you want. The launcher's capture mode consumes an empty Net.
-- **Deed of Ownership**: transfers pet ownership (releasing is now done via **Freedom Bell**).
-- **Freedom Bell**: release your own pet with double-click confirmation.
-- **Pet Compass**: view all of your pets, their status and coordinates, and recall or teleport to them.
-- **Whistle**: batch-recall your pets to your side.
-- **Command Drum**: broadcasts sit / follow / wander to nearby pets, redstone controllable.
-- **Rotten Apple / Sinister Carrot**: mob conversion items, see above.
+### Traveling with pets
+
+| Goal | What to use |
+| --- | --- |
+| Find a pet | Filter the **Pet Compass** list and track one pet. Hold the compass to see its direction and coordinates. Unloaded pets show their last known location. |
+| Move together | Use the **Command Drum** to tell your pets to follow, stay or wander. The **Whistle** gathers loaded followers within 128 blocks in your dimension by default. |
+| Carry a pet | Capture it with a **Net** or **Net Launcher**. The launcher consumes an empty Net. Use the filled Net on a block to release your pet. It stays there until you change its orders. |
+| Set a home | Guide a pet onto a **Pet Bed** with a **Feather on a Stick**. The bed remains its home even when respawning is disabled. |
+| Recover a lost follower | Place your own **Wayward Lantern** within 16 blocks of its bed. By default, stay within 32 blocks of the lantern for 5 seconds to bring lost pets back to their beds. |
+
+Followers can get lost when their chunks unload. Use the compass to prioritize or pause a rescue. Overlapping lanterns share one rescue per pet. Redstone power pauses a lantern. A rescued pet stays near its bed. If there is no safe landing, the lantern retries later.
+
+Sneak-use an unclaimed lantern with an empty hand to claim it after an upgrade. Do the same on your own lantern to help lost pets without beds. The lantern checks old home data before moving a pet.
+
+Use a **Deed of Ownership** to transfer a pet or confirm twice with a **Freedom Bell** to release it.
 
 ### Animal Tamer villager
 Animal Tamers offer pet supplies and random pet enchantment books across five trade levels.
@@ -45,6 +49,14 @@ Configure protection for owners, pets, young animals and teammates independently
 | --- | --- | --- |
 | NeoForge | Config button in the mod list | `config/pet_home-common.toml` |
 | Fabric | `/pet_home_config` | `config/pet_home.toml` |
+
+Choose a recall preset to fill in the options once. You can adjust each setting individually. Upgrades preserve existing teleport and respawn switches. Server settings apply in multiplayer. An optional home radius encourages idle wandering pets to walk back toward a loaded bed. It is off by default.
+
+| Preset | Compass teleport | Whistle | Lantern | Bed respawn |
+| --- | --- | --- | --- | --- |
+| Convenient | Both directions | All dimensions, can load lost followers | Cross-dimension | On |
+| Survival | Off | Same dimension, 128 blocks | Cross-dimension | On |
+| Hardcore | Off | Same dimension, 32 blocks | Same dimension | Off |
 
 Pet Home runs without Citadel. It integrates with [Jade](https://modrinth.com/mod/jade) to display pet owners and commands, and supports [Touhou Little Maid](https://modrinth.com/mod/touhou-little-maid).
 
@@ -62,6 +74,7 @@ Install one JAR from `neoforge/build/libs/` or `fabric/build/libs/` for your loa
 | `./gradlew clean build` | Build for Minecraft 26.3 and NeoForge 26.3.0.119 in `neoforge/build/libs/` |
 | `./gradlew --no-configuration-cache -PenableFabric=true :fabric:build :fabric:runGameTest` | Build Fabric 26.3 and run server tests |
 | `./gradlew :neoforge:runGameTestServer` | Run the server regression suite in a separate test world |
+| `./gradlew --no-configuration-cache -PenableFabric=true -PclientTests=true :fabric:runClientGameTest` | Test presets, tracking and rescue controls in a temporary world |
 | `./gradlew :neoforge:runClient` | Check screens and rendering in the development client |
 | `./gradlew :neoforge:runData` | Regenerate recipes, loot, tags, translations and models |
 
