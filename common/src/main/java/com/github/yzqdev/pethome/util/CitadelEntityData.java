@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.util;
 
+import com.github.yzqdev.pethome.platform.PlatformPetData;
 import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.enchantment.PetEnchantCache;
 import net.minecraft.nbt.CompoundTag;
@@ -13,6 +14,7 @@ import javax.annotation.Nullable;
  * 纯读且需引用比对时用 {@link #getExistingCitadelTagOrNull}。
  */
 public class CitadelEntityData {
+    private static final PlatformPetData DATA = PlatformServices.get().data();
 
 
     /**
@@ -25,7 +27,7 @@ public class CitadelEntityData {
 
     /** 取挂载实例本体（未挂附件返回空 tag，但不写入附件）；不得修改返回对象。 */
     public static CompoundTag getCitadelTag(LivingEntity entity) {
-        CompoundTag tag = PlatformServices.get().data().existing(entity);
+        CompoundTag tag = DATA.existing(entity);
         return tag == null ? new CompoundTag() : tag;
     }
 
@@ -33,7 +35,7 @@ public class CitadelEntityData {
     /** 只读路径：返回当前挂载实例（不拷贝），可能为 {@code null}。供 {@link PetEnchantCache} 做引用比对与缓存查询，调用方不得修改。 */
     @Nullable
     public static CompoundTag getExistingCitadelTagOrNull(LivingEntity entity) {
-        return PlatformServices.get().data().existing(entity);
+        return DATA.existing(entity);
     }
 
     /**
@@ -43,10 +45,10 @@ public class CitadelEntityData {
      * 换实例后 {@link PetEnchantCache} 会复核附魔列表，仅当列表内容变化时重新解析。
      */
     public static void setCitadelTag(LivingEntity entity, CompoundTag tag) {
-        CompoundTag current = PlatformServices.get().data().existing(entity);
+        CompoundTag current = DATA.existing(entity);
         if (current != null && current.equals(tag)) {
             return;
         }
-        PlatformServices.get().data().replace(entity, tag);
+        DATA.replace(entity, tag);
     }
 }

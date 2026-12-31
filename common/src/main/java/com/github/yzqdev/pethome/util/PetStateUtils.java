@@ -30,9 +30,7 @@ final class PetStateUtils {
     }
 
     static void setBlazingProtectionCooldown(LivingEntity enchanted, int time) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-        tag.putInt(PetDataKeys.BLAZING_PROTECTION_COOLDOWN, time);
-        PetDataSync.sync(enchanted, tag);
+        PetDataSync.setTimer(enchanted, PetDataKeys.BLAZING_PROTECTION_COOLDOWN, time);
     }
 
     static void setBlazingProtectionBars(LivingEntity enchanted, int time) {
@@ -89,9 +87,7 @@ final class PetStateUtils {
     }
 
     static void setPsychicWallCooldown(LivingEntity enchanted, int time) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-        tag.putInt(PetDataKeys.PSYCHIC_WALL_COOLDOWN, time);
-        PetDataSync.sync(enchanted, tag);
+        PetDataSync.setTimer(enchanted, PetDataKeys.PSYCHIC_WALL_COOLDOWN, time);
     }
 
     /** 暗影手/引力共用目标槽：存目标实体 id（-1 无），读写都经 citadel tag 同步给客户端渲染。 */
@@ -121,9 +117,7 @@ final class PetStateUtils {
     }
 
     static void setIntimidationCooldown(LivingEntity enchanted, int time) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-        tag.putInt(PetDataKeys.INTIMIDATION_COOLDOWN, time);
-        PetDataSync.sync(enchanted, tag);
+        PetDataSync.setTimer(enchanted, PetDataKeys.INTIMIDATION_COOLDOWN, time);
     }
 
     /** immunity_frame 剩余无敌 tick（EntityInvulnerabilityCheck 消费）；未戴该附魔恒 0。 */
@@ -137,9 +131,7 @@ final class PetStateUtils {
 
     static void setImmuneTime(LivingEntity enchanted, int time) {
         if (PetEnchantmentService.hasEnchant(enchanted, PHEnchantments.IMMUNITY_FRAME)) {
-            CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-            tag.putInt(PetDataKeys.IMMUNITY_TIME_TAG, time);
-            PetDataSync.sync(enchanted, tag);
+            PetDataSync.setTimer(enchanted, PetDataKeys.IMMUNITY_TIME_TAG, time);
         }
     }
 
@@ -187,9 +179,7 @@ final class PetStateUtils {
     }
 
     static void setShadowPunchCooldown(LivingEntity enchanted, int time) {
-        CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(enchanted);
-        tag.putInt(PetDataKeys.SHADOW_PUNCH_COOLDOWN, time);
-        PetDataSync.sync(enchanted, tag);
+        PetDataSync.setTimer(enchanted, PetDataKeys.SHADOW_PUNCH_COOLDOWN, time);
     }
 
     /** 每只暗影手的出拳进度（0..10，数组按附魔等级对应各只手）；同步到客户端供 {@code ClientGameEvents.shadowPunchRenderData} 插值。 */

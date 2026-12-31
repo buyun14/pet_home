@@ -46,7 +46,14 @@ final class EnchantmentGameTests {
         helper.assertTrue(levels.size() == 2 && levels.get(Identifier.parse("other:spell")) == 4
                 && TameableUtils.getEnchantLevel(wolf, PHEnchantments.TOUGH) == 2, "Old enchant keys or duplicate levels changed");
         helper.assertTrue(original.equals(CitadelEntityData.getCitadelTag(wolf)), "Read rewrote old tag");
+        var before = CitadelEntityData.getCitadelTag(wolf);
         TameableUtils.setPsychicWallCooldown(wolf, 23);
+        var after = CitadelEntityData.getCitadelTag(wolf);
+        helper.assertTrue(before != after && original.equals(before)
+                && before.get("StoredPetEnchantments") == after.get("StoredPetEnchantments"),
+                "Timer changed the previous snapshot or copied the enchantment list");
+        TameableUtils.setPsychicWallCooldown(wolf, 23);
+        helper.assertTrue(CitadelEntityData.getCitadelTag(wolf) == after, "Unchanged timer replaced the attachment");
         helper.assertTrue(levels == TameableUtils.getEnchants(wolf), "Cooldown reparsed the enchants");
 
         var enchants = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
@@ -57,6 +64,7 @@ final class EnchantmentGameTests {
         TameableUtils.addEnchant(wolf, enchants.toImmutable());
         helper.assertTrue(armor.hasModifier(id) && armor.getModifier(id).amount() == 3
                 && TameableUtils.getEnchantLevel(wolf, PHEnchantments.TOUGH) == 1, "Attribute or cache not replaced");
+        helper.assertTrue(original.equals(before), "Replacing enchantments mutated an earlier timer snapshot");
         var updated = CitadelEntityData.getCitadelTag(wolf);
         helper.assertTrue(updated.getStringOr("PetId", "").equals(original.getStringOr("PetId", "missing"))
                 && updated.getIntOr("CollarSwapCooldown", 0) == 20 && updated.getBooleanOr("HasPetCollar", false)

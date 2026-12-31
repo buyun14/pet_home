@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.enchantment;
 
+import com.github.yzqdev.pethome.platform.PlatformPetData;
 import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.util.PetDataSync;
@@ -21,13 +22,13 @@ import javax.annotation.Nullable;
 
 /** 统一读取附魔快照、替换附魔列表和应用属性。没有附魔键时不分配附件。 */
 public final class PetEnchantmentService {
+    private static final PlatformPetData DATA = PlatformServices.get().data();
     private PetEnchantmentService() {}
 
     public static PetEnchantCache lookup(LivingEntity entity) {
-        var data = PlatformServices.get().data();
-        CompoundTag live = data.existing(entity);
+        CompoundTag live = DATA.existing(entity);
         if (live == null || !live.contains(TameableUtils.ENCHANTMENT_TAG)) return PetEnchantCache.EMPTY;
-        PetEnchantCache cache = data.enchantCache(entity);
+        PetEnchantCache cache = DATA.enchantCache(entity);
         cache.refresh(live);
         return cache;
     }
