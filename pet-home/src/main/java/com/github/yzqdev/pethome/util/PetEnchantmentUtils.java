@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.util;
 
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;

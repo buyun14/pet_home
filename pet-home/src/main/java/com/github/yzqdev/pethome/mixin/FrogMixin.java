@@ -11,7 +11,7 @@ import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.server.entity.IFrog;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.util.TameableUtils;
-import com.github.yzqdev.pethome.server.misc.PHTagRegistry;
+import com.github.yzqdev.pethome.registry.PHTagRegistry;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;

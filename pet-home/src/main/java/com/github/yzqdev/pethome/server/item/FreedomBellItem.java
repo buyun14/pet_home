@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.server.item;
 
-import com.github.yzqdev.pethome.datagen.LangDefinition;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

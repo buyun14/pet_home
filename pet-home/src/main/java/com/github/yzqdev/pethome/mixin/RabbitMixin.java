@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.mixin;
 
-import com.github.yzqdev.pethome.datagen.LangDefinition;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.server.NbtKeys;
 
 import com.github.yzqdev.pethome.util.IComandableMob;

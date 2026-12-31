@@ -1,8 +1,8 @@
 package com.github.yzqdev.pethome.server.entity;
 
 
-import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
-import com.github.yzqdev.pethome.server.misc.PHSoundRegistry;
+import com.github.yzqdev.pethome.registry.PHParticleRegistry;
+import com.github.yzqdev.pethome.registry.PHSoundRegistry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;

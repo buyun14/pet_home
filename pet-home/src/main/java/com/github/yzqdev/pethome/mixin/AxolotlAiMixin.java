@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.mixin;
 
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
-import com.github.yzqdev.pethome.server.entity.PHActivityRegistry;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHActivityRegistry;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import com.github.yzqdev.pethome.server.entity.ai.AmphibianFollowOwnerBehavior;

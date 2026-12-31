@@ -4,7 +4,7 @@ package com.github.yzqdev.pethome.server.block;
 
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.TameableUtils;
-import com.github.yzqdev.pethome.server.misc.PHSoundRegistry;
+import com.github.yzqdev.pethome.registry.PHSoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;

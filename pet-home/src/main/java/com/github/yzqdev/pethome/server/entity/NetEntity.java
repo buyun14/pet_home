@@ -1,7 +1,8 @@
 package com.github.yzqdev.pethome.server.entity;
 
+import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.github.yzqdev.pethome.server.item.NetItem;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import javax.annotation.Nonnull;
 import net.minecraft.core.BlockPos;

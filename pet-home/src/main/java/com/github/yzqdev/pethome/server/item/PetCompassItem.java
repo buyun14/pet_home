@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.server.item;
 
-import com.github.yzqdev.pethome.datagen.LangDefinition;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.network.PetCompassOpenPacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;

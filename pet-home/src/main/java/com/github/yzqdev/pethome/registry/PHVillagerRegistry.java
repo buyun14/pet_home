@@ -1,11 +1,7 @@
-package com.github.yzqdev.pethome.server.entity;
-
+package com.github.yzqdev.pethome.registry;
 
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.datagen.LangDefinition;
-import com.github.yzqdev.pethome.datagen.PHVillagerTrade;
-import com.github.yzqdev.pethome.server.misc.PHPOIRegistry;
-import com.github.yzqdev.pethome.server.misc.PHSoundRegistry;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.google.common.collect.ImmutableSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;

@@ -1,9 +1,9 @@
 package com.github.yzqdev.pethome.server.entity;
 
 
-import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
+import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import com.github.yzqdev.pethome.util.PHAttachments;
-import com.github.yzqdev.pethome.server.misc.PHSoundRegistry;
+import com.github.yzqdev.pethome.registry.PHSoundRegistry;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;

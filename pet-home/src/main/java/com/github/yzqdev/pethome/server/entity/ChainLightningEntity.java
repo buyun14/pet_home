@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.server.entity;
 
+import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;

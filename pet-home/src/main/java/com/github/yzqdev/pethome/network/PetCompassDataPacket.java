@@ -2,7 +2,7 @@ package com.github.yzqdev.pethome.network;
 
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.client.PetCompassScreen;
-import com.github.yzqdev.pethome.datagen.LangDefinition;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;

@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.datagen;
 
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.PetHomeMod;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;

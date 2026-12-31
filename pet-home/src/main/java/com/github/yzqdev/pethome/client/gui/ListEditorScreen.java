@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.client.gui;
 
-import com.github.yzqdev.pethome.datagen.LangDefinition;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;

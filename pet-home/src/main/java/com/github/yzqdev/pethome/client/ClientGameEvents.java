@@ -4,7 +4,7 @@ import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.client.particle.*;
 import com.github.yzqdev.pethome.client.render.OreColorRegistry;
 import com.github.yzqdev.pethome.server.entity.HighlightedBlockEntity;
-import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
+import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;

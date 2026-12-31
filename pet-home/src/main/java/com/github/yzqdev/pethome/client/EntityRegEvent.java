@@ -3,7 +3,7 @@ package com.github.yzqdev.pethome.client;
 import com.github.yzqdev.pethome.PHModLogger;
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.client.render.*;
-import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
+import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;

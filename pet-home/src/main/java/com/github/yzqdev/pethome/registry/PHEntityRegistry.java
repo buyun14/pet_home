@@ -1,7 +1,14 @@
-package com.github.yzqdev.pethome.server.entity;
-
+package com.github.yzqdev.pethome.registry;
 
 import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.server.entity.ChainLightningEntity;
+import com.github.yzqdev.pethome.server.entity.FeatherEntity;
+import com.github.yzqdev.pethome.server.entity.FollowingJukeboxEntity;
+import com.github.yzqdev.pethome.server.entity.GiantBubbleEntity;
+import com.github.yzqdev.pethome.server.entity.HighlightedBlockEntity;
+import com.github.yzqdev.pethome.server.entity.NetEntity;
+import com.github.yzqdev.pethome.server.entity.PsychicWallEntity;
+import com.github.yzqdev.pethome.server.entity.RecallBallEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -11,7 +18,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-
 
 public class PHEntityRegistry {
 

@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.datagen;
 
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.server.misc.PHPOIRegistry;
+import com.github.yzqdev.pethome.registry.PHPOIRegistry;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.PoiTypeTagsProvider;
@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
-import static com.github.yzqdev.pethome.server.misc.PHPOIRegistry.getBeds;
+import static com.github.yzqdev.pethome.registry.PHPOIRegistry.getBeds;
 
 public class PHPoiTagProvider extends PoiTypeTagsProvider {
     public PHPoiTagProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {

@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.datagen;
 
-import com.github.yzqdev.pethome.server.block.PHBlockRegistry;
+import com.github.yzqdev.pethome.registry.PHBlockRegistry;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;

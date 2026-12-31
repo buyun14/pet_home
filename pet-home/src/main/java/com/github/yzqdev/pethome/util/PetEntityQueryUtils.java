@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.util;
 
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;

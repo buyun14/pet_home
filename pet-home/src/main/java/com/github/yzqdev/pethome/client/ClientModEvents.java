@@ -2,7 +2,7 @@ package com.github.yzqdev.pethome.client;
 
 
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
+import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.github.yzqdev.pethome.util.ClientMobTooltip;
 import com.github.yzqdev.pethome.util.ItemMobTooltip;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;

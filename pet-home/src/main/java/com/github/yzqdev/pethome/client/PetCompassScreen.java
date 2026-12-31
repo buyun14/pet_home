@@ -4,7 +4,7 @@ import com.github.yzqdev.pethome.client.compass.CompassEntry;
 import com.github.yzqdev.pethome.client.compass.CompassListRenderer;
 import com.github.yzqdev.pethome.client.compass.CompassListState;
 import com.github.yzqdev.pethome.client.compass.CompassPacket;
-import com.github.yzqdev.pethome.datagen.LangDefinition;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;

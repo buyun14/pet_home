@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.server.entity;
 
 import com.github.yzqdev.pethome.client.ClientGameEvents;
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.NbtKeys;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import java.util.UUID;

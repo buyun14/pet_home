@@ -1,7 +1,9 @@
 package com.github.yzqdev.pethome.datagen;
 
+import com.github.yzqdev.pethome.lang.LangDefinition;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.enchantment.Enchantment;

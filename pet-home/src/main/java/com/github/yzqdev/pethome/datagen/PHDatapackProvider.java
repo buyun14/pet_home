@@ -19,10 +19,10 @@ final class PHDatapackProvider {
         var output = event.getGenerator().getPackOutput();
         var namespaces = Set.of(PetHomeMod.MODID);
         var world = new RegistrySetBuilder()
-                .add(Registries.ENCHANTMENT, PHEnchantments::bootstrap)
+                .add(Registries.ENCHANTMENT, EnchantmentBootstrap::bootstrap)
                 .add(Registries.DAMAGE_TYPE, DamageTypeModifier::bootstrap)
-                .add(Registries.VILLAGER_TRADE, PHVillagerTrade::bootstrapVillagerTrade)
-                .add(Registries.TRADE_SET, PHVillagerTrade::bootstrapTradeSet);
+                .add(Registries.VILLAGER_TRADE, VillagerTradeBootstrap::bootstrapVillagerTrade)
+                .add(Registries.TRADE_SET, VillagerTradeBootstrap::bootstrapTradeSet);
         var lookup = event.addProvider(DatapackBuiltinEntriesProvider.forWorldLayer(
                 output, "Pet Home world", event.getWorldLookupProvider(), world, namespaces)).getRegistryProvider();
 

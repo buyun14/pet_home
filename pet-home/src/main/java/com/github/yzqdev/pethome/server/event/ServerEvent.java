@@ -1,16 +1,17 @@
 package com.github.yzqdev.pethome.server.event;
 
+import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
 import com.github.yzqdev.pethome.util.ChunkLoader;
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.mixin.ArrowAccessor;
-import com.github.yzqdev.pethome.server.PHDataComponents;
+import com.github.yzqdev.pethome.registry.PHDataComponents;
 import com.github.yzqdev.pethome.server.block.PetBedBlock;
 import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.*;
 import com.github.yzqdev.pethome.server.item.NetItem;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.server.item.Type;
 import com.github.yzqdev.pethome.server.misc.*;
 import com.github.yzqdev.pethome.PHModLogger;

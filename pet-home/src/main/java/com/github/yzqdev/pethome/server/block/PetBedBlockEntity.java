@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.server.block;
 
-
+import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.PHConstants;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.server.misc.PHWorldData;

@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.server.entity;
 
+import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.TameableUtils;

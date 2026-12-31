@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.server.item;
 
 import net.minecraft.world.item.component.SwingAnimation;
-import com.github.yzqdev.pethome.datagen.LangDefinition;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.server.misc.PetCompassTeleport;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;

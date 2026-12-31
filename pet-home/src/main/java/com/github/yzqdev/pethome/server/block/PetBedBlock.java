@@ -1,8 +1,9 @@
 package com.github.yzqdev.pethome.server.block;
 
+import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
-import com.github.yzqdev.pethome.server.misc.PHTagRegistry;
+import com.github.yzqdev.pethome.registry.PHParticleRegistry;
+import com.github.yzqdev.pethome.registry.PHTagRegistry;
 import com.github.yzqdev.pethome.util.TameableUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

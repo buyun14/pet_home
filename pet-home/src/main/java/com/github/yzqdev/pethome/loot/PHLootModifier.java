@@ -1,7 +1,6 @@
-package com.github.yzqdev.pethome.datagen.loot;
+package com.github.yzqdev.pethome.loot;
 
-
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -28,7 +27,7 @@ public class PHLootModifier extends LootModifier {
 
     private final PHLootType lootType;
 
-    protected PHLootModifier(java.util.Optional<Holder<LootItemCondition>> conditionsIn, int priority, PHLootType lootType) {
+    public PHLootModifier(java.util.Optional<Holder<LootItemCondition>> conditionsIn, int priority, PHLootType lootType) {
         super(conditionsIn, priority);
         this.lootType = lootType;
     }

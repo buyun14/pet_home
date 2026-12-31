@@ -1,9 +1,8 @@
-package com.github.yzqdev.pethome.datagen.loot;
+package com.github.yzqdev.pethome.loot;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import java.util.function.DoubleSupplier;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.enchantment.Enchantment;

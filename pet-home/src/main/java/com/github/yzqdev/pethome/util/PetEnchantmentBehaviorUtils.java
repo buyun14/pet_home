@@ -1,8 +1,8 @@
 package com.github.yzqdev.pethome.util;
 
 import com.github.yzqdev.pethome.server.entity.HighlightedBlockEntity;
-import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
-import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
+import com.github.yzqdev.pethome.registry.PHEntityRegistry;
+import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;

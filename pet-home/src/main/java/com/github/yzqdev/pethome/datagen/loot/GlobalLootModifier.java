@@ -1,5 +1,7 @@
 package com.github.yzqdev.pethome.datagen.loot;
 
+import com.github.yzqdev.pethome.loot.PHLootModifier;
+import com.github.yzqdev.pethome.loot.PHLootType;
 import com.github.yzqdev.pethome.PetHomeMod;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;

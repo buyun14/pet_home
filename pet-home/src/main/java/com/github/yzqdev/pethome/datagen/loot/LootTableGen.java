@@ -1,28 +1,25 @@
 package com.github.yzqdev.pethome.datagen.loot;
 
+import com.github.yzqdev.pethome.registry.PHLootRegistry;
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.datagen.PHTags;
 import com.github.yzqdev.pethome.server.block.DyeColors;
-import com.github.yzqdev.pethome.server.block.PHBlockRegistry;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHBlockRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.loot.LootTableSubProvider;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.Holder;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -37,9 +34,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class LootTableGen {
-    public static final ResourceKey<LootTable> PET_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(PetHomeMod.MODID, "chests/petshop_chest"));
-    public static final ResourceKey<LootTable> PET_PROTECTION_TABLE = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(PetHomeMod.MODID, "chests/pet_protection_loot"));
 
+    public static final ResourceKey<LootTable> PET_PROTECTION_TABLE = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(PetHomeMod.MODID, "chests/pet_protection_loot"));
 
     public record ChestLootTables(LootTableSubProvider.Context provider) implements LootTableSubProvider {
         private Holder<Enchantment> getEnchantment(ResourceKey<Enchantment> key) {
@@ -57,7 +53,7 @@ public class LootTableGen {
 
             ));
 
-            provider.accept(PET_LOOT_TABLE, LootTable.lootTable()
+            provider.accept(PHLootRegistry.PET_LOOT_TABLE, LootTable.lootTable()
                     .withPool(LootPool.lootPool()
                             .name("rotten_apple")
                             .setRolls(ContextIntProviders.exactly(1))
@@ -94,7 +90,6 @@ public class LootTableGen {
                             .add(LootItem.lootTableItem(Items.AXOLOTL_BUCKET).setWeight(1)).add(LootItem.lootTableItem(Items.TADPOLE_BUCKET).setWeight(2)).add(LootItem.lootTableItem(Items.EMERALD).setWeight(3).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2))))
                             .add(LootItem.lootTableItem(Items.CARROT).setWeight(4).apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, 2))))
 
-
                     ));
 
         }
@@ -104,7 +99,6 @@ public class LootTableGen {
             return LootItem.lootTableItem(item).setWeight(weight).apply(new SetEnchantmentsFunction.Builder(true).withEnchantment(enchantment, ContextIntProviders.between(1, maxLevel)));
         }
     }
-
 
     public static class BlockLootTables extends BlockLootSubProvider {
         public final Set<Block> knownBlocks = new HashSet<>();

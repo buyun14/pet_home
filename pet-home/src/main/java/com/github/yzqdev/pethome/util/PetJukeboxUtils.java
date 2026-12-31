@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.util;
 
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.NbtKeys;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;

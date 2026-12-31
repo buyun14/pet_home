@@ -1,7 +1,18 @@
-package com.github.yzqdev.pethome.server.item;
-
+package com.github.yzqdev.pethome.registry;
 
 import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.server.item.CollarTagItem;
+import com.github.yzqdev.pethome.server.item.DeedOfOwnershipItem;
+import com.github.yzqdev.pethome.server.item.FeatherOnAStickItem;
+import com.github.yzqdev.pethome.server.item.FreedomBellItem;
+import com.github.yzqdev.pethome.server.item.InventoryOnlyItem;
+import com.github.yzqdev.pethome.server.item.NetItem;
+import com.github.yzqdev.pethome.server.item.NetLauncherItem;
+import com.github.yzqdev.pethome.server.item.PetCompassItem;
+import com.github.yzqdev.pethome.server.item.RottenAppleItem;
+import com.github.yzqdev.pethome.server.item.SinisterCarrotItem;
+import com.github.yzqdev.pethome.server.item.Type;
+import com.github.yzqdev.pethome.server.item.WhistleItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;

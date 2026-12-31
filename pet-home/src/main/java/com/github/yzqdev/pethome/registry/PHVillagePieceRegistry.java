@@ -1,11 +1,11 @@
-package com.github.yzqdev.pethome.worldgen;
+package com.github.yzqdev.pethome.registry;
 
 import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.worldgen.PetshopStructurePoolElement;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-
 
 public class PHVillagePieceRegistry {
 

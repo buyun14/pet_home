@@ -2,7 +2,7 @@ package com.github.yzqdev.pethome.client.render;
 
 import com.github.yzqdev.pethome.client.render.state.FeatherRenderState;
 import com.github.yzqdev.pethome.server.entity.FeatherEntity;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;

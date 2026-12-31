@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.server.block;
 
-
+import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.PHModLogger;
 import com.github.yzqdev.pethome.server.misc.LanternRequest;
 import com.github.yzqdev.pethome.server.misc.PHWorldData;

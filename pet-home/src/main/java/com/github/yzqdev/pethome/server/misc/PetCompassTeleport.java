@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.server.misc;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.datagen.LangDefinition;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.server.entity.RecallBallEntity;
 import com.github.yzqdev.pethome.util.ChunkLoader;
 import com.github.yzqdev.pethome.util.TameableUtils;

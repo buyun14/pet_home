@@ -1,11 +1,10 @@
-package com.github.yzqdev.pethome.server.entity;
+package com.github.yzqdev.pethome.registry;
 
 import com.github.yzqdev.pethome.PetHomeMod;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.schedule.Activity;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-
 
 public class PHActivityRegistry {
 

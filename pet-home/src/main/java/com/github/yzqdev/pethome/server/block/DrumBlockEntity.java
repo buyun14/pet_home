@@ -1,5 +1,6 @@
 package com.github.yzqdev.pethome.server.block;
 
+import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
 import com.github.yzqdev.pethome.server.NbtKeys;
 
 import net.minecraft.core.BlockPos;

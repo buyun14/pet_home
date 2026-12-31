@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.mixin;
 
 import com.github.yzqdev.pethome.server.entity.FeatherEntity;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;

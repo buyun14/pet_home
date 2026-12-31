@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.server.item;
 
-import com.github.yzqdev.pethome.datagen.LangDefinition;
-import com.github.yzqdev.pethome.server.PHDataComponents;
+import com.github.yzqdev.pethome.lang.LangDefinition;
+import com.github.yzqdev.pethome.registry.PHDataComponents;
 import com.github.yzqdev.pethome.server.entity.NetEntity;
 import java.util.function.Consumer;
 import javax.annotation.Nonnull;

@@ -1,7 +1,8 @@
 package com.github.yzqdev.pethome.worldgen;
 
-import com.github.yzqdev.pethome.datagen.loot.LootTableGen;
-import com.github.yzqdev.pethome.server.misc.PHTagRegistry;
+import com.github.yzqdev.pethome.registry.PHLootRegistry;
+import com.github.yzqdev.pethome.registry.PHVillagePieceRegistry;
+import com.github.yzqdev.pethome.registry.PHTagRegistry;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -107,7 +108,7 @@ public class PetshopStructurePoolElement extends LegacySinglePoolElement {
             case "petshop_chest" -> {
                 levelAccessor.setBlock(structureBlockInfo.pos(), Blocks.AIR.defaultBlockState(), 2);
 
-                RandomizableContainer.setBlockEntityLootTable(levelAccessor, random, structureBlockInfo.pos().below(), LootTableGen.PET_LOOT_TABLE);
+                RandomizableContainer.setBlockEntityLootTable(levelAccessor, random, structureBlockInfo.pos().below(), PHLootRegistry.PET_LOOT_TABLE);
             }
             case "petshop_cage_0" -> {
                 spawnCage(levelAccessor, structureBlockInfo, 1 + random.nextInt(2), random, lists.cage0());

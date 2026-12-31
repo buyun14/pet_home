@@ -1,8 +1,11 @@
-package com.github.yzqdev.pethome.server.block;
+package com.github.yzqdev.pethome.registry;
 
 import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.server.block.DrumBlock;
+import com.github.yzqdev.pethome.server.block.DyeColors;
+import com.github.yzqdev.pethome.server.block.PetBedBlock;
+import com.github.yzqdev.pethome.server.block.WaywardLanternBlock;
 import com.github.yzqdev.pethome.server.item.PHBlockItem;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
 import com.github.yzqdev.pethome.server.item.PetbedItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -23,10 +26,8 @@ public class PHBlockRegistry {
     public static final EnumMap<DyeColor, DeferredHolder<Item, PetbedItem>> PetBedItems = new EnumMap<>(DyeColor.class);
     public static final EnumMap<DyeColor, DeferredHolder<Block, Block>> PET_BED_BLOCKS = new EnumMap<>(DyeColor.class);
 
-
     public static final DeferredHolder<Block, Block> WAYWARD_LANTERN = registerBlockAndItem("wayward_lantern",
             WaywardLanternBlock::new, WaywardLanternBlock::makeProperties);
-
 
     public static final DeferredHolder<Block, Block> DRUM = DEF_REG.registerBlock("drum", DrumBlock::new, DrumBlock::makeProperties);
     public static final DeferredItem<Item> DRUM_ITEM = PHItemRegistry.DEF_REG.registerItem("drum",

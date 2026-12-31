@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.network;
 
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.datagen.LangDefinition;
+import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.server.misc.PetCompassTracker;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;

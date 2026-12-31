@@ -1,4 +1,4 @@
-package com.github.yzqdev.pethome.datagen;
+package com.github.yzqdev.pethome.lang;
 
 import com.github.yzqdev.pethome.PetHomeMod;
 

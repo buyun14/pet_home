@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.datagen;
 
-import com.github.yzqdev.pethome.server.block.PHBlockRegistry;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHBlockRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;

@@ -1,8 +1,8 @@
 package com.github.yzqdev.pethome.datagen;
 
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.server.block.PHBlockRegistry;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHBlockRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.world.item.crafting.Recipe;

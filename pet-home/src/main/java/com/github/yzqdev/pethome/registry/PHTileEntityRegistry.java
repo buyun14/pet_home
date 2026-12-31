@@ -1,12 +1,14 @@
-package com.github.yzqdev.pethome.server.block;
+package com.github.yzqdev.pethome.registry;
 
 import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.server.block.DrumBlockEntity;
+import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
+import com.github.yzqdev.pethome.server.block.WaywardLanternBlockEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-
 
 public class PHTileEntityRegistry {
 

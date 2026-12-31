@@ -1,6 +1,7 @@
 package com.github.yzqdev.pethome.server.block;
 
-import com.github.yzqdev.pethome.server.misc.PHParticleRegistry;
+import com.github.yzqdev.pethome.registry.PHTileEntityRegistry;
+import com.github.yzqdev.pethome.registry.PHParticleRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;

@@ -1,14 +1,14 @@
 package com.github.yzqdev.pethome;
 
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.block.DrumBlock;
-import com.github.yzqdev.pethome.server.block.PHBlockRegistry;
+import com.github.yzqdev.pethome.registry.PHBlockRegistry;
 import com.github.yzqdev.pethome.server.block.PetBedBlockEntity;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.server.entity.NetEntity;
-import com.github.yzqdev.pethome.server.entity.PHEntityRegistry;
+import com.github.yzqdev.pethome.registry.PHEntityRegistry;
 import com.github.yzqdev.pethome.server.item.NetItem;
-import com.github.yzqdev.pethome.server.item.PHItemRegistry;
+import com.github.yzqdev.pethome.registry.PHItemRegistry;
 import com.github.yzqdev.pethome.server.misc.LanternRequest;
 import com.github.yzqdev.pethome.server.misc.PHWorldData;
 import com.github.yzqdev.pethome.server.misc.PetCompassTeleport;

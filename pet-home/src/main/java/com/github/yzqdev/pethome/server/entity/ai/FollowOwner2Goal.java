@@ -3,7 +3,7 @@ package com.github.yzqdev.pethome.server.entity.ai;
 
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.PetHomeConfig;
-import com.github.yzqdev.pethome.datagen.PHEnchantments;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.entity.ModifiedToBeTameable;
 import com.github.yzqdev.pethome.util.TameableUtils;
 

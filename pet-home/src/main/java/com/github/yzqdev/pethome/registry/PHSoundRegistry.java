@@ -1,4 +1,4 @@
-package com.github.yzqdev.pethome.server.misc;
+package com.github.yzqdev.pethome.registry;
 
 import com.github.yzqdev.pethome.PetHomeMod;
 import net.minecraft.core.registries.BuiltInRegistries;
