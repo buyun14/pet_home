@@ -71,10 +71,12 @@ final class PetOwnershipUtils {
         if (tameable instanceof IComandableMob commandableMob) {
             if (PlatformServices.get().config().trinaryCommandSystem()) {
                 // 三态指令编号：0 = 游走，1 = 停留，2 = 跟随
-                return commandableMob.getCommand() == PetDataKeys.COMMAND_FOLLOW;
+                return commandableMob.getCommand() == PetDataKeys.COMMAND_FOLLOW
+                        && (!(tameable instanceof TamableAnimal animal) || !animal.isOrderedToSit());
             }
             // 未启用三态：原版语义下「未停留」即为跟随
-            return !(tameable instanceof TamableAnimal animal) || !animal.isOrderedToSit();
+            return tameable instanceof TamableAnimal animal ? !animal.isOrderedToSit()
+                    : commandableMob.getCommand() == PetDataKeys.COMMAND_FOLLOW;
         }
         // 第三方宠物兼容（alexs mobs 等）：它们的 *Command 编号与本模组三态编号不同（1 = 跟随）
         int foreignCommand = readForeignCommand(tameable);

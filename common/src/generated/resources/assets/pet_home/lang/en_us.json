@@ -211,14 +211,16 @@
   "message.pet_home.pet_compass.status_wrong_dim": "Status: in another dimension",
   "message.pet_home.pet_compass.teleported": "Teleported to your pet",
   "message.pet_home.pet_compass.title": "Pet Compass",
+  "message.pet_home.pet_compass.unsafe": "No safe landing nearby. Teleport cancelled.",
   "message.pet_home.release_confirm": "Use the Freedom Bell on %s again to confirm release",
   "message.pet_home.released": "Released %s",
   "message.pet_home.remove_respawn": "Removed respawn bed of %s",
   "message.pet_home.respawn": "%s has respawned at its bed",
   "message.pet_home.set_owner": "%s is now the owner of %s",
   "message.pet_home.wayward_lantern_return": "%s has found its way to a nearby Wayward Lantern",
-  "message.pet_home.whistle_none": "No pets to recall",
-  "message.pet_home.whistle_summary": "Whistled: %s pet(s) recalled or recall queued",
+  "message.pet_home.whistle_lost": "Missing followers? Check your compass or return to a Wayward Lantern.",
+  "message.pet_home.whistle_none": "No following pets in range",
+  "message.pet_home.whistle_summary": "Gathering %s following pet(s), including queued recalls",
   "notif.friendlyfire.protected": "The %s is protected. Crouch to bypass.",
   "pet_home.configuration.animal_tamer_villager": "Animal Tamer",
   "pet_home.configuration.blazing_protection_loot_chance": "Blazing Shield book chance",
@@ -414,5 +416,5 @@
   "tooltips.pet_home.substitute_rotten_apple.desc": "Turns your horse or an unowned horse into a zombie horse.",
   "tooltips.pet_home.substitute_sinister_carrot.desc": "Turns your rabbit into a killer bunny or a zombie horse into a skeleton horse. Only owners can convert owned pets.",
   "tooltips.pet_home.wayward_lantern.desc": "[Place near you, pets that get unloaded far away will be teleported back to the lantern]",
-  "tooltips.pet_home.whistle.desc": "[Right-click to recall all your pets]"
+  "tooltips.pet_home.whistle.desc": "[Gather following pets. Staying and wandering pets are left in place.]"
 }

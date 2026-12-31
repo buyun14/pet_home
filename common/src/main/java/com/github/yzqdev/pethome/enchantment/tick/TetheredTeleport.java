@@ -1,74 +1,68 @@
 package com.github.yzqdev.pethome.enchantment.tick;
 
+import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
+import com.github.yzqdev.pethome.pet.identity.PetIdentity;
+import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.recall.PetRecallService;
+import com.github.yzqdev.pethome.recall.SafePetPlacement;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
+import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.util.TameableUtils;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.UUID;
-import java.util.function.Predicate;
 
-/** 同维度直接跟随，跨维度请求在主世界统一处理。 */
+/** 等主人实际抵达再跟随。仅使用已加载的实体，正常卸载则交给灯笼。 */
 public final class TetheredTeleport {
-    private TetheredTeleport() {}
+    private record Follow(UUID owner, UUID petId, ResourceKey<Level> destination, long deadline) {}
+    private final LinkedHashMap<UUID, Follow> pending = new LinkedHashMap<>();
 
-    private record TeleportingPet(Entity entity, ServerLevel targetLevel, UUID ownerUUID) {}
-
-    private static final List<TeleportingPet> teleportingPets = new ArrayList<>();
-
-    public static void clear() {
-        teleportingPets.clear();
-    }
-
-    public static void tick() {
-        if (teleportingPets.isEmpty()) return;
-        var pending = List.copyOf(teleportingPets);
-        teleportingPets.clear();
-        for (var request : pending) {
-            Entity pet = request.entity();
-            ServerLevel destination = request.targetLevel();
-            Player owner = destination.getPlayerByUUID(request.ownerUUID());
-            if (owner == null || !pet.isAlive() || !TameableUtils.isPetOf(owner, pet)) continue;
-            Vec3 safe = PetRecallService.findSafeSpot(destination, pet, owner.position());
-            Entity arrived = pet.teleport(new TeleportTransition(destination, safe, Vec3.ZERO,
-                    pet.getYRot(), pet.getXRot(), TeleportTransition.DO_NOTHING));
-            if (arrived != null) {
-                arrived.fallDistance = 0;
-                arrived.setPortalCooldown();
-            }
+    public static void teleportNearbyPets(Player owner, Vec3 fromPos, Vec3 toPos, Level fromLevel, Level toLevel) {
+        if (fromLevel.isClientSide() || owner.isSpectator() || !owner.isAlive()) return;
+        PHWorldData data = PHWorldData.get(fromLevel);
+        if (data == null) return;
+        var area = AABB.ofSize(fromPos, 40, 40, 40);
+        for (Mob pet : fromLevel.getEntitiesOfClass(Mob.class, area, animal ->
+                TameableUtils.isPetOf(owner, animal) && PetRecallService.canMove(animal)
+                        && TameableUtils.isValidTeleporter(owner, animal))) {
+            data.followers().pending.put(pet.getUUID(), new Follow(owner.getUUID(), PetIdentity.ensurePetId(pet),
+                    toLevel.dimension(), fromLevel.getGameTime() + 100));
         }
     }
 
-    /** 筛选 owner 的 {@code isValidTeleporter} 宠物，同维度安全点直传（打 PORTAL 票据），跨维度进 {@link #teleportingPets} 队列。 */
-    public static void teleportNearbyPets(Player owner, Vec3 fromPos, Vec3 toPos, Level fromLevel, Level toLevel) {
-        double dist = 20;
-        boolean removeAndReadd = fromLevel.dimension() != toLevel.dimension();
-        Predicate<Entity> enchantedPet = (animal) -> animal instanceof Mob && TameableUtils.isPetOf(owner, animal) && TameableUtils.isValidTeleporter(owner, (Mob) animal);
-        for (Mob entity : fromLevel.getEntitiesOfClass(Mob.class, new AABB(fromPos.x - dist, fromPos.y - dist, fromPos.z - dist, fromPos.x + dist, fromPos.y + dist, fromPos.z + dist), EntitySelector.NO_SPECTATORS.and(enchantedPet))) {
-            if (removeAndReadd) {
-                // toLevel 来自 server.getLevel()，跨维度时必为 ServerLevel
-                teleportingPets.add(new TeleportingPet(entity, (ServerLevel) toLevel, owner.getUUID()));
-            } else {
-                Vec3 safe = PetRecallService.findSafeSpot((ServerLevel) toLevel, entity, toPos);
-                entity.fallDistance = 0.0F;
-                ChunkPos chunkpos = ChunkPos.containing(BlockPos.containing(safe));
-                ServerLevel entityLevel = (ServerLevel) entity.level();
-                entityLevel.getChunkSource().addTicketWithRadius(TicketType.PORTAL, chunkpos, 0);
-                entity.level().getChunk(chunkpos.x(), chunkpos.z());
-                entity.teleportTo(safe.x, safe.y, safe.z);
-                entity.setPortalCooldown();
+    public void tick(MinecraftServer server, PHWorldData data, long time) {
+        int size = Math.min(pending.size(), 32);
+        for (int i = 0; i < size; i++) {
+            var entry = pending.pollFirstEntry();
+            var req = entry.getValue();
+            var owner = server.getPlayerList().getPlayer(req.owner());
+            if (owner == null || !owner.isAlive() || owner.isSpectator() || time > req.deadline()
+                    || data.recalls().contains(req.petId())) continue;
+            var target = owner.level().getEntityInAnyDimension(entry.getKey());
+            if (!(target instanceof Mob pet) || !req.petId().equals(PetIdentity.getPetId(pet))
+                    || !TameableUtils.isPetOf(owner, pet) || !PetRecallService.canMove(pet)
+                    || !TameableUtils.shouldUnloadToLantern(pet)
+                    || !PetEnchantmentService.hasEnchant(pet, PHEnchantments.TETHERED_TELEPORT)) continue;
+            if (owner.level().dimension() != req.destination()) continue;
+            if (pet.level() == owner.level() && pet.distanceToSqr(owner) < 4) continue;
+            if (!data.budget().tryMove(time, PlatformServices.get().config().recallSettings().recallTransfersPerTick())) {
+                pending.put(entry.getKey(), req);
+                break;
+            }
+            Vec3 safe = SafePetPlacement.find(owner.level(), pet, owner.blockPosition());
+            var lost = data.getLanternRequest(pet.getUUID());
+            if (safe != null && PetRecallService.transfer(pet, owner.level(), safe) instanceof Mob arrived) {
+                arrived.setPortalCooldown();
+                if (lost != null) data.removeLanternRequest(lost);
+                PetLifecycleService.updateRecord(arrived);
             }
         }
     }

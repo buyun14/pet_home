@@ -3,10 +3,9 @@ package com.github.yzqdev.pethome.pet;
 import com.github.yzqdev.pethome.compass.CompassService;
 import com.github.yzqdev.pethome.enchantment.PetEnchantmentService;
 import com.github.yzqdev.pethome.enchantment.tick.ExperienceTransfer;
-import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
+import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.interaction.OwnershipItems;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
-import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.recall.PetRecallService;
 import com.github.yzqdev.pethome.server.misc.CollarTickTracker;
 import com.github.yzqdev.pethome.server.misc.DrunkEffect;
@@ -32,16 +31,18 @@ public final class PetTicks {
     public static void afterLevelTick(ServerLevel level) {
         CollarTickTracker.tick(level);
         long time = level.getGameTime();
-        if (level.dimension() == Level.OVERWORLD && time % ChunkLoader.REFRESH_INTERVAL == 0) {
-            PetRecallService.processRecallQueue(level.getServer(), time, CompassService::refresh);
+        if (level.dimension() == Level.OVERWORLD) {
+            var data = PHWorldData.get(level);
+            if (data != null) {
+                data.followers().tick(level.getServer(), data, time);
+                if (!data.recalls().isEmpty()) PetRecallService.processRecallQueue(level.getServer(), time, CompassService::refresh);
+            }
         }
         if (time % 10 != 0) return;
         ExperienceTransfer.tick(level);
-        if (level.dimension() == Level.OVERWORLD) TetheredTeleport.tick();
     }
 
     public static void serverStopped() {
-        TetheredTeleport.clear();
         CollarTickTracker.clear();
         OwnershipItems.clearPendingReleases();
     }

@@ -16,6 +16,8 @@ public class PHZhLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add(LangDefinition.message("whistle_lost"), "有随行宠物失散，可使用罗盘查看或回家用迷途灯笼救援");
+        add(LangDefinition.message("pet_compass.unsafe"), "附近没有安全落点，传送已取消");
         add("config.pet_home.recall.whistleRange", "宠物哨范围");
         add("config.pet_home.recall.whistleRange.tooltip", "同维度的集合距离，0 表示不限制距离。");
         add("config.pet_home.recall.whistleLoadChunks", "宠物哨远程救援");
@@ -62,11 +64,11 @@ public class PHZhLangProvider extends LanguageProvider {
         add(LangDefinition.ITEM_PET_COMPASS, "宠物罗盘");
         add(LangDefinition.TOOLTIP_PET_COMPASS_DESC, "[右键打开宠物列表]");
         add(LangDefinition.ITEM_WHISTLE, "宠物哨");
-        add(LangDefinition.TOOLTIP_WHISTLE_DESC, "[右键召回你的全部宠物]");
+        add(LangDefinition.TOOLTIP_WHISTLE_DESC, "[吹哨集合跟随中的宠物，停留与自由活动的宠物不响应]");
         add(LangDefinition.ITEM_FREEDOM_BELL, "自由之铃");
         add(LangDefinition.TOOLTIP_FREEDOM_BELL_DESC, "[对宠物使用即可放生它（需再次确认）]");
-        add(LangDefinition.message("whistle_summary"), "哨声已召回 %s 只宠物（或已开始召回）");
-        add(LangDefinition.message("whistle_none"), "没有可召回的宠物");
+        add(LangDefinition.message("whistle_summary"), "哨声已召集 %s 只随行宠物（含排队中）");
+        add(LangDefinition.message("whistle_none"), "范围内没有可集合的随行宠物");
         add(LangDefinition.message("pet_compass.title"), "宠物罗盘");
         add(LangDefinition.message("pet_compass.empty"), "还没有可追踪的宠物");
         add(LangDefinition.message("pet_compass.position"), "位置：");

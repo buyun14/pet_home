@@ -43,6 +43,14 @@ final class OwnerIndex<T> {
         if (ids.isEmpty()) byOwner.remove(owner);
     }
 
+    boolean hasOwner(UUID owner) {
+        return byOwner.containsKey(owner);
+    }
+
+    boolean isEmpty() {
+        return entries.isEmpty();
+    }
+
     List<T> forOwner(UUID owner) {
         Set<UUID> ids = byOwner.getOrDefault(owner, Set.of());
         List<T> result = new ArrayList<>(ids.size());

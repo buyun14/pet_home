@@ -39,6 +39,16 @@ import net.minecraft.world.phys.Vec3;
 
 public class FabricGameTests {
     @GameTest
+    public void landing(GameTestHelper helper) {
+        PetTravelGameTests.landing(helper);
+    }
+
+    @GameTest
+    public void whistle(GameTestHelper helper) {
+        PetTravelGameTests.whistle(helper);
+    }
+
+    @GameTest
     public void residence(GameTestHelper helper) {
         PetTravelGameTests.residence(helper);
     }

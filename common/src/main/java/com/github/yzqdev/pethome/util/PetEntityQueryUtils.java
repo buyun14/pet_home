@@ -51,9 +51,10 @@ final class PetEntityQueryUtils {
      * 三态宠物需处于跟随态（command==2）；原版可驯服动物需未坐下且在 10 格内。
      */
     static boolean isValidTeleporter(LivingEntity owner, Mob animal) {
-        if (PetEnchantmentService.hasEnchant(animal, PHEnchantments.TETHERED_TELEPORT)) {
-            if (animal instanceof IComandableMob commandableMob) {
-                return commandableMob.getCommand() == 2;
+        if (PetEnchantmentService.hasEnchant(animal, PHEnchantments.TETHERED_TELEPORT)
+                && PetOwnershipUtils.shouldUnloadToLantern(animal)) {
+            if (animal instanceof IComandableMob) {
+                return true;
             } else if (animal instanceof TamableAnimal tame) {
                 return !tame.isOrderedToSit() && animal.distanceTo(owner) < 10;
             }

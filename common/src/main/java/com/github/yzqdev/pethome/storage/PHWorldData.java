@@ -1,7 +1,9 @@
 package com.github.yzqdev.pethome.storage;
 
 import com.github.yzqdev.pethome.PHConstants;
+import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
 import com.github.yzqdev.pethome.recall.RecallQueue;
+import com.github.yzqdev.pethome.recall.RecallBudget;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -28,6 +30,17 @@ public class PHWorldData extends SavedData {
 
     // 与主世界同生命周期，绝不写入 CODEC。
     private final RecallQueue recalls = new RecallQueue();
+
+    private final RecallBudget budget = new RecallBudget();
+    private final TetheredTeleport followers = new TetheredTeleport();
+
+    public TetheredTeleport followers() {
+        return followers;
+    }
+
+    public RecallBudget budget() {
+        return budget;
+    }
 
     public RecallQueue recalls() {
         return recalls;
@@ -120,6 +133,11 @@ public class PHWorldData extends SavedData {
         return respawns.contains(entityId);
     }
 
+    @Nullable
+    public LanternRequest getLanternRequest(UUID entityId) {
+        return lanterns.get(entityId);
+    }
+
     public void addLanternRequest(LanternRequest request) {
         if (lanterns.put(request.getPetUUID(), request)) setDirty();
     }
@@ -155,6 +173,14 @@ public class PHWorldData extends SavedData {
     public void removePetRecord(UUID petId) {
         recalls.cancel(petId);
         if (pets.remove(petId)) setDirty();
+    }
+
+    public boolean hasLostPets(UUID owner) {
+        return lanterns.hasOwner(owner);
+    }
+
+    public List<PetRecord> petsForRecall(UUID ownerId) {
+        return pets.forOwner(ownerId);
     }
 
     public List<PetRecord> getPetRecordsFor(UUID ownerId) {

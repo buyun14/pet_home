@@ -95,6 +95,8 @@ public final class PetHomeGameTests {
             Map.entry("mechanics_blight", PetMechanicsGameTests::blight),
             Map.entry("mechanics_loot", PetMechanicsGameTests::loot),
             Map.entry("mechanics_capture", PetMechanicsGameTests::capture),
+            Map.entry("landing", PetTravelGameTests::landing),
+            Map.entry("whistle", PetTravelGameTests::whistle),
             Map.entry("residence", PetTravelGameTests::residence),
             Map.entry("collar_ticks", EnchantmentGameTests::collarTicks),
             Map.entry("damage_order", EnchantmentGameTests::damageOrder),
@@ -213,6 +215,8 @@ public final class PetHomeGameTests {
         CompassService.handleAction(owner, action);
         helper.assertTrue(original.equals(wolf.position()), "Former owner recalled a transferred wolf");
         wolf.setOwner(owner);
+        ((com.github.yzqdev.pethome.util.IComandableMob) wolf).setCommand(2);
+        level.setBlockAndUpdate(owner.blockPosition().below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
         PetRecallService.recallAllPets(owner);
         helper.assertTrue(wolf.distanceToSqr(owner) < 1, "Owner failed to recall wolf");
         helper.succeed();

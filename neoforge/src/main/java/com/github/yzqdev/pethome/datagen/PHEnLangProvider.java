@@ -16,6 +16,8 @@ public class PHEnLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add(LangDefinition.message("whistle_lost"), "Missing followers? Check your compass or return to a Wayward Lantern.");
+        add(LangDefinition.message("pet_compass.unsafe"), "No safe landing nearby. Teleport cancelled.");
         add("config.pet_home.recall.whistleRange", "Whistle range");
         add("config.pet_home.recall.whistleRange.tooltip", "Gather followers in this dimension within this many blocks. Set to 0 for unlimited range.");
         add("config.pet_home.recall.whistleLoadChunks", "Remote whistle");
@@ -62,11 +64,11 @@ public class PHEnLangProvider extends LanguageProvider {
         add(LangDefinition.ITEM_PET_COMPASS, "Pet Compass");
         add(LangDefinition.TOOLTIP_PET_COMPASS_DESC, "[Right-click to open the pet list]");
         add(LangDefinition.ITEM_WHISTLE, "Pet Whistle");
-        add(LangDefinition.TOOLTIP_WHISTLE_DESC, "[Right-click to recall all your pets]");
+        add(LangDefinition.TOOLTIP_WHISTLE_DESC, "[Gather following pets. Staying and wandering pets are left in place.]");
         add(LangDefinition.ITEM_FREEDOM_BELL, "Freedom Bell");
         add(LangDefinition.TOOLTIP_FREEDOM_BELL_DESC, "[Use on a pet to release it (press again to confirm)]");
-        add(LangDefinition.message("whistle_summary"), "Whistled: %s pet(s) recalled or recall queued");
-        add(LangDefinition.message("whistle_none"), "No pets to recall");
+        add(LangDefinition.message("whistle_summary"), "Gathering %s following pet(s), including queued recalls");
+        add(LangDefinition.message("whistle_none"), "No following pets in range");
         add(LangDefinition.message("pet_compass.title"), "Pet Compass");
         add(LangDefinition.message("pet_compass.empty"), "No trackable pets yet");
         add(LangDefinition.message("pet_compass.position"), "Position: ");
