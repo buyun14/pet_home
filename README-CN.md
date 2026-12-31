@@ -91,6 +91,8 @@ Pet Home 的创建只有一个目标：让 Minecraft 中可驯服的生物不仅
 
 使用 JDK 25，在仓库根目录运行以下命令。Windows 下将 `./gradlew` 换成 `gradlew.bat`。
 
+只安装 `neoforge/build/libs/` 下的 JAR，其中已包含共享代码和资源。`common/build/libs/` 下的 JAR 仅供开发使用。旧工作区的 `pet-home/build/libs/` 可能仍有上一次构建的文件。
+
 | 命令 | 用途 |
 | --- | --- |
 | `./gradlew :common:test` | 运行 JUnit 快速测试，覆盖主人索引、召回队列和罗盘确认状态 |

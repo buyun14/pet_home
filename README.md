@@ -89,6 +89,8 @@ Owners can't hurt their pets, pets can't hurt each other, babies are protected, 
 
 Use JDK 25 and run these commands from the repository root. On Windows use `gradlew.bat` in place of `./gradlew`.
 
+Install only the mod JAR from `neoforge/build/libs/`. It includes all shared code and resources. The JAR in `common/build/libs/` is for development. Existing checkouts may still have a stale build in `pet-home/build/libs/`.
+
 | Command | Purpose |
 | --- | --- |
 | `./gradlew :common:test` | Run JUnit checks for owner indexes, recall requests and compass confirmation state |
