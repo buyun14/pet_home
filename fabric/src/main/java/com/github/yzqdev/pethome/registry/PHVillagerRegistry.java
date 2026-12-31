@@ -1,0 +1,47 @@
+package com.github.yzqdev.pethome.registry;
+
+import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.lang.LangDefinition;
+import com.google.common.collect.ImmutableSet;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.util.function.Predicate;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.ai.village.poi.PoiType;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.trading.TradeSet;
+
+/** 村民职业注册：Fabric 原生 {@code Registry.register}。 */
+public class PHVillagerRegistry {
+
+    public static final VillagerProfession ANIMAL_TAMER = Registry.register(BuiltInRegistries.VILLAGER_PROFESSION,
+            Identifier.fromNamespaceAndPath(PetHomeMod.MODID, "animal_tamer"), buildVillagerProfession());
+
+    public static boolean registeredHouses = false;
+
+    private static VillagerProfession buildVillagerProfession() {
+        Predicate<Holder<PoiType>> heldJobSite = (poiType) -> {
+            return poiType.is(PHPOIRegistry.PET_BED.key());
+        };
+        Predicate<Holder<PoiType>> acquirableJobSite = (poiType) -> {
+            return poiType.is(PHPOIRegistry.PET_BED.key());
+        };
+
+        Int2ObjectMap<ResourceKey<TradeSet>> tradeSetsByLevel = new Int2ObjectOpenHashMap<>();
+        for (int level = 1; level <= 5; level++) {
+            tradeSetsByLevel.put(level, ResourceKey.create(Registries.TRADE_SET,
+                    Identifier.fromNamespaceAndPath(PetHomeMod.MODID, "tamer/level_" + level)));
+        }
+
+        return new VillagerProfession(Component.translatable(LangDefinition.ENTITY_ANIMAL_TAMER), heldJobSite, acquirableJobSite, ImmutableSet.of(), ImmutableSet.of(), PHSoundRegistry.PET_BED_USE, tradeSetsByLevel);
+    }
+
+    public static void init() {
+    }
+}
