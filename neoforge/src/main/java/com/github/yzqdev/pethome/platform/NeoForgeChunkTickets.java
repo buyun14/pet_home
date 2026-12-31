@@ -14,7 +14,7 @@ public final class NeoForgeChunkTickets implements PlatformChunkTickets {
     public static final DeferredRegister<TicketType> TICKETS =
             DeferredRegister.create(Registries.TICKET_TYPE, PHConstants.MOD_ID);
     private static final Supplier<TicketType> RECALL = TICKETS.register("pet_recall",
-            () -> new TicketType(ChunkLoader.REFRESH_INTERVAL * 2, TicketType.FLAG_LOADING
+            () -> new TicketType(ChunkLoader.TICKET_LIFETIME, TicketType.FLAG_LOADING
                     | TicketType.FLAG_SIMULATION | TicketType.FLAG_KEEP_DIMENSION_ACTIVE
                     | TicketType.FLAG_CAN_EXPIRE_IF_UNLOADED));
 

@@ -10,7 +10,6 @@ import com.github.yzqdev.pethome.storage.PetRecord;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,20 +39,29 @@ public final class LanternService {
             this.location = location;
         }
 
-        private boolean usable(ServerPlayer player, RecallSettings settings) {
-            var level = player.level();
-            if (level.dimension() != location.dimension() || !owner.equals(player.getUUID())
+        private boolean nearby(ServerPlayer player, RecallSettings settings) {
+            if (player.level().dimension() != location.dimension() || !owner.equals(player.getUUID())
                     || !player.isAlive() || player.isSpectator()) return false;
             var pos = location.pos();
             int range = settings.lanternOwnerRange();
-            return player.distanceToSqr(Vec3.atCenterOf(pos)) <= range * range
-                    && level.hasChunksAt(pos.offset(-2, 0, -2), pos.offset(2, 0, 2))
+            return player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= range * range;
+        }
+
+        private boolean enabled(ServerPlayer player) {
+            var level = player.level();
+            var pos = location.pos();
+            return level.hasChunksAt(pos.offset(-2, 0, -2), pos.offset(2, 0, 2))
                     && level.getBlockEntity(pos) instanceof WaywardLanternBlockEntity be && be.lamp() == this
                     && !level.hasNeighborSignal(pos);
         }
 
+        private boolean usable(ServerPlayer player, RecallSettings settings) {
+            return nearby(player, settings) && enabled(player);
+        }
+
         private boolean ready(ServerPlayer player, RecallSettings settings, long now) {
-            if (!usable(player, settings)) {
+            // 只算主人停留时间。取方块实体和检查红石延迟到确有匹配床位时。
+            if (!nearby(player, settings)) {
                 lastSeen = -1;
                 return false;
             }
@@ -146,11 +154,10 @@ public final class LanternService {
             if (!eligible(data, request, record)) continue;
             if (!settings.lanternCrossDimension() && owner.level().dimension() != request.getDimensionKey()) continue;
             GlobalPos bed = record == null ? null : record.home().orElse(null);
-            if (bed != null) {
-                if (missingBed(owner, bed)) bed = null;
-                else if (bed.dimension() != owner.level().dimension() || !owner.level().hasChunkAt(bed.pos())) continue;
-            }
-            Lamp selected = bed != null ? nearest(ready, bed, settings.lanternRadius())
+            if (bed != null && bed.dimension() != owner.level().dimension() && lamps.manual == null) continue;
+            if (bed != null && missingBed(owner, bed)) bed = null;
+            else if (bed != null && (bed.dimension() != owner.level().dimension() || !owner.level().hasChunkAt(bed.pos()))) continue;
+            Lamp selected = bed != null ? nearest(owner, ready, bed, settings.lanternRadius())
                     : lamps.acceptsUnbound(owner, now, request) ? lamps.manual : null;
             if (selected == null) continue;
             var rescue = new Rescue(request, selected, bed, now + 200, owner.getId());
@@ -172,13 +179,14 @@ public final class LanternService {
     }
 
     @Nullable
-    private static Lamp nearest(List<Lamp> ready, GlobalPos bed, int radius) {
+    private static Lamp nearest(ServerPlayer player, List<Lamp> ready, GlobalPos bed, int radius) {
         Lamp best = null;
         double distance = radius * radius;
         for (Lamp lamp : ready) {
             if (lamp.location.dimension() != bed.dimension()) continue;
             double d = lamp.location.pos().distSqr(bed.pos());
             if (d < distance || (d == distance && (best == null || lamp.location.pos().asLong() < best.location.pos().asLong()))) {
+                if (!lamp.enabled(player)) continue;
                 best = lamp;
                 distance = d;
             }

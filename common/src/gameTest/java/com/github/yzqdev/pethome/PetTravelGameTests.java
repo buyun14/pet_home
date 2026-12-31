@@ -3,6 +3,7 @@ package com.github.yzqdev.pethome;
 import com.github.yzqdev.pethome.client.compass.CompassPacket;
 import com.github.yzqdev.pethome.compass.CompassQuery;
 import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
+
 import com.github.yzqdev.pethome.pet.PetResidence;
 import com.github.yzqdev.pethome.pet.identity.PetIdentity;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
@@ -458,6 +459,26 @@ final class PetTravelGameTests {
                 pet.discard();
             }
         }
+        helper.succeed();
+    }
+
+    static void recallBudget(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var first = helper.absolutePos(new BlockPos(1, 1, 1));
+        var second = first.east(16);
+        level.getChunkAt(second);
+        var budget = new RecallBudget();
+        long now = level.getGameTime();
+        helper.assertTrue(budget.tryMove(now, 2) && budget.tryMove(now, 2)
+                && !budget.tryMove(now, 2) && budget.tryMove(now + 1, 2), "Per-tick transfer limit");
+        now++;
+        helper.assertTrue(budget.request(level, first, now, 1) == RecallBudget.Result.WAITING
+                && budget.request(level, first.above(), now, 1) == RecallBudget.Result.WAITING,
+                "Duplicate source did not reuse its ticket");
+        helper.assertTrue(budget.request(level, second, now + ChunkLoader.REFRESH_INTERVAL + 1, 1)
+                == RecallBudget.Result.BUSY, "Freed a slot before its ticket expired");
+        helper.assertTrue(budget.request(level, second, now + ChunkLoader.TICKET_LIFETIME, 1)
+                == RecallBudget.Result.WAITING, "Expired slot blocked other owners");
         helper.succeed();
     }
 }

@@ -10,6 +10,7 @@ import net.minecraft.world.level.ChunkPos;
 /** 罗盘和灯笼共用的短期票据。停止续期后自动释放，不修改原版 /forceload。 */
 public final class ChunkLoader {
     public static final int REFRESH_INTERVAL = 20;
+    public static final int TICKET_LIFETIME = REFRESH_INTERVAL * 2;
 
     private ChunkLoader() {}
 

@@ -18,10 +18,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
-/**
- * 哨子（whistle）：右键吹响，召回玩家的全部宠物（罗盘档案里的存活宠物，含未加载强载召回与宝盒召回， 复用 {@link PetRecallService} 的单只召回路径）。使用后
- * 100 tick 冷却防连按刷屏。
- */
+/** 仅集合跟随中的宠物。距离及区块加载规则由服务端独立配置。 */
 public class WhistleItem extends Item {
 
     /** 使用冷却（tick） */

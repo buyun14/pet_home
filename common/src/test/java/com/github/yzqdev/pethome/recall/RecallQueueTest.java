@@ -39,5 +39,7 @@ class RecallQueueTest {
         assertFalse(queue.offer(first));
         assertFalse(queue.current(first));
         assertTrue(queue.current(manual));
+        assertSame(manual, queue.nextBatch(1).getFirst());
+        assertFalse(queue.nextBatch(32).contains(manual));
     }
 }

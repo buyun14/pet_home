@@ -16,13 +16,11 @@ public final class RecallQueue {
     private final LinkedHashMap<UUID, Request> pending = new LinkedHashMap<>();
 
     public boolean offer(Request request) {
-        Request old = pending.putIfAbsent(request.petId(), request);
-        if (old == null) return true;
-        if (request.fromCompass() && !old.fromCompass()) {
-            pending.put(request.petId(), request);
-            return true;
-        }
-        return false;
+        Request old = pending.get(request.petId());
+        if (old != null && (old.fromCompass() || !request.fromCompass())) return false;
+        if (request.fromCompass()) pending.putFirst(request.petId(), request);
+        else pending.putLast(request.petId(), request);
+        return true;
     }
 
     public void cancel(UUID petId) {

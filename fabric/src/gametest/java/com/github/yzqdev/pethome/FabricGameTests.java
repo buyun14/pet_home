@@ -39,6 +39,11 @@ import net.minecraft.world.phys.Vec3;
 
 public class FabricGameTests {
     @GameTest
+    public void recallBudget(GameTestHelper helper) {
+        PetTravelGameTests.recallBudget(helper);
+    }
+
+    @GameTest
     public void tetheredTravel(GameTestHelper helper) {
         PetTravelGameTests.tetheredTravel(helper);
     }

@@ -52,7 +52,10 @@ public final class RecallBudget {
         tick = time;
         moves = 0;
         startedProbe = issuedTicket = false;
-        if (!slots.isEmpty()) slots.values().removeIf(slot -> time - slot.lastUse > ChunkLoader.REFRESH_INTERVAL);
+        // 任务完成后，已签发的票据仍会存活到原版超时。不可提前腾出同一并发名额。
+        if (!slots.isEmpty()) slots.values().removeIf(slot -> time - slot.lastUse > ChunkLoader.REFRESH_INTERVAL
+                && (slot.lastTicket == Long.MIN_VALUE || time - slot.lastTicket >= ChunkLoader.TICKET_LIFETIME)
+                && (slot.exists.isDone() || time - slot.lastUse > 200));
     }
 
     public boolean tryMove(long time, int limit) {
