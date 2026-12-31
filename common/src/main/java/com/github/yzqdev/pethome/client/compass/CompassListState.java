@@ -27,7 +27,11 @@ public class CompassListState {
     /** 滚轮一格滚动的像素数（平滑滚动，不按行对齐） */
     public static final int WHEEL_SCROLL_PX = 20;
 
+    public static final int ACTION_HEIGHT = 20;
+    private final List<CompassEntry> all = new ArrayList<>();
     private final List<CompassEntry> entries = new ArrayList<>();
+    private CompassEntry.Filter filter = CompassEntry.Filter.ALL;
+    private boolean layoutDirty = true;
 
     /** 每个条目相对列表顶的 y（渲染前 computeRowTops 按 内容高度 累计写入）；行命中/滚动条换算共用 */
     private int[] rowTops = new int[0];
@@ -50,10 +54,29 @@ public class CompassListState {
 
     public void clearEntries() {
         this.entries.clear();
+        this.all.clear();
+        this.pendingForget = null;
+        this.layoutDirty = true;
     }
 
     public void addEntry(CompassEntry entry) {
-        this.entries.add(entry);
+        all.add(entry);
+        if (filter.accepts(entry)) entries.add(entry);
+        layoutDirty = true;
+    }
+
+    public CompassEntry.Filter filter() {
+        return filter;
+    }
+
+    public void filter(CompassEntry.Filter next) {
+        if (filter == next) return;
+        filter = next;
+        entries.clear();
+        for (var entry : all) if (filter.accepts(entry)) entries.add(entry);
+        pendingForget = null;
+        scrollY = 0;
+        layoutDirty = true;
     }
 
     public boolean isEmpty() {
@@ -121,14 +144,20 @@ public class CompassListState {
         this.pendingForget = null;
     }
 
-    /** 单行高度：文字行数 × 行高 + 行间 + 上下 padding（死亡 2 行 / 在线 3~4 行，随内容变高） */
+    /** 文字、住所与独立操作区共用一套布局，长名称不会盖住按钮。 */
     public int rowHeightOf(CompassEntry entry) {
-        int lineCount = entry.alive() ? (CompassTexts.hasDetailLine(entry) ? 4 : 3) : 2;
-        return lineCount * 9 + (lineCount - 1) * ROW_LINE_PADDING + 2 * ROW_PADDING;
+        int lines = 2;
+        if (entry.alive() && !entry.inNet()) lines++;
+        if (entry.hasDetailLine()) lines++;
+        if (entry.home() != null) lines++;
+        int actions = entry.hasActions() ? ACTION_HEIGHT : 0;
+        return lines * 9 + (lines - 1) * ROW_LINE_PADDING + 2 * ROW_PADDING + actions;
     }
 
     /** 累计每个条目相对列表顶的 y（紧凑排列），并算内容总高；渲染帧/命中计算前调用 */
     public void computeRowTops() {
+        if (!layoutDirty) return;
+        layoutDirty = false;
         int n = this.entries.size();
         if (this.rowTops.length != n) {
             this.rowTops = new int[n];
@@ -141,24 +170,15 @@ public class CompassListState {
         this.totalContentHeight = y;
     }
 
-    /** 按内容 y 找命中条目索引（rowTops 是内容绝对 y；relY = 屏幕 y - 列表顶 + scrollY）；未命中返回 -1 */
+    /** 变高列表的前缀和按像素二分定位。 */
     public int hitTest(int relY) {
-        for (int i = 0; i < this.entries.size(); i++) {
-            int rowTop = this.rowTops[i];
-            if (relY >= rowTop && relY < rowTop + this.rowHeightOf(this.entries.get(i))) {
-                return i;
-            }
-        }
-        return -1;
+        if (relY < 0 || relY >= totalContentHeight) return -1;
+        int index = java.util.Arrays.binarySearch(rowTops, relY);
+        return index >= 0 ? index : -index - 2;
     }
 
-    /** 视口顶滚到内容 y=scrollY 时第一个（部分）可见行的索引（行底 > scrollY 的最小 i）；完全滚出时返回 size */
     public int firstVisibleIndex(int scrollY) {
-        for (int i = 0; i < this.entries.size(); i++) {
-            if (this.rowTops[i] + this.rowHeightOf(this.entries.get(i)) > scrollY) {
-                return i;
-            }
-        }
-        return this.entries.size();
+        if (scrollY >= totalContentHeight) return entries.size();
+        return hitTest(Math.max(0, scrollY));
     }
 }

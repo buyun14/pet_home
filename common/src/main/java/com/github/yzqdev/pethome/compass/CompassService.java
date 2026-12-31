@@ -4,13 +4,13 @@ import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.network.PetCompassDataPacket;
 import com.github.yzqdev.pethome.pet.PetLookup;
 import com.github.yzqdev.pethome.pet.lifecycle.PetRecordMaintenance;
+import com.github.yzqdev.pethome.platform.PlatformServices;
 import com.github.yzqdev.pethome.recall.PetRecallService;
 import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.storage.PetRecord;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import com.github.yzqdev.pethome.platform.PlatformServices;
 
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -20,7 +20,8 @@ public final class CompassService {
     private CompassService() {}
 
     static boolean canUseCompass(ServerPlayer player) {
-        return PlatformServices.get().config().petCompassEnable() && player.isAlive() && player.isHolding(PlatformServices.get().registry().petCompass());
+        return PlatformServices.get().config().petCompassEnable() && player.isAlive() && !player.isSpectator()
+                && player.isHolding(PlatformServices.get().registry().petCompass());
     }
 
     @Nullable
@@ -55,10 +56,31 @@ public final class CompassService {
 
     public static void handleAction(ServerPlayer player, CompoundTag tag) {
         if (!canUseCompass(player)) return;
+        String action = tag.getStringOr("Action", "");
+        var data = PHWorldData.get(player.level());
+        if (data == null) return;
+        if ("refresh".equals(action)) {
+            refresh(player);
+            return;
+        }
+        if ("untrack".equals(action)) {
+            data.tracking().select(player, null);
+            return;
+        }
         PetRecord record = ownedRecord(player, tag);
         if (record == null) return;
-
-        switch (tag.getStringOr("Action", "")) {
+        switch (action) {
+            case "track" -> data.tracking().select(player, record);
+            case "rescue", "pause_rescue" -> {
+                var lost = CompassQuery.lostRequest(data, record);
+                if (lost == null) return;
+                boolean pause = action.equals("pause_rescue");
+                data.setRescuePaused(lost, pause);
+                String key = pause ? "rescue_paused" : "rescue_requested";
+                player.sendSystemMessage(Component.translatable(LangDefinition.message("pet_compass." + key),
+                        record.displayName()), true);
+                refresh(player);
+            }
             case "to_pet" -> {
                 if (PlatformServices.get().config().petCompassTeleportPlayerToPet()) PetRecallService.teleportPlayerToPet(player, record);
             }
@@ -72,9 +94,12 @@ public final class CompassService {
     public static void handleForgetRequest(ServerPlayer player, CompoundTag tag) {
         if (!canUseCompass(player)) return;
         PetRecord record = ownedRecord(player, tag);
-        if (record == null || !record.alive() || record.inBall() || !PetLookup.isRecordStale(player, record)
+        var data = PHWorldData.get(player.level());
+        if (record == null || data == null || !record.alive() || record.inBall()
+                || CompassQuery.lostRequest(data, record) != null || data.recalls().contains(record.petId())
+                || !PetLookup.isRecordStale(player, record)
                 || PetLookup.findEntityByEntityUuid(player, record.entityUuid()) != null) return;
-        PHWorldData.get(player.level()).removePetRecord(record.petId());
+        data.removePetRecord(record.petId());
         player.sendSystemMessage(Component.translatable(LangDefinition.message("pet_compass.forgotten")));
         refresh(player);
     }

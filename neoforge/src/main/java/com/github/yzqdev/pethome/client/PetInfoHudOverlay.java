@@ -2,6 +2,7 @@ package com.github.yzqdev.pethome.client;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.client.compass.CompassMarker;
 import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.TameableUtils;
@@ -42,6 +43,7 @@ public final class PetInfoHudOverlay implements GuiLayer {
     @Override
     public void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
+        CompassMarker.render(mc, graphics);
         if (mc.player == null || mc.level == null) {
             return;
         }

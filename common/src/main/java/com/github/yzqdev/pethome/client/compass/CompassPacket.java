@@ -23,10 +23,7 @@ public final class CompassPacket {
     public record Payload(
             java.util.List<CompassEntry> entries, boolean cfgToPet, boolean cfgToPlayer) {}
 
-    /**
-     * S2C pet_compass_data 解析；tag 为 null 返回 null（调用方放弃处理）。 Health 缺失（离线宠物）写 -1，由 {@link CompassTexts}
-     * 决定不显示详情行。
-     */
+    /** 旧包未携带的字段使用缺省值，未加载宠物的实时生命值使用 -1。 */
     @Nullable
     public static Payload parse(@Nullable CompoundTag tag, String playerDim) {
         if (tag == null) {
@@ -39,7 +36,7 @@ public final class CompassPacket {
                 cfgToPet,
                 cfgToPlayer,
                 tag.getIntOr("Count", 0));
-        int count = tag.getIntOr("Count", 0);
+        int count = Math.clamp(tag.getIntOr("Count", 0), 0, tag.size());
         java.util.List<CompassEntry> entries = new java.util.ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             CompoundTag entry = tag.getCompoundOrEmpty("Pet" + i);
@@ -63,7 +60,12 @@ public final class CompassPacket {
                             entry.contains("Health") ? entry.getFloatOr("Health", 0f) : -1f,
                             entry.getFloatOr("MaxHealth", 0f),
                             entry.getIntOr("Cmd", -1),
-                            entry.getStringOr("Enchants", "")));
+                            entry.getStringOr("Enchants", ""),
+                            entry.contains("HomeDim") ? new CompassEntry.Home(entry.getStringOr("HomeDim", ""),
+                                    entry.getIntOr("HomeX", 0), entry.getIntOr("HomeY", 0), entry.getIntOr("HomeZ", 0),
+                                    entry.getBooleanOr("HomeMissing", false)) : null,
+                            entry.getStringOr("Rescue", ""),
+                            entry.getIntOr("RetrySeconds", 0)));
         }
         return new Payload(entries, cfgToPet, cfgToPlayer);
     }
@@ -82,7 +84,13 @@ public final class CompassPacket {
         ClientHooks.get().sendToServer(PetCompassOpenPacket.INSTANCE);
     }
 
-    /** C2S 传送/召回动作（{@code action}: to_pet / to_player）；服务端有所有权校验，客户端隐藏按钮不是权限边界 */
+    public static void refresh() {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("Action", "refresh");
+        ClientHooks.get().sendToServer(new PetCompassActionPacket(tag));
+    }
+
+    /** 所有会改变状态的操作均由服务端重新校验。 */
     public static void sendAction(UUID petId, String action) {
         CompoundTag tag = new CompoundTag();
         tag.putString("PetId", petId.toString());

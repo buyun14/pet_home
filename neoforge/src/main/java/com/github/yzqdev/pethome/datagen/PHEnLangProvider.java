@@ -16,6 +16,30 @@ public class PHEnLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add(LangDefinition.message("pet_compass.refresh"), "Refresh");
+        add(LangDefinition.message("pet_compass.filter_all"), "All");
+        add(LangDefinition.message("pet_compass.filter_follow"), "Follow");
+        add(LangDefinition.message("pet_compass.filter_home"), "Homed");
+        add(LangDefinition.message("pet_compass.filter_lost"), "Lost");
+        add(LangDefinition.message("pet_compass.filter_stored"), "Stored");
+        add(LangDefinition.message("pet_compass.filter_dead"), "Fallen");
+        add(LangDefinition.message("pet_compass.filter_empty"), "No pets match this filter");
+        add(LangDefinition.message("pet_compass.button_track"), "Track");
+        add(LangDefinition.message("pet_compass.button_untrack"), "Untrack");
+        add(LangDefinition.message("pet_compass.button_rescue"), "Prioritize");
+        add(LangDefinition.message("pet_compass.button_resume"), "Resume");
+        add(LangDefinition.message("pet_compass.button_pause_rescue"), "Pause");
+        add(LangDefinition.message("pet_compass.rescue_requested"), "%s has priority. Lantern requirements still apply.");
+        add(LangDefinition.message("pet_compass.rescue_paused"), "Lantern rescue paused for %s");
+        add(LangDefinition.message("pet_compass.home"), "Home  %s   %s");
+        add(LangDefinition.message("pet_compass.bed_missing"), "Bed removed  %s   %s");
+        add(LangDefinition.message("pet_compass.last_command"), "Last order  ");
+        add(LangDefinition.message("pet_compass.lost_waiting"), "Lost · Return to your lantern near the pet bed");
+        add(LangDefinition.message("pet_compass.lost_dimension"), "Lost · Cross-dimension rescue is off");
+        add(LangDefinition.message("pet_compass.lost_unbound"), "Lost · Sneak-use your lantern with an empty hand");
+        add(LangDefinition.message("pet_compass.lost_retry"), "Lost · Retry in about %s s");
+        add(LangDefinition.message("pet_compass.lost_searching"), "Lost · Lantern searching");
+        add(LangDefinition.message("pet_compass.lost_paused"), "Lost · Rescue paused");
         add(LangDefinition.message("lantern.claimed"), "Lantern claimed. Only your pets can be rescued.");
         add(LangDefinition.message("lantern.unclaimed"), "Unclaimed lantern. Sneak-use with an empty hand to claim it.");
         add(LangDefinition.message("lantern.private"), "This lantern belongs to another player");

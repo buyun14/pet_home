@@ -1,8 +1,11 @@
 package com.github.yzqdev.pethome;
 
+import com.github.yzqdev.pethome.client.compass.CompassPacket;
+import com.github.yzqdev.pethome.compass.CompassQuery;
 import com.github.yzqdev.pethome.pet.PetResidence;
 import com.github.yzqdev.pethome.pet.identity.PetIdentity;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
+import com.github.yzqdev.pethome.pet.lifecycle.PetRecordMaintenance;
 import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.recall.PetRecallService;
 import com.github.yzqdev.pethome.recall.RecallBudget;
@@ -354,5 +357,47 @@ final class PetTravelGameTests {
                 return true;
             }
         });
+    }
+
+    static void compassRescue(GameTestHelper helper) {
+        var owner = owner(helper);
+        var level = helper.getLevel();
+        var bed = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(bed, block("pet_bed_white").defaultBlockState());
+        owner.setPos(Vec3.atCenterOf(bed));
+        var wolf = lostWolf(helper, owner, bed.above(16), bed);
+        var data = PHWorldData.get(level);
+        var lost = data.getLanternRequest(wolf.getUUID());
+        var record = data.findPetByEntity(wolf.getUUID());
+        var views = List.of(new PetRecordMaintenance.View(record, null));
+        String dim = level.dimension().identifier().toString();
+        var packet = CompassQuery.build(owner, views, false);
+        var entry = CompassPacket.parse(packet, dim).entries().getFirst();
+        helper.assertTrue(entry.lost() && entry.rescue().equals("waiting") && !entry.stale()
+                && entry.home() != null && entry.home().dim().equals(dim) && entry.home().x() == bed.getX()
+                && entry.cmd() == 2 && !entry.loaded(), "Missing home or last command");
+        var other = owner(helper);
+        helper.assertTrue(CompassQuery.build(other, views, false).getIntOr("Count", -1) == 0, "Leaked another owner's home");
+        data.setRescuePaused(lost, true);
+        packet = CompassQuery.build(owner, views, true);
+        helper.assertTrue(CompassPacket.parse(packet, dim).entries().getFirst().rescue().equals("paused"), "Missing pause");
+        data.setRescuePaused(lost, false);
+        lost.backOff(level.getGameTime());
+        packet = CompassQuery.build(owner, views, true);
+        helper.assertTrue(CompassPacket.parse(packet, dim).entries().getFirst().retrySeconds() == 30, "Missing retry");
+        var legacy = new CompoundTag();
+        legacy.putInt("Count", 1);
+        var old = new CompoundTag();
+        old.putBoolean("Alive", true);
+        old.putString("PetId", record.petId().toString());
+        legacy.put("Pet0", old);
+        entry = CompassPacket.parse(legacy, dim).entries().getFirst();
+        helper.assertTrue(!entry.lost() && entry.home() == null && entry.cmd() == -1
+                && entry.petId().equals(record.petId()), "Legacy packet defaults");
+        PetLifecycleService.transfer(wolf, other.getUUID());
+        helper.assertTrue(data.getLanternRequest(wolf.getUUID()) == null, "Old owner kept the rescue");
+        wolf.discard();
+        data.removePetRecord(record.petId());
+        helper.succeed();
     }
 }

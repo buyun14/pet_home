@@ -95,6 +95,7 @@ public final class PetHomeGameTests {
             Map.entry("mechanics_blight", PetMechanicsGameTests::blight),
             Map.entry("mechanics_loot", PetMechanicsGameTests::loot),
             Map.entry("mechanics_capture", PetMechanicsGameTests::capture),
+            Map.entry("compass_rescue", PetTravelGameTests::compassRescue),
             Map.entry("remote_rescue", PetTravelGameTests::remoteRescue),
             Map.entry("lantern_rescue", PetTravelGameTests::lanternRescue),
             Map.entry("lantern_owner", PetTravelGameTests::lanternOwner),

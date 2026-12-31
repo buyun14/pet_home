@@ -3,6 +3,7 @@ package com.github.yzqdev.pethome.client;
 import com.github.yzqdev.pethome.client.compass.CompassEntry;
 import com.github.yzqdev.pethome.client.compass.CompassListRenderer;
 import com.github.yzqdev.pethome.client.compass.CompassListState;
+import com.github.yzqdev.pethome.client.compass.CompassMarker;
 import com.github.yzqdev.pethome.client.compass.CompassPacket;
 import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -17,12 +18,7 @@ import org.jspecify.annotations.Nullable;
 
 import javax.annotation.Nonnull;
 
-/**
- * 手持罗盘右键打开的宠物列表 GUI（纯 UI 编排层）：布局/渲染交给 {@link CompassListRenderer}，
- * 列表状态与几何在 {@link CompassListState}，文案规则在 {@code CompassTexts}，网络收发在 {@link CompassPacket}。
- * 本类只做生命周期、输入事件分发与渲染编排；业务规则（按钮显隐配置、失效判定）由服务端权威下发，客户端不做判断。
- * 数据由服务端在 C2S pet_compass_open 后打包 S2C 下发，本类不向服务端查询任何东西。
- */
+/** 列表筛选与滚动在本地完成，仅主动刷新和选中操作向服务端发包。 */
 public class PetCompassScreen extends Screen {
 
     private final CompassListState state = new CompassListState();
@@ -57,6 +53,10 @@ public class PetCompassScreen extends Screen {
         if (tag == null || minecraft.player == null) {
             return;
         }
+        if (tag.getBooleanOr("TrackingOnly", false)) {
+            CompassMarker.update(minecraft, tag);
+            return;
+        }
         if (minecraft.gui.screen() instanceof PetCompassScreen openScreen) {
             openScreen.applyData(tag);
         } else if (!tag.getBooleanOr("RefreshOnly", false)) {
@@ -86,11 +86,11 @@ public class PetCompassScreen extends Screen {
     public void extractRenderState(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-        // 行高随内容不同（死亡 2 行 / 在线 3~4 行），先累计行 y；面板高度随之伸缩（内容少时收缩贴列表）
+        // 仅在数据或筛选变化时重排行高。
         this.state.computeRowTops();
         CompassListRenderer.Layout layout =
-                CompassListRenderer.layoutOf(this.width, this.height, this.state.totalContentHeight());
-        if (!CompassListRenderer.renderPanel(graphics, this.font, this.title, this.state, layout)) {
+                CompassListRenderer.layoutOf(this.width, this.height);
+        if (!CompassListRenderer.renderPanel(graphics, this.font, this.title, this.state, layout, mouseX, mouseY)) {
             return;
         }
 
@@ -121,12 +121,22 @@ public class PetCompassScreen extends Screen {
         double mouseY = event.y();
         this.state.computeRowTops();
         CompassListRenderer.Layout layout =
-                CompassListRenderer.layoutOf(this.width, this.height, this.state.totalContentHeight());
+                CompassListRenderer.layoutOf(this.width, this.height);
         this.state.clampScroll(layout.trackHeight());
         int scrollY = this.state.scrollY();
         int trackHeight = layout.trackHeight();
         int scrollable = this.state.totalContentHeight() - trackHeight;
 
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
+        if (layout.refresh().contains(mouseX, mouseY)) {
+            CompassPacket.refresh();
+            return true;
+        }
+        var filter = layout.filterAt(mouseX, mouseY);
+        if (filter != null) {
+            this.state.filter(filter);
+            return true;
+        }
         // 滚动条滑块命中：进入拖拽（优先于行命中）
         if (scrollable > 0 && CompassListRenderer.isScrollbarArea(mouseX, mouseY, layout)) {
             this.draggingScrollbar = true;
@@ -141,9 +151,7 @@ public class PetCompassScreen extends Screen {
             return true;
         }
 
-        // 左键常量统一用 InputConstants 常量比较
-        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT
-                && mouseX >= layout.panelX0()
+        if (mouseX >= layout.panelX0()
                 && mouseX <= layout.panelX1()
                 && mouseY >= layout.listTop()
                 && mouseY < layout.listBottom()
@@ -159,46 +167,16 @@ public class PetCompassScreen extends Screen {
         return super.mouseClicked(event, doubleClick);
     }
 
-    /** 单行点击：选中（换选清待确认态）→ 失效行删除按钮（二段确认）→ 存活行传送/召回按钮。 */
-    private void handleClickOnEntry(
-            CompassListRenderer.Layout layout,
-            int entryIndex,
-            int scrollY,
-            double mouseX,
-            double mouseY) {
-        CompassEntry entry = this.state.entries().get(entryIndex);
+    private void handleClickOnEntry(CompassListRenderer.Layout layout, int index, int scrollY, double x, double y) {
+        CompassEntry entry = this.state.entries().get(index);
         this.state.select(entry.petId());
-        int screenRowTop = layout.listTop() + this.state.rowTop(entryIndex) - scrollY;
-        int buttonY =
-                screenRowTop + (this.state.rowHeightOf(entry) - CompassListRenderer.BUTTON_HEIGHT) / 2;
-        // 与渲染端 renderRows 共用同一套按钮几何，避免只开启召回按钮时命中区域偏移。
-        int rowLeft = layout.listLeft() + CompassListState.ITEM_LEFT_MARGIN;
-        int buttonX = CompassListRenderer.toPetButtonX(rowLeft, layout.rowWidth());
-        int recallButtonX = CompassListRenderer.toPlayerButtonX(buttonX, this.cfgToPet);
-
-        // 失效条目的删除按钮（占最右侧，与传送按钮同位）；第一次点进待确认态，再点才发包
-        if (entry.stale()) {
-            if (CompassListRenderer.isInButton(mouseX, mouseY, buttonX, buttonY)
-                    && !this.state.armForget(entry.petId())) {
-                CompassPacket.sendForget(entry.petId());
-            }
-            return;
-        }
-        if (!entry.alive()) {
-            return;
-        }
-        // 按钮从右往左排：toPet 最右，toPlayer 在其左侧
-        if (this.cfgToPlayer
-                && CompassListRenderer.isInButton(
-                mouseX,
-                mouseY,
-                recallButtonX,
-                buttonY)) {
-            CompassPacket.sendAction(entry.petId(), "to_player");
-            return;
-        }
-        if (this.cfgToPet && CompassListRenderer.isInButton(mouseX, mouseY, buttonX, buttonY)) {
-            CompassPacket.sendAction(entry.petId(), "to_pet");
+        int bottom = layout.listTop() + this.state.rowTop(index) - scrollY + this.state.rowHeightOf(entry);
+        var action = layout.actionAt(entry, this.cfgToPet, this.cfgToPlayer, bottom, x, y);
+        if (action == null) return;
+        if (action == CompassEntry.Action.FORGET) {
+            if (!this.state.armForget(entry.petId())) CompassPacket.sendForget(entry.petId());
+        } else {
+            CompassPacket.sendAction(entry.petId(), action.name().toLowerCase(java.util.Locale.ROOT));
         }
     }
 
@@ -223,7 +201,7 @@ public class PetCompassScreen extends Screen {
     private void scrollToMouseY(double mouseY) {
         this.state.computeRowTops();
         CompassListRenderer.Layout layout =
-                CompassListRenderer.layoutOf(this.width, this.height, this.state.totalContentHeight());
+                CompassListRenderer.layoutOf(this.width, this.height);
         int trackHeight = layout.trackHeight();
         int scrollable = this.state.totalContentHeight() - trackHeight;
         if (scrollable <= 0) {

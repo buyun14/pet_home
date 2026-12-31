@@ -1,6 +1,7 @@
 package com.github.yzqdev.pethome.storage;
 
 import com.github.yzqdev.pethome.PHConstants;
+import com.github.yzqdev.pethome.compass.CompassTracking;
 import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
 import com.github.yzqdev.pethome.recall.RecallBudget;
 import com.github.yzqdev.pethome.recall.RecallQueue;
@@ -35,6 +36,11 @@ public class PHWorldData extends SavedData {
     private final RecallBudget budget = new RecallBudget();
     private final TetheredTeleport followers = new TetheredTeleport();
     private final LanternService lanternService = new LanternService();
+    private final CompassTracking tracking = new CompassTracking();
+
+    public CompassTracking tracking() {
+        return tracking;
+    }
 
     public LanternService lanternService() {
         return lanternService;

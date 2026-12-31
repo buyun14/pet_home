@@ -1,368 +1,187 @@
 package com.github.yzqdev.pethome.client.compass;
 
-import com.github.yzqdev.pethome.PHModLogger;
-import com.github.yzqdev.pethome.PetHomeConfig;
+import com.github.yzqdev.pethome.client.compass.CompassEntry.Action;
+import com.github.yzqdev.pethome.client.compass.CompassEntry.Filter;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 
-/**
- * 罗盘列表的绘制：面板/标题/空态、逐行内容（变高行、状态行、详情行）、行内按钮（常规/危险两种）与滚动条。 只读 state 做绘制，不修改任何状态；几何公式全部来自 {@link
- * CompassListState}，与点击命中天然一致。
- */
+import javax.annotation.Nullable;
+import java.util.Locale;
+
+/** 标题、筛选、列表和操作共用布局。仅为可见行生成文本和按钮。 */
 public final class CompassListRenderer {
-
-    public static final int BUTTON_WIDTH = 64;
-    public static final int BUTTON_HEIGHT = 16;
-
-    /** 行按钮水平间距（toPet 最右、toPlayer 左移一格的步长） */
-    public static final int BUTTON_GAP = 6;
-
-    /** 行高亮框相对行框向左右外扩的外边距（悬停判定与选中/悬停高亮绘制共用） */
-    public static final int ROW_HOVER_MARGIN = 6;
-
-    /** 面板半宽（面板总宽 = 2 * 半宽 + 边框） */
-    public static final int PANEL_HALF_WIDTH = 214;
-
-    /** 标题区高度（面板顶到列表第一行）：标题 + 紧贴的分隔线 + 少量间距 */
-    public static final int TITLE_AREA = 26;
-
-    /** 面板内列表底部留白 */
-    public static final int PANEL_BOTTOM_MARGIN = 6;
-
-    /** 面板顶距屏幕上边固定间距（也是条目多到放不下时面板的最大伸展起点） */
-    public static final int SCREEN_TOP_MARGIN = 30;
-
-    /** 面板底距屏幕底的最小间距 */
-    public static final int SCREEN_BOTTOM_MARGIN = 30;
-
-    /** 面板最小高度（标题 + 一行四行文字的行）：GUI 缩放拉满、屏幕很矮时兜底，避免面板被压成一条 */
-    public static final int PANEL_MIN_HEIGHT =
-            TITLE_AREA
-                    + 4 * 9
-                    + 3 * CompassListState.ROW_LINE_PADDING
-                    + 2 * CompassListState.ROW_PADDING
-                    + PANEL_BOTTOM_MARGIN;
-
-    /** 面板底色 */
-    private static final int PANEL_BG = 0xF0101018;
-
-    /** 面板边框/分隔线 */
-    private static final int PANEL_EDGE = 0xFF55556A;
-
-    /** 选中行高亮 */
-    private static final int ROW_SELECTED = 0x66395C8F;
-
-    /** 悬停行高亮 */
-    private static final int ROW_HOVER = 0x24FFFFFF;
-
-    /** 滚动条轨道/滑块 */
+    private static final int BUTTON_HEIGHT = 16;
+    private static final int GAP = 4;
+    private static final int PANEL_BG = 0xF2101721;
+    private static final int PANEL_EDGE = 0xFF405066;
+    private static final int ACCENT = 0xFF80DEC6;
+    private static final int SCROLL_BAR_WIDTH = 5;
+    private static final int SCROLL_BAR_MARGIN = 3;
+    private static final int SCROLL_HIT_PAD = 4;
     private static final int SCROLL_TRACK = 0x33000000;
-
     private static final int SCROLL_THUMB = 0xFF7A8FB5;
-
-    /** 滚动条宽（贴面板右缘，留出与内容的间距） */
-    private static final int SCROLL_BAR_WIDTH = 6;
-
-    /** 滚动条距面板右缘的留白（与行内容隔开） */
-    private static final int SCROLL_BAR_MARGIN = 2;
-
-    /** 行内容右侧为滚动条预留的外边距（行宽右侧扣掉它，保证按钮/文字与滚动条之间有间距） */
-    private static final int ROW_SCROLL_GAP = 8;
-
-    /** 滑块命中区比绘制区加宽的余量 */
-    private static final int SCROLL_HIT_PAD = 8;
-
-    /** 滑块最小高度 */
     private static final int THUMB_MIN_HEIGHT = 12;
+    private static final Filter[] FILTERS = Filter.values();
 
     private CompassListRenderer() {}
 
-    /** 「渲染按钮分支」调试日志的上次输出时间（Util.getMillis）；10s 限频 */
-    private static long lastButtonDebugAt;
-
-    /**
-     * 面板整体布局：高度固定为最大伸展（屏幕顶距 30 到屏幕底距 30 之间），宠物少时内容靠上、底部留空，宠物多时走滚动； 渲染与点击命中共用同一份几何。
-     *
-     * @param contentHeight 列表内容总高（调用前先 {@code state.computeRowTops()}）；保留参数以稳定调用点签名，布局不再依赖它
-     */
-      public static Layout layoutOf(int screenWidth, int screenHeight, int contentHeight) {
-          int panelX0 = screenWidth / 2 - PANEL_HALF_WIDTH;
-          int panelX1 = screenWidth / 2 + PANEL_HALF_WIDTH;
-          int panelTop = SCREEN_TOP_MARGIN;
-          // 面板高度固定为最大伸展：屏幕高 - 顶距 30 - 底距 30；屏幕过矮时兜底不小于 PANEL_MIN_HEIGHT
-          int panelHeight =
-                  Math.max(screenHeight - SCREEN_TOP_MARGIN - SCREEN_BOTTOM_MARGIN, PANEL_MIN_HEIGHT);
-          int panelBottom = Math.min(panelTop + panelHeight, screenHeight - 12);
-        int listTop = panelTop + TITLE_AREA;
-        int listBottom = panelBottom - PANEL_BOTTOM_MARGIN;
-        return new Layout(panelX0, panelX1, panelTop, panelBottom, listTop, listBottom);
+    public static Layout layoutOf(int width, int height) {
+        int x = Math.max(6, (width - 476) / 2);
+        int y = Math.min(30, Math.max(5, height / 16));
+        return new Layout(x, width - x, y, height - y, y + 46, height - y - 6);
     }
 
-    /** 面板矩形（布局公式唯一来源：渲染帧与点击命中都从 {@link #layoutOf} 取） */
-    public record Layout(
-            int panelX0, int panelX1, int panelTop, int panelBottom, int listTop, int listBottom) {
-        public int rowWidth() {
-            // 右侧扣 ROW_SCROLL_GAP：滚动条（含命中加宽区）与行内按钮/文字保持间距
-            return this.panelX1 - this.panelX0 - 2 * CompassListState.LIST_MARGIN - ROW_SCROLL_GAP;
+    public record Layout(int panelX0, int panelX1, int panelTop, int panelBottom, int listTop, int listBottom) {
+        public int rowWidth() { return panelX1 - panelX0 - 26; }
+        public int listLeft() { return panelX0 + 10; }
+        public int trackHeight() { return listBottom - listTop; }
+
+        public Rect refresh() {
+            return new Rect(panelX1 - 75, panelTop + 4, 66);
         }
 
-        public int listLeft() {
-            return this.panelX0 + CompassListState.LIST_MARGIN;
+        private Rect tab(int index) {
+            int width = (panelX1 - panelX0 - 14) / FILTERS.length;
+            return new Rect(panelX0 + 7 + index * width, panelTop + 24, width - 2);
         }
 
-        public int trackHeight() {
-            return this.listBottom - this.listTop;
+        @Nullable
+        public Filter filterAt(double x, double y) {
+            for (int i = 0; i < FILTERS.length; i++) if (tab(i).contains(x, y)) return FILTERS[i];
+            return null;
+        }
+
+        private Rect button(int rowBottom, int count, int index) {
+            int width = Math.min(86, (rowWidth() - GAP * (count - 1)) / count);
+            return new Rect(listLeft() + (width + GAP) * index,
+                    rowBottom - CompassListState.ROW_PADDING - BUTTON_HEIGHT, width);
+        }
+
+        @Nullable
+        public Action actionAt(CompassEntry entry, boolean toPet, boolean toPlayer, int bottom, double x, double y) {
+            var actions = entry.actions(toPet, toPlayer, CompassMarker.tracks(entry.petId()));
+            for (int i = 0; i < actions.size(); i++) {
+                if (button(bottom, actions.size(), i).contains(x, y)) return actions.get(i);
+            }
+            return null;
         }
     }
 
-    /** 面板底 + 边框 + 标题 + 分隔线 + （空态时）居中提示。返回 false 表示列表为空、调用方可直接结束本帧。 */
-    public static boolean renderPanel(
-            GuiGraphicsExtractor graphics,
-            Font font,
-            Component title,
-            CompassListState state,
-            Layout layout) {
-        graphics.fill(
-                layout.panelX0(), layout.panelTop(), layout.panelX1(), layout.panelBottom(), PANEL_BG);
-        graphics.outline(
-                layout.panelX0(),
-                layout.panelTop(),
-                layout.panelX1() - layout.panelX0(),
-                layout.panelBottom() - layout.panelTop(),
-                PANEL_EDGE);
-        graphics.centeredText(
-                font, title, (layout.panelX0() + layout.panelX1()) / 2, layout.panelTop() + 5, 0xFFFFFFFF);
-        graphics.horizontalLine(
-                layout.panelX0() + 6, layout.panelX1() - 6, layout.panelTop() + 16, PANEL_EDGE);
-
-        if (state.isEmpty()) {
-            graphics.centeredText(
-                    font,
-                    CompassTexts.msg("empty").withStyle(ChatFormatting.GRAY),
-                    (layout.panelX0() + layout.panelX1()) / 2,
-                    (layout.panelTop() + layout.panelBottom()) / 2 - 8,
-                    0xFFFFFFFF);
-            return false;
+    public record Rect(int x, int y, int width) {
+        public boolean contains(double mouseX, double mouseY) {
+            return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + BUTTON_HEIGHT;
         }
-        return true;
     }
 
-    /**
-     * scissor 裁剪内按像素偏移绘制可见行（调用方负责 enable/disableScissor）：从「视口顶所在的行」画到列表底， 行 y 减 scrollY
-     * 得屏幕位置（平滑滚动，行不必与视口顶对齐）。
-     */
-    public static void renderRows(
-            GuiGraphicsExtractor graphics,
-            Font font,
-            CompassListState state,
-            Layout layout,
-            int scrollY,
-            boolean cfgToPet,
-            boolean cfgToPlayer,
-            int mouseX,
-            int mouseY) {
-        int rowWidth = layout.rowWidth();
-        int listLeft = layout.listLeft() + CompassListState.ITEM_LEFT_MARGIN;
-        int listBottom = layout.listBottom();
+    public static boolean renderPanel(GuiGraphicsExtractor g, Font font, Component title,
+                                      CompassListState state, Layout l, int mouseX, int mouseY) {
+        g.fill(l.panelX0(), l.panelTop(), l.panelX1(), l.panelBottom(), PANEL_BG);
+        g.outline(l.panelX0(), l.panelTop(), l.panelX1() - l.panelX0(), l.panelBottom() - l.panelTop(), PANEL_EDGE);
+        g.fill(l.panelX0() + 1, l.panelTop() + 1, l.panelX1() - 1, l.panelTop() + 2, ACCENT);
+        var heading = title.copy().append(Component.literal("   " + state.entries().size()).withStyle(ChatFormatting.GRAY));
+        text(g, font, heading, l.listLeft(), l.panelTop() + 8, l.rowWidth() - 75, mouseX, mouseY);
+        button(g, font, CompassTexts.msg("refresh"), l.refresh(), 0xFF233347, mouseX, mouseY);
+        for (int i = 0; i < FILTERS.length; i++) {
+            var tab = l.tab(i);
+            boolean selected = state.filter() == FILTERS[i];
+            button(g, font, CompassTexts.msg("filter_" + FILTERS[i].name().toLowerCase(Locale.ROOT)),
+                    tab, selected ? 0xFF20534E : 0xFF1E2A39, mouseX, mouseY);
+            if (selected) g.fill(tab.x(), tab.y() + 15, tab.x() + tab.width(), tab.y() + 16, ACCENT);
+        }
+        if (!state.isEmpty()) return true;
+        var empty = CompassTexts.msg(state.filter() == Filter.ALL ? "empty" : "filter_empty");
+        g.centeredText(font, empty, (l.panelX0() + l.panelX1()) / 2, (l.listTop() + l.listBottom()) / 2 - 4, 0xFFB6C2D2);
+        return false;
+    }
+
+    public static void renderRows(GuiGraphicsExtractor g, Font font, CompassListState state, Layout l, int scrollY,
+                                  boolean toPet, boolean toPlayer, int mouseX, int mouseY) {
+        if (mouseY < l.listTop() || mouseY >= l.listBottom()) mouseY = -1000;
         for (int i = state.firstVisibleIndex(scrollY); i < state.entries().size(); i++) {
-            int rowScreenTop = layout.listTop() + state.rowTop(i) - scrollY;
-            if (rowScreenTop >= listBottom) {
-                break;
+            int top = l.listTop() + state.rowTop(i) - scrollY;
+            if (top >= l.listBottom()) break;
+            var e = state.entries().get(i);
+            int bottom = top + state.rowHeightOf(e);
+            int left = l.listLeft(), width = l.rowWidth();
+            boolean hover = mouseX >= left && mouseX < left + width && mouseY >= top && mouseY < bottom;
+            int color = state.isSelected(e) ? 0xFF243950 : hover ? 0xFF202F41 : 0xFF172332;
+            g.fill(left - 4, top, left + width + 4, bottom - 1, color);
+            if (e.lost() || state.isSelected(e)) g.fill(left - 4, top, left - 2, bottom - 1, e.lost() ? 0xFFF4BB60 : ACCENT);
+            int y = top + CompassListState.ROW_PADDING;
+            int step = font.lineHeight + CompassListState.ROW_LINE_PADDING;
+            boolean tracked = CompassMarker.tracks(e.petId());
+            var name = Component.literal(e.name()).withStyle(ChatFormatting.GOLD)
+                    .append(Component.literal("   " + e.type()).withStyle(ChatFormatting.GRAY));
+            text(g, font, name, left, y, width, mouseX, mouseY);
+            y += step;
+            var status = e.alive() ? CompassTexts.statusOf(e) : CompassTexts.msg("status_dead").withStyle(ChatFormatting.RED);
+            var info = status.copy();
+            if (e.alive() && !e.inNet()) info.append("   ").append(CompassTexts.dimName(e.dim()).withStyle(ChatFormatting.GRAY));
+            text(g, font, info, left, y, width, mouseX, mouseY);
+            y += step;
+            if (e.alive() && !e.inNet()) {
+                var location = CompassTexts.msg(e.loaded() ? "position" : "last_known_pos")
+                        .append(e.x() + ", " + e.y() + ", " + e.z()).withStyle(ChatFormatting.GRAY);
+                if (e.sameDim()) location.append("   ").append(CompassTexts.msg("distance", e.dist()).withStyle(ChatFormatting.AQUA));
+                text(g, font, location, left, y, width, mouseX, mouseY);
+                y += step;
             }
-            renderEntry(
-                    graphics,
-                    font,
-                    state,
-                    state.entries().get(i),
-                    listLeft,
-                    rowScreenTop,
-                    rowWidth,
-                    cfgToPet,
-                    cfgToPlayer,
-                    mouseX,
-                    mouseY);
+            if (e.home() != null) {
+                var home = e.home();
+                var coords = home.x() + ", " + home.y() + ", " + home.z();
+                var line = CompassTexts.msg(home.missing() ? "bed_missing" : "home", coords, CompassTexts.dimName(home.dim()));
+                text(g, font, line.withStyle(home.missing() ? ChatFormatting.YELLOW : ChatFormatting.GREEN),
+                        left, y, width, mouseX, mouseY);
+                y += step;
+            }
+            if (e.hasDetailLine()) {
+                text(g, font, CompassTexts.buildDetailLine(e), left, y, width, mouseX, mouseY);
+            }
+            var actions = e.actions(toPet, toPlayer, tracked);
+            for (int j = 0; j < actions.size(); j++) {
+                Action action = actions.get(j);
+                String key = switch (action) {
+                    case FORGET -> e.petId().equals(state.pendingForget()) ? "button_confirm_forget" : "button_forget";
+                    case TO_PLAYER -> "button_recall";
+                    case TO_PET -> "button_tp";
+                    case RESCUE -> e.rescue().equals("paused") ? "button_resume" : "button_rescue";
+                    default -> "button_" + action.name().toLowerCase(Locale.ROOT);
+                };
+                int bg = switch (action) {
+                    case FORGET -> 0xFF64383E;
+                    case RESCUE, UNTRACK -> 0xFF1F5955;
+                    default -> 0xFF31445B;
+                };
+                button(g, font, CompassTexts.msg(key), l.button(bottom, actions.size(), j), bg, mouseX, mouseY);
+            }
         }
     }
 
-    /** 单行渲染：名字+类型、存活态显示位置/距离/维度状态（未加载显示"最后已知位置"），死亡只显示待复活；选中行右侧按配置画"传送/召回"按钮。 */
-    private static void renderEntry(
-            GuiGraphicsExtractor graphics,
-            Font font,
-            CompassListState state,
-            CompassEntry entry,
-            int left,
-            int top,
-            int rowWidth,
-            boolean cfgToPet,
-            boolean cfgToPlayer,
-            int mouseX,
-            int mouseY) {
-        int rowHeight = state.rowHeightOf(entry);
-        boolean hovered =
-                mouseX >= left - ROW_HOVER_MARGIN
-                        && mouseX <= left + rowWidth + ROW_HOVER_MARGIN
-                        && mouseY >= top
-                        && mouseY < top + rowHeight;
-        boolean isSelected = state.isSelected(entry);
-        if (isSelected) {
-            graphics.fill(left - ROW_HOVER_MARGIN, top, left + rowWidth + ROW_HOVER_MARGIN, top + rowHeight, ROW_SELECTED);
-        } else if (hovered) {
-            graphics.fill(left - ROW_HOVER_MARGIN, top, left + rowWidth + ROW_HOVER_MARGIN, top + rowHeight, ROW_HOVER);
+    private static void button(GuiGraphicsExtractor g, Font font, Component label, Rect r, int color, int mx, int my) {
+        boolean hover = r.contains(mx, my);
+        g.fill(r.x(), r.y(), r.x() + r.width(), r.y() + BUTTON_HEIGHT, color);
+        if (hover) g.outline(r.x(), r.y(), r.width(), BUTTON_HEIGHT, ACCENT);
+        int limit = r.width() - 4;
+        if (font.width(label) <= limit) g.centeredText(font, label, r.x() + r.width() / 2, r.y() + 4, 0xFFFFFFFF);
+        else {
+            g.text(font, font.plainSubstrByWidth(label.getString(), limit), r.x() + 2, r.y() + 4, 0xFFFFFFFF);
+            if (hover) g.setTooltipForNextFrame(font, label, mx, my);
         }
+    }
 
-        // 文字块上下各留 ROW_PADDING，行距 ROW_LINE_PADDING（与 rowHeightOf 同一套公式，上下正好对齐）
-        int lineCount = entry.alive() ? (CompassTexts.hasDetailLine(entry) ? 4 : 3) : 2;
-        int contentHeight =
-                lineCount * font.lineHeight + (lineCount - 1) * CompassListState.ROW_LINE_PADDING;
-        int textY = top + (rowHeight - contentHeight) / 2;
-
-        graphics.text(
-                font,
-                Component.literal(entry.name()).withStyle(ChatFormatting.GOLD),
-                left,
-                textY,
-                0xFFFFFFFF);
-        graphics.text(
-                font,
-                Component.literal(entry.type()).withStyle(ChatFormatting.DARK_GRAY),
-                left + font.width(entry.name()) + 8,
-                textY,
-                0xFFFFFFFF);
-
-        int line2Y = textY + font.lineHeight + CompassListState.ROW_LINE_PADDING;
-        int line3Y = line2Y + font.lineHeight + CompassListState.ROW_LINE_PADDING;
-        int line4Y = line3Y + font.lineHeight + CompassListState.ROW_LINE_PADDING;
-
-        if (!entry.alive()) {
-            graphics.text(
-                    font,
-                    CompassTexts.msg("status_dead").withStyle(ChatFormatting.RED),
-                    left,
-                    line2Y,
-                    0xFFFFFFFF);
-        } else {
-            String posLabel =
-                    entry.loaded()
-                            ? CompassTexts.msg("position").getString()
-                            : CompassTexts.msg("last_known_pos").getString();
-            String posText = posLabel + entry.x() + ", " + entry.y() + ", " + entry.z();
-            graphics.text(
-                    font,
-                    Component.literal(posText).withStyle(ChatFormatting.GRAY),
-                    left,
-                    line2Y,
-                    0xFFFFFFFF);
-            graphics.text(
-                    font,
-                    CompassTexts.msg("distance", entry.dist()).withStyle(ChatFormatting.AQUA),
-                    left + font.width(posText) + 8,
-                    line2Y,
-                    0xFFFFFFFF);
-
-            // 失效条目用红色单独显示，与「区块未加载暂时够不着」（黄色）区分开（文案选择规则见 CompassTexts.statusOf）
-            graphics.text(
-                    font,
-                    CompassTexts.msg("dim_label")
-                            .append(CompassTexts.dimName(entry.dim()))
-                            .withStyle(ChatFormatting.GRAY)
-                            .append("  ")
-                            .append(CompassTexts.statusOf(entry)),
-                    left,
-                    line3Y,
-                    0xFFFFFFFF);
-            // 实时详情行（仅在线宠物有包内数据）：血量 + 指令 + 附魔摘要
-            if (entry.health() >= 0) {
-                Component detail = CompassTexts.buildDetailLine(entry);
-                if (detail != null) {
-                    graphics.text(font, detail, left, line4Y, 0xFFFFFFFF);
-                }
-            }
-        }
-
-        // 失效条目（实体确实已不在）显示删除按钮：未确认时显示「删除」，点击进入待确认态显示「确认删除」，
-        // 再点一次才发包。存活宠物的传送/召回按钮不受影响。
-        if (isSelected && entry.stale()) {
-            int buttonY = top + (rowHeight - BUTTON_HEIGHT) / 2;
-            int buttonX = left + rowWidth - BUTTON_WIDTH;
-            if (state.pendingForget() != null && state.pendingForget().equals(entry.petId())) {
-                renderDangerButton(
-                        graphics, font, "button_confirm_forget", buttonX, buttonY, mouseX, mouseY);
-            } else {
-                renderDangerButton(graphics, font, "button_forget", buttonX, buttonY, mouseX, mouseY);
-            }
+    private static void text(GuiGraphicsExtractor g, Font font, Component label, int x, int y, int width, int mx, int my) {
+        if (font.width(label) <= width) {
+            g.text(font, label, x, y, 0xFFFFFFFF);
             return;
         }
-
-        if (isSelected && entry.alive()) {
-            int buttonY = top + (rowHeight - BUTTON_HEIGHT) / 2;
-            // 渲染帧逐帧调用：限频 10s 一条，防 debugMode 开着时日志刷屏
-            long now = Util.getMillis();
-            if (PetHomeConfig.debugMode && now - lastButtonDebugAt >= 10_000L) {
-                lastButtonDebugAt = now;
-                PHModLogger.debugLog(
-                        "[compass-debug] 渲染按钮分支: buttonX={} buttonY={}",
-                        left + rowWidth - BUTTON_WIDTH,
-                        buttonY);
-            }
-            renderRowButtons(
-                    graphics, font, cfgToPet, cfgToPlayer, rowWidth, left, buttonY, mouseX, mouseY);
+        var trimmed = font.substrByWidth(label, width - 10);
+        g.text(font, net.minecraft.locale.Language.getInstance().getVisualOrder(trimmed), x, y, 0xFFFFFFFF);
+        g.text(font, "…", x + width - 9, y, 0xFF9CAEC4);
+        if (mx >= x && mx < x + width && my >= y && my < y + font.lineHeight) {
+            g.setTooltipForNextFrame(font, label, mx, my);
         }
-    }
-
-    /** 选中存活行按配置绘制传送/召回按钮（cfg 布尔由 Screen 从服务端下发的数据带入）；渲染与点击共用同一几何（见 Screen 命中分支）。 */
-    public static void renderRowButtons(
-            GuiGraphicsExtractor graphics,
-            Font font,
-            boolean cfgToPet,
-            boolean cfgToPlayer,
-            int rowWidth,
-            int left,
-            int buttonY,
-            int mouseX,
-            int mouseY) {
-        int toPetX = toPetButtonX(left, rowWidth);
-        if (cfgToPet) {
-            renderButton(graphics, font, "button_tp", toPetX, buttonY, mouseX, mouseY);
-        }
-        if (cfgToPlayer) {
-            renderButton(graphics, font, "button_recall", toPlayerButtonX(toPetX, cfgToPet), buttonY, mouseX, mouseY);
-        }
-    }
-
-    /** 行内最右侧按钮（传送到宠物）的 X；命中与渲染共用。 */
-    public static int toPetButtonX(int left, int rowWidth) {
-        return left + rowWidth - BUTTON_WIDTH;
-    }
-
-    /** 召回按钮的 X：只有“传送到宠物”按钮存在时才左移一格；命中与渲染共用。 */
-    public static int toPlayerButtonX(int toPetX, boolean cfgToPet) {
-        return toPetX - (cfgToPet ? BUTTON_WIDTH + BUTTON_GAP : 0);
-    }
-
-    /** 行内「传送/召回」按钮的绘制（蓝色系）；命中判定用 {@link #isInButton}。 */
-    private static void renderButton(
-            GuiGraphicsExtractor graphics, Font font, String key, int x, int y, int mouseX, int mouseY) {
-        boolean hovered = isInButton(mouseX, mouseY, x, y);
-        graphics.fill(x, y, x + BUTTON_WIDTH, y + BUTTON_HEIGHT, hovered ? 0xFF44598A : 0xFF2E3542);
-        graphics.outline(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, hovered ? 0xFFA9BEE8 : 0xFF7A8FB5);
-        graphics.centeredText(font, CompassTexts.msg(key), x + BUTTON_WIDTH / 2, y + 4, 0xFFFFFFFF);
-    }
-
-    /** 危险操作按钮（删除档案）：红色描边，与常规按钮区分。 */
-    private static void renderDangerButton(
-            GuiGraphicsExtractor graphics, Font font, String key, int x, int y, int mouseX, int mouseY) {
-        boolean hovered = isInButton(mouseX, mouseY, x, y);
-        graphics.fill(x, y, x + BUTTON_WIDTH, y + BUTTON_HEIGHT, hovered ? 0xFF6A2E2E : 0xFF42262A);
-        graphics.outline(x, y, BUTTON_WIDTH, BUTTON_HEIGHT, hovered ? 0xFFE8A9A9 : 0xFFB57A7A);
-        graphics.centeredText(font, CompassTexts.msg(key), x + BUTTON_WIDTH / 2, y + 4, 0xFFFFFFFF);
-    }
-
-    /** 按钮命中判定：渲染与点击共用同一套矩形，避免「看得到点不到」 */
-    public static boolean isInButton(double mouseX, double mouseY, int x, int y) {
-        return mouseX >= x && mouseX <= x + BUTTON_WIDTH && mouseY >= y && mouseY <= y + BUTTON_HEIGHT;
     }
 
     /** 滚动条：内容超一屏时在面板右缘绘制轨道与滑块（滑块位置按像素滚动偏移占比）。 */

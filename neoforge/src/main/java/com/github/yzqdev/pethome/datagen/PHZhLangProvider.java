@@ -16,6 +16,30 @@ public class PHZhLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add(LangDefinition.message("pet_compass.refresh"), "刷新");
+        add(LangDefinition.message("pet_compass.filter_all"), "全部");
+        add(LangDefinition.message("pet_compass.filter_follow"), "跟随");
+        add(LangDefinition.message("pet_compass.filter_home"), "有床");
+        add(LangDefinition.message("pet_compass.filter_lost"), "走失");
+        add(LangDefinition.message("pet_compass.filter_stored"), "收存");
+        add(LangDefinition.message("pet_compass.filter_dead"), "待复活");
+        add(LangDefinition.message("pet_compass.filter_empty"), "这组里还没有宠物");
+        add(LangDefinition.message("pet_compass.button_track"), "追踪");
+        add(LangDefinition.message("pet_compass.button_untrack"), "停止追踪");
+        add(LangDefinition.message("pet_compass.button_rescue"), "优先救援");
+        add(LangDefinition.message("pet_compass.button_resume"), "恢复救援");
+        add(LangDefinition.message("pet_compass.button_pause_rescue"), "暂停救援");
+        add(LangDefinition.message("pet_compass.rescue_requested"), "已优先安排 %s，仍需满足迷途灯笼的救援条件");
+        add(LangDefinition.message("pet_compass.rescue_paused"), "已暂停对 %s 的灯笼救援");
+        add(LangDefinition.message("pet_compass.home"), "住所　%s　%s");
+        add(LangDefinition.message("pet_compass.bed_missing"), "原宠物床已移除　%s　%s");
+        add(LangDefinition.message("pet_compass.last_command"), "上次指令　");
+        add(LangDefinition.message("pet_compass.lost_waiting"), "走失 · 等待主人回到宠物床附近的灯笼旁");
+        add(LangDefinition.message("pet_compass.lost_dimension"), "走失 · 跨维度灯笼救援已关闭");
+        add(LangDefinition.message("pet_compass.lost_unbound"), "走失 · 空手潜行右击自己的灯笼尝试救援");
+        add(LangDefinition.message("pet_compass.lost_retry"), "走失 · 约 %s 秒后可重试");
+        add(LangDefinition.message("pet_compass.lost_searching"), "走失 · 灯笼正在寻找");
+        add(LangDefinition.message("pet_compass.lost_paused"), "走失 · 已暂停救援");
         add(LangDefinition.message("lantern.claimed"), "已认领迷途灯笼，只有你的宠物会被救援");
         add(LangDefinition.message("lantern.unclaimed"), "旧灯笼尚未认领。空手潜行右击认领");
         add(LangDefinition.message("lantern.private"), "这是其他玩家的迷途灯笼");

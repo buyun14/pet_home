@@ -2,11 +2,10 @@ package com.github.yzqdev.pethome.client;
 
 import com.github.yzqdev.pethome.PetHomeConfig;
 import com.github.yzqdev.pethome.PetHomeMod;
+import com.github.yzqdev.pethome.client.compass.CompassMarker;
 import com.github.yzqdev.pethome.lang.LangDefinition;
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.TameableUtils;
-import java.util.ArrayList;
-import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.loader.api.FabricLoader;
@@ -18,6 +17,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 宠物信息 HUD（Jade 风格悬浮面板）：准星（{@code mc.crosshairPickEntity}）对准自己的宠物时
@@ -50,6 +52,7 @@ public final class PetInfoHudOverlay implements HudElement {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
+        CompassMarker.render(mc, graphics);
         if (mc.player == null || mc.level == null) {
             return;
         }

@@ -34,8 +34,12 @@ public final class CompassTexts {
         return Component.translatable(key).append(" ").append(id);
     }
 
-    /** 行内状态文案：失效（红）优先 → 收存容器中（宝盒/生物球，浅紫）→ 已加载（同维绿 / 跨维黄）→ 未加载（黄）。 判定依据是包内字段，不做任何查询。 */
+    /** 只使用快照，走失时优先解释救援进度。 */
     public static Component statusOf(CompassEntry entry) {
+        if (entry.lost()) {
+            return msg("lost_" + entry.rescue(), entry.retrySeconds())
+                    .withStyle(entry.rescue().equals("paused") ? ChatFormatting.GRAY : ChatFormatting.GOLD);
+        }
         if (entry.stale()) {
             return msg("status_stale").withStyle(ChatFormatting.RED);
         }
@@ -52,28 +56,19 @@ public final class CompassTexts {
         return msg("status_not_loaded").withStyle(ChatFormatting.YELLOW);
     }
 
-    /** 实时详情行是否可见（仅在线宠物有包内数据，且三段拼出来非空才占行）；行高计算与渲染共用。 */
-    public static boolean hasDetailLine(CompassEntry entry) {
-        return entry.health() >= 0 && buildDetailLine(entry) != null;
-    }
-
-    /**
-     * 实时详情行：血量（整数比 + 颜色随比例）＋ 指令态（0 游走 / 1 停留 / 2 跟随，-1 非三态宠物不显示）＋ 附魔摘要（「附魔名X 等级」逗号分隔， 语言键与
-     * Jade/信息面板共用 {@code enchantment.<ns>.<path>}）。 三段全空返回 {@code null}（不占行）。
-     */
+    /** 加载时显示实时状态，卸载时仅显示保存的指令。 */
     public static Component buildDetailLine(CompassEntry entry) {
         MutableComponent line = Component.empty();
         // 血量：16.0/20.0，低于 1/3 红色、低于 2/3 黄色、其余绿色
-        String hpText =
-                msg("health", trimFloat(entry.health()), trimFloat(entry.maxHealth())).getString();
-        float ratio = entry.maxHealth() > 0 ? entry.health() / entry.maxHealth() : 0f;
-        ChatFormatting hpColor =
-                ratio <= 0.34f
-                        ? ChatFormatting.RED
-                        : ratio <= 0.67f ? ChatFormatting.YELLOW : ChatFormatting.GREEN;
-        line.append(Component.literal(hpText).withStyle(hpColor));
+        if (entry.health() >= 0) {
+            float ratio = entry.maxHealth() > 0 ? entry.health() / entry.maxHealth() : 0f;
+            ChatFormatting color = ratio <= 0.34f ? ChatFormatting.RED
+                    : ratio <= 0.67f ? ChatFormatting.YELLOW : ChatFormatting.GREEN;
+            line.append(msg("health", trimFloat(entry.health()), trimFloat(entry.maxHealth())).withStyle(color));
+        }
         if (entry.cmd() >= 0 && entry.cmd() <= 2) {
-            line.append(Component.literal("  ").withStyle(ChatFormatting.DARK_GRAY));
+            if (entry.health() >= 0) line.append("  ");
+            else line.append(msg("last_command").withStyle(ChatFormatting.GRAY));
             line.append(msg("cmd_" + entry.cmd()).withStyle(ChatFormatting.AQUA));
         }
         if (!entry.enchants().isEmpty()) {
@@ -98,7 +93,7 @@ public final class CompassTexts {
                 line.append(ench);
             }
         }
-        return line.getString().isEmpty() ? null : line;
+        return line;
     }
 
     /** 血量整数化显示：小数部分为 0 去掉小数点，否则保留 1 位。 */

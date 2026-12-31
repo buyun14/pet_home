@@ -65,7 +65,7 @@ public final class PetRecallService {
     }
 
     /** 档案可能在等待区块期间转让、放生或复活，移动之前再次核对实体、永久身份和主人。 */
-    static boolean matches(PetRecord record, Entity entity) {
+    public static boolean matches(PetRecord record, Entity entity) {
         if (!record.alive() || !entity.isAlive() || !entity.getStringUUID().equals(targetUuid(record))) return false;
         if (record.inBall()) {
             return "recall".equals(record.ballKind()) && entity instanceof RecallBallEntity ball && !ball.isFinished()
