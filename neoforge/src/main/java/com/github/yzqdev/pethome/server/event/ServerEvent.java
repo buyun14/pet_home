@@ -16,12 +16,10 @@ import com.github.yzqdev.pethome.worldgen.PetshopStructurePoolElement;
 import com.github.yzqdev.pethome.worldgen.VillageHouseManager;
 import java.util.*;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -75,25 +73,19 @@ public class ServerEvent {
         PetTicks.afterLevelTick(level);
     }
 
-    /** 玩家换维度：把 20 格内 tethered_teleport 且可跟传的宠物带走（跨维度入 跟随队列）。 */
+    /** ServerPlayer.teleport 在同维度及换维度时都会触发。抵达后才让符合指令的宠物随行。 */
     @SubscribeEvent
     public static void onEntityTravelToDimension(EntityTravelToDimensionEvent event) {
-        if (!event.isCanceled()) {
-            if (event.getEntity().level() instanceof ServerLevel serverLevel && event.getEntity() instanceof Player && event.getDimension() != serverLevel.dimension()) {
-                MinecraftServer server = serverLevel.getServer();
-                Level toLevel = server.getLevel(event.getDimension());
-                if (toLevel != null) {
-                    TetheredTeleport.teleportNearbyPets((Player) event.getEntity(), event.getEntity().position(), event.getEntity().position(), event.getEntity().level(), toLevel);
-                }
-            }
-        }
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) return;
+        Level destination = player.level().getServer().getLevel(event.getDimension());
+        if (destination != null) TetheredTeleport.teleportNearbyPets(player, player.position(), destination);
     }
 
-    /** 玩家同维度传送（末影珍珠等）：同上筛选 20 格内可跟传宠物，落点窒息上探 + PORTAL 票据防未加载。 */
+    /** 兼容未使用 TeleportTransition 的原版传送。队列按宠物 UUID 去重。 */
     @SubscribeEvent
     public static void onEntityTeleport(EntityTeleportEvent event) {
-        if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer) {
-            TetheredTeleport.teleportNearbyPets((Player) event.getEntity(), event.getPrev(), event.getTarget(), event.getEntity().level(), event.getEntity().level());
+        if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer player) {
+            TetheredTeleport.teleportNearbyPets(player, event.getPrev(), player.level());
         }
     }
 

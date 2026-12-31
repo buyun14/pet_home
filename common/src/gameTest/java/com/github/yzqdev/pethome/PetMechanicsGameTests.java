@@ -46,7 +46,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 两端共用的物品交互、附魔与战利品回归测试。 */
 final class PetMechanicsGameTests {
-    private static void enchant(Mob pet, ResourceKey<Enchantment> key, int level) {
+    static void enchant(Mob pet, ResourceKey<Enchantment> key, int level) {
         var enchants = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
         enchants.set(pet.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key), level);
         TameableUtils.addEnchant(pet, enchants.toImmutable());

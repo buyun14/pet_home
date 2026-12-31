@@ -6,6 +6,7 @@ import net.minecraft.world.level.portal.TeleportTransition;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerPlayer.class)
@@ -16,8 +17,14 @@ abstract class PlayerTeleportMixin {
     private void pet_home$follow(TeleportTransition transition, CallbackInfoReturnable<ServerPlayer> cir) {
         ServerPlayer player = (ServerPlayer) (Object) this;
         if (!player.isRemoved()) {
-            TetheredTeleport.teleportNearbyPets(player, player.position(), transition.position(),
-                    player.level(), transition.newLevel());
+            TetheredTeleport.teleportNearbyPets(player, player.position(), transition.newLevel());
         }
+    }
+
+    // 不带 TeleportTransition 的同维度传送，例如紫颂果。失败回滚由共享队列过滤。
+    @Inject(method = "teleportTo(DDD)V", at = @At("HEAD"))
+    private void pet_home$local(double x, double y, double z, CallbackInfo ci) {
+        ServerPlayer player = (ServerPlayer) (Object) this;
+        if (!player.isRemoved()) TetheredTeleport.teleportNearbyPets(player, player.position(), player.level());
     }
 }

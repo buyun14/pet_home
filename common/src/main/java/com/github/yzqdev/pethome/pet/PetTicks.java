@@ -34,7 +34,7 @@ public final class PetTicks {
         if (level.dimension() == Level.OVERWORLD) {
             var data = PHWorldData.get(level);
             if (data != null) {
-                data.followers().tick(level.getServer(), data, time);
+                if (!data.followers().isEmpty()) data.followers().tick(level.getServer().getPlayerList()::getPlayer, data, time);
                 if (!data.recalls().isEmpty()) PetRecallService.processRecallQueue(level.getServer(), time, CompassService::refresh);
                 data.lanternService().tick(level.getServer(), data, time);
                 data.tracking().tick(level.getServer(), data, time);

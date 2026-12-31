@@ -2,7 +2,7 @@ package com.github.yzqdev.pethome;
 
 import com.github.yzqdev.pethome.client.compass.CompassPacket;
 import com.github.yzqdev.pethome.compass.CompassQuery;
-
+import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
 import com.github.yzqdev.pethome.pet.PetResidence;
 import com.github.yzqdev.pethome.pet.identity.PetIdentity;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
@@ -11,6 +11,7 @@ import com.github.yzqdev.pethome.recall.ChunkLoader;
 import com.github.yzqdev.pethome.recall.PetRecallService;
 import com.github.yzqdev.pethome.recall.RecallBudget;
 import com.github.yzqdev.pethome.recall.SafePetPlacement;
+import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.block.WaywardLanternBlockEntity;
 import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.storage.PHWorldData;
@@ -418,5 +419,45 @@ final class PetTravelGameTests {
         helper.assertTrue(data.getPetRecord(id) == null && !data.hasRespawnRequestFor(wolf.getUUID()),
                 "Disabled respawn still queued a pet");
         wolf.discard();
+    }
+
+    static void tetheredTravel(GameTestHelper helper) {
+        var owner = owner(helper);
+        var level = helper.getLevel();
+        var data = PHWorldData.get(level);
+        long now = level.getGameTime();
+        var origin = helper.absolutePos(new BlockPos(1, 1, 1));
+        var destination = origin.above(16);
+        var start = origin.above(5);
+        owner.setPos(Vec3.atCenterOf(origin));
+        var follower = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
+        var sitter = helper.spawn(EntityTypes.WOLF, 1, 1, 1);
+        for (var pet : List.of(follower, sitter)) {
+            pet.tame(owner);
+            pet.setPos(Vec3.atCenterOf(start));
+            ((IComandableMob) pet).setCommand(pet == follower ? 2 : 1);
+            PetMechanicsGameTests.enchant(pet, PHEnchantments.TETHERED_TELEPORT, 1);
+            PetLifecycleService.onJoin(pet);
+        }
+        try {
+            level.setBlockAndUpdate(origin.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(destination.below(), Blocks.STONE.defaultBlockState());
+            TetheredTeleport.teleportNearbyPets(owner, owner.position(), level);
+            helper.assertTrue(!data.followers().isEmpty(), "Follow request missing");
+            data.followers().tick(id -> owner, data, now);
+            helper.assertTrue(follower.blockPosition().equals(start), "Cancelled teleport gathered pets");
+            TetheredTeleport.teleportNearbyPets(owner, owner.position(), level);
+            owner.setPos(Vec3.atCenterOf(destination));
+            data.followers().tick(id -> owner, data, now + 1);
+            helper.assertTrue(follower.blockPosition().equals(destination) && sitter.blockPosition().equals(start)
+                    && data.followers().isEmpty(), "Tethered teleport ignored command or landing");
+        } finally {
+            level.removeBlock(destination.below(), false);
+            for (var pet : List.of(follower, sitter)) {
+                data.removePetRecord(PetIdentity.getPetId(pet));
+                pet.discard();
+            }
+        }
+        helper.succeed();
     }
 }
