@@ -1,0 +1,124 @@
+{
+  "groups": {
+    "攻击": [
+      "chain_lightning",
+      "frost_fang",
+      "vampire",
+      "violent",
+      "shadow_hands",
+      "sonic_boom"
+    ],
+    "控制": [
+      "bubbling",
+      "warping_bite",
+      "magnetic",
+      "intimidation",
+      "psychic_wall"
+    ],
+    "反击": [
+      "chaos",
+      "paralysis",
+      "share"
+    ],
+    "防御": [
+      "blazing_protection",
+      "fireproof",
+      "deflection",
+      "defusal",
+      "health_siphon",
+      "immunity_frame",
+      "total_recall"
+    ],
+    "属性": [
+      "tough",
+      "health_boost",
+      "speedster"
+    ],
+    "生存": [
+      "gluttonous",
+      "rejuvenation",
+      "healing_aura",
+      "poison_resistance",
+      "amphibious"
+    ],
+    "移动": [
+      "void_cloud",
+      "tethered_teleport"
+    ],
+    "探查": [
+      "insight",
+      "night_vision",
+      "ore_scenting"
+    ],
+    "辅助": [
+      "linked_inventory",
+      "xp_transfer",
+      "herding",
+      "charisma",
+      "muffled",
+      "disc_jockey"
+    ],
+    "诅咒": [
+      "blight_curse",
+      "immaturity_curse",
+      "infamy_curse"
+    ]
+  },
+  "items": {
+    "collar_tag": "让宠物获得标签上的附魔。更换标签时留意旧标签掉落的位置。",
+    "freedom_bell": "对同一只宠物连续确认两次以放生。",
+    "deed_of_ownership": "主人绑定契约后，将它交给新主人。新主人对同一只宠物使用即可接手。",
+    "pet_compass": "打开宠物列表，查看位置。可按服务器设置传送到宠物身边或召回宠物。",
+    "whistle": "批量召回宠物，冷却 5 秒。",
+    "drum": "向附近的宠物下达群体指令，支持红石触发。",
+    "net": "对生物使用空球进行捕获，对方块使用装有生物的球进行释放。",
+    "net_launcher": "消耗空生物球，远距离捕获目标。",
+    "feather_on_a_stick": "抛出羽毛，吸引视线内能自由移动的自家宠物。",
+    "rotten_apple": "将普通马转化为僵尸马。",
+    "sinister_carrot": "将自己的宠物兔转化为杀手兔，或将僵尸马转化为骷髅马。兔子的生命上限会提高，当前生命值保持不变。",
+    "pet_bed_*": "为宠物绑定重生地点。可用染料改色。",
+    "wayward_lantern": "放在主人附近，帮助找回因距离过远而卸载的宠物。"
+  },
+  "internal": [
+    "net_has_item",
+    "deflection_shield",
+    "magnet"
+  ],
+  "capture": {
+    "axolotl": "美西螈",
+    "camel": "骆驼",
+    "camel_husk": "骆驼尸壳",
+    "cat": "猫",
+    "donkey": "驴",
+    "fox": "狐狸",
+    "frog": "青蛙",
+    "horse": "马",
+    "llama": "羊驼",
+    "mule": "骡",
+    "nautilus": "鹦鹉螺",
+    "parrot": "鹦鹉",
+    "rabbit": "兔子",
+    "skeleton_horse": "骷髅马",
+    "trader_llama": "行商羊驼",
+    "vex": "恼鬼",
+    "wolf": "狼",
+    "zombie_horse": "僵尸马",
+    "zombie_nautilus": "僵尸鹦鹉螺"
+  },
+  "trade_items": {
+    "apple": "苹果",
+    "axolotl_bucket": "美西螈桶",
+    "bone": "骨头",
+    "carrot": "胡萝卜",
+    "cod": "生鳕鱼",
+    "egg": "鸡蛋",
+    "emerald": "绿宝石",
+    "enchanted_book": "附魔书",
+    "golden_apple": "金苹果",
+    "golden_carrot": "金胡萝卜",
+    "stick": "木棍",
+    "tadpole_bucket": "蝌蚪桶",
+    "tropical_fish_bucket": "热带鱼桶",
+    "turtle_egg": "海龟蛋"
+  }
+}
