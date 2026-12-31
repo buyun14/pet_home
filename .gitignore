@@ -26,3 +26,4 @@ run-data
 
 repo
 /.agents/notes/
+/scripts/__pycache__/

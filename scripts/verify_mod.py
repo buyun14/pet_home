@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
+from check_translations import check as check_translations
+
 
 def verify(loader):
     fabric = loader == "fabric"
@@ -56,6 +58,7 @@ def verify(loader):
                 forbidden.add(name)
         if required - names or forbidden & names:
             raise SystemExit(f"Missing {required - names}, unexpected {forbidden & names}")
+        check_translations(jars)
         print(f"Verified {jars[0].name} ({len(names)} entries)")
 
 
