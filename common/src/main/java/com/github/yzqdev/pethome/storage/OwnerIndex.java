@@ -6,7 +6,7 @@ import java.util.function.Function;
 /** 主键与主人索引一起维护。仅主键表参与存档，读档时通过 put 重建索引。 */
 final class OwnerIndex<T> {
     private final Map<UUID, T> entries = new LinkedHashMap<>();
-    private final Map<UUID, Set<UUID>> byOwner = new HashMap<>();
+    private final Map<UUID, LinkedHashSet<UUID>> byOwner = new HashMap<>();
     private final Function<T, UUID> ownerOf;
 
     OwnerIndex(Function<T, UUID> ownerOf) {
@@ -43,6 +43,25 @@ final class OwnerIndex<T> {
         if (ids.isEmpty()) byOwner.remove(owner);
     }
 
+    /** 轮流查看一小批候选，避免大量无法处理的请求挡住队尾。只改变运行时索引。 */
+    List<T> rotate(UUID owner, int limit) {
+        var ids = byOwner.get(owner);
+        if (ids == null) return List.of();
+        int count = Math.min(limit, ids.size());
+        List<T> result = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            UUID id = ids.removeFirst();
+            ids.addLast(id);
+            result.add(entries.get(id));
+        }
+        return result;
+    }
+
+    void prioritize(UUID owner, UUID id) {
+        var ids = byOwner.get(owner);
+        if (ids != null && ids.contains(id)) ids.addFirst(id);
+    }
+
     boolean hasOwner(UUID owner) {
         return byOwner.containsKey(owner);
     }
@@ -52,7 +71,8 @@ final class OwnerIndex<T> {
     }
 
     List<T> forOwner(UUID owner) {
-        Set<UUID> ids = byOwner.getOrDefault(owner, Set.of());
+        Set<UUID> ids = byOwner.get(owner);
+        if (ids == null) return new ArrayList<>();
         List<T> result = new ArrayList<>(ids.size());
         for (UUID id : ids) result.add(entries.get(id));
         return result;

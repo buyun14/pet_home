@@ -2,8 +2,9 @@ package com.github.yzqdev.pethome.storage;
 
 import com.github.yzqdev.pethome.PHConstants;
 import com.github.yzqdev.pethome.enchantment.tick.TetheredTeleport;
-import com.github.yzqdev.pethome.recall.RecallQueue;
 import com.github.yzqdev.pethome.recall.RecallBudget;
+import com.github.yzqdev.pethome.recall.RecallQueue;
+import com.github.yzqdev.pethome.recall.lantern.LanternService;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -27,12 +28,17 @@ public class PHWorldData extends SavedData {
     private final RespawnRequestStore respawns = new RespawnRequestStore();
     private final OwnerIndex<LanternRequest> lanterns = new OwnerIndex<>(LanternRequest::getOwnerUUID);
     private final OwnerIndex<PetRecord> pets = new OwnerIndex<>(PetRecord::ownerId);
+    private final Map<String, UUID> byEntity = new HashMap<>();
 
     // 与主世界同生命周期，绝不写入 CODEC。
     private final RecallQueue recalls = new RecallQueue();
-
     private final RecallBudget budget = new RecallBudget();
     private final TetheredTeleport followers = new TetheredTeleport();
+    private final LanternService lanternService = new LanternService();
+
+    public LanternService lanternService() {
+        return lanternService;
+    }
 
     public TetheredTeleport followers() {
         return followers;
@@ -51,7 +57,11 @@ public class PHWorldData extends SavedData {
     private PHWorldData(List<RespawnRequest> respawnList, List<LanternRequest> lanternList, Map<String, PetRecord> records) {
         respawnList.forEach(respawns::add);
         lanternList.forEach(request -> lanterns.put(request.getPetUUID(), request));
-        records.forEach((key, record) -> pets.put(UUID.fromString(key), record));
+        records.forEach((key, record) -> {
+            UUID petId = UUID.fromString(key);
+            pets.put(petId, record);
+            byEntity.put(record.entityUuid(), petId);
+        });
     }
 
     public static final Codec<LanternRequest> LANTERN_REQUEST_CODEC = RecordCodecBuilder.create(instance ->
@@ -63,7 +73,8 @@ public class PHWorldData extends SavedData {
                     Codec.LONG.fieldOf("Timestamp").forGetter(LanternRequest::getTimestamp),
                     Codec.STRING.optionalFieldOf("EntityNametag", "").forGetter(LanternRequest::getNametag),
                     // Dimension 兼容旧档：该字段引入前的请求视为主世界（灯笼场景的绝大多数情况）
-                    Codec.STRING.optionalFieldOf("Dimension", "minecraft:overworld").forGetter(LanternRequest::getDimension)
+                    Codec.STRING.optionalFieldOf("Dimension", "minecraft:overworld").forGetter(LanternRequest::getDimension),
+                    Codec.BOOL.optionalFieldOf("Paused", false).forGetter(LanternRequest::isPaused)
             ).apply(instance, LanternRequest::new)
     );
 
@@ -138,6 +149,26 @@ public class PHWorldData extends SavedData {
         return lanterns.get(entityId);
     }
 
+    public boolean hasLostPets() {
+        return !lanterns.isEmpty();
+    }
+
+    public List<LanternRequest> nextLostPets(UUID owner) {
+        return lanterns.rotate(owner, 16);
+    }
+
+    public void setRescuePaused(LanternRequest request, boolean paused) {
+        if (getLanternRequest(request.getPetUUID()) != request) return;
+        if (request.isPaused() != paused) {
+            request.setPaused(paused);
+            setDirty();
+        }
+        if (!paused) {
+            request.retryNow();
+            lanterns.prioritize(request.getOwnerUUID(), request.getPetUUID());
+        }
+    }
+
     public void addLanternRequest(LanternRequest request) {
         if (lanterns.put(request.getPetUUID(), request)) setDirty();
     }
@@ -159,6 +190,21 @@ public class PHWorldData extends SavedData {
         return pets.get(petId);
     }
 
+    @Nullable
+    public PetRecord findPetByEntity(UUID entityId) {
+        UUID id = byEntity.get(entityId.toString());
+        return id == null ? null : pets.get(id);
+    }
+
+    private void forgetEntity(PetRecord old) {
+        if (!byEntity.remove(old.entityUuid(), old.petId())) return;
+        try {
+            removeMatchingLanternRequests(UUID.fromString(old.entityUuid()));
+        } catch (IllegalArgumentException ignored) {
+            // 无效的旧字符串不可能对应 UUID 索引中的灯笼请求。
+        }
+    }
+
     public void putPetRecord(PetRecord record) {
         PetRecord old = pets.get(record.petId());
         if (!pets.put(record.petId(), record)) return;
@@ -166,13 +212,21 @@ public class PHWorldData extends SavedData {
                 || old.inBall() != record.inBall() || !old.ballUuid().equals(record.ballUuid())
                 || !old.entityUuid().equals(record.entityUuid()))) {
             recalls.cancel(record.petId());
+            forgetEntity(old);
+        }
+        if (old == null || !old.entityUuid().equals(record.entityUuid()) || !byEntity.containsKey(record.entityUuid())) {
+            byEntity.put(record.entityUuid(), record.petId());
         }
         setDirty();
     }
 
     public void removePetRecord(UUID petId) {
         recalls.cancel(petId);
-        if (pets.remove(petId)) setDirty();
+        PetRecord old = pets.get(petId);
+        if (pets.remove(petId)) {
+            forgetEntity(old);
+            setDirty();
+        }
     }
 
     public boolean hasLostPets(UUID owner) {

@@ -36,6 +36,7 @@ public final class PetTicks {
             if (data != null) {
                 data.followers().tick(level.getServer(), data, time);
                 if (!data.recalls().isEmpty()) PetRecallService.processRecallQueue(level.getServer(), time, CompassService::refresh);
+                data.lanternService().tick(level.getServer(), data, time);
             }
         }
         if (time % 10 != 0) return;

@@ -1,7 +1,16 @@
 package com.github.yzqdev.pethome.server.block;
 
 import com.github.yzqdev.pethome.platform.PlatformServices;
+import com.github.yzqdev.pethome.lang.LangDefinition;
+import com.github.yzqdev.pethome.storage.PHWorldData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
@@ -14,8 +23,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityTicker;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -101,10 +108,31 @@ public class WaywardLanternBlock extends BaseEntityBlock {
         return new WaywardLanternBlockEntity(pos, state);
     }
 
-    @javax.annotation.Nullable
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide() ? null : createTickerHelper(type, PlatformServices.get().registry().waywardLanternBlockEntity(), WaywardLanternBlockEntity::tick);
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        if (placer instanceof ServerPlayer player && level.getBlockEntity(pos) instanceof WaywardLanternBlockEntity lantern) {
+            lantern.claim(player.getUUID());
+        }
     }
 
-
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty() || player.isSpectator()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer owner && level.getBlockEntity(pos) instanceof WaywardLanternBlockEntity lantern) {
+            String message;
+            if (lantern.owner() == null) {
+                boolean claimed = player.isShiftKeyDown() && player.mayBuild() && level.mayInteract(player, pos)
+                        && lantern.claim(player.getUUID());
+                message = claimed ? "claimed" : "unclaimed";
+            } else if (!player.getUUID().equals(lantern.owner())) {
+                message = "private";
+            } else {
+                var data = PHWorldData.get(level);
+                if (data == null || lantern.lamp() == null) return InteractionResult.PASS;
+                message = data.lanternService().interact(owner, lantern.lamp(), data, player.isShiftKeyDown());
+            }
+            owner.sendSystemMessage(Component.translatable(LangDefinition.message("lantern." + message)), true);
+        }
+        return InteractionResult.SUCCESS;
+    }
 }

@@ -105,10 +105,7 @@ public class ServerEvent {
         }
     }
 
-    /**
-     * 实体进入世界（仅服务端）：① 罗盘档案更新（区块加载/维度切换/宠物床复活，复活实体带原 PetId 重新绑定）；
-     * ② health_boost 宠物用安全血量恢复血上限；③ 已驯服实体 join 时清除其全部迷途灯笼请求。
-     */
+    /** 区块加载、切换维度和复活时刷新档案，保留尚未完成的救援。 */
     @SubscribeEvent
     public static void onEntityJoinWorldEvent(EntityJoinLevelEvent event) {
 

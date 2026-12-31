@@ -16,6 +16,14 @@ public class PHZhLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add(LangDefinition.message("lantern.claimed"), "已认领迷途灯笼，只有你的宠物会被救援");
+        add(LangDefinition.message("lantern.unclaimed"), "旧灯笼尚未认领。空手潜行右击认领");
+        add(LangDefinition.message("lantern.private"), "这是其他玩家的迷途灯笼");
+        add(LangDefinition.message("lantern.paused"), "灯笼暂停。请检查红石信号和周围区块");
+        add(LangDefinition.message("lantern.ready"), "灯笼已开启，守护附近的宠物床。空手潜行右击救援无床宠物");
+        add(LangDefinition.message("lantern.manual"), "正在查找没有可用宠物床的走失宠物，请留在灯笼附近");
+        add(LangDefinition.message("lantern.idle"), "灯笼已开启，目前没有走失的宠物");
+        add(LangDefinition.message("lantern.unsafe"), "%s 附近没有安全落点，稍后重试");
         add(LangDefinition.message("whistle_lost"), "有随行宠物失散，可使用罗盘查看或回家用迷途灯笼救援");
         add(LangDefinition.message("pet_compass.unsafe"), "附近没有安全落点，传送已取消");
         add("config.pet_home.recall.whistleRange", "宠物哨范围");
@@ -46,7 +54,7 @@ public class PHZhLangProvider extends LanguageProvider {
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_FEATHER_DESC, "[可以让宠物移动到钓竿落点,比如把宠物移动到宠物床]");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_ROTTEN_APPLE_DESC, "将无主或自己的马变成僵尸马。");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_SINISTER_CARROT_DESC, "将宠物兔变成杀手兔，或将僵尸马变成骷髅马。有主宠物仅限主人操作。");
-        add(LangDefinition.TOOLTIPS_WAYWARD_LANTERN_DESC, "[放置在身边,远离而被卸载的宠物会被传送回灯笼旁]");
+        add(LangDefinition.TOOLTIPS_WAYWARD_LANTERN_DESC, "[主人回家后，找回绑定附近宠物床的走失宠物。空手潜行右击救援无床宠物，红石信号暂停]");
         add(LangDefinition.TOOLTIPS_DRUM_DESC, "[右击切换指令模式,对32格内自己的宠物生效,可用红石信号触发]");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_COLLAR_DESC, "[右击宠物佩戴项圈]");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_PET_BED_DESC, "[将宠物放在宠物床上,宠物死亡会在第二天复活]");
@@ -150,7 +158,7 @@ public class PHZhLangProvider extends LanguageProvider {
         add(LangDefinition.MESSAGE_DEED_BOUND, "契约已绑定 %s");
         add(LangDefinition.MESSAGE_RELEASE_CONFIRM, "再次使用自由之铃以确认放生 %s");
         add(LangDefinition.MESSAGE_RELEASED, "已放生 %s");
-        add(LangDefinition.MESSAGE_WAYWARD_LANTERN_RETURN, "%s 发现了附近的迷途灯笼");
+        add(LangDefinition.MESSAGE_WAYWARD_LANTERN_RETURN, "%s 已安全归来，正在原地等待");
         add(LangDefinition.ENTITY_ANIMAL_TAMER, "驯兽师");
         add(LangDefinition.ENTITY_CHAIN_LIGHTNING, "闪电");
         add(LangDefinition.ENTITY_RECALL_BALL, "召回宝盒");

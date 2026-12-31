@@ -1,28 +1,44 @@
 package com.github.yzqdev.pethome;
 
-import com.github.yzqdev.pethome.recall.PetRecallService;
-import com.github.yzqdev.pethome.recall.SafePetPlacement;
-import com.mojang.authlib.GameProfile;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ClientInformation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.Vec3;
-import java.util.UUID;
 import com.github.yzqdev.pethome.pet.PetResidence;
 import com.github.yzqdev.pethome.pet.identity.PetIdentity;
 import com.github.yzqdev.pethome.pet.lifecycle.PetLifecycleService;
+import com.github.yzqdev.pethome.recall.ChunkLoader;
+import com.github.yzqdev.pethome.recall.PetRecallService;
+import com.github.yzqdev.pethome.recall.RecallBudget;
+import com.github.yzqdev.pethome.recall.SafePetPlacement;
+import com.github.yzqdev.pethome.server.block.WaywardLanternBlockEntity;
 import com.github.yzqdev.pethome.server.item.NetItem;
 import com.github.yzqdev.pethome.storage.PHWorldData;
 import com.github.yzqdev.pethome.util.IComandableMob;
 import com.github.yzqdev.pethome.util.TameableUtils;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.UUID;
 
 /** 共享两端 GameTest，所有操作都使用当前测试世界内的宠物。 */
 final class PetTravelGameTests {
@@ -76,7 +92,7 @@ final class PetTravelGameTests {
         var foreign = helper.spawn(EntityTypes.WOLF, 0, 1, 0);
         foreign.tame(helper.makeMockPlayer(GameType.SURVIVAL));
         ((IComandableMob) foreign).setCommand(2);
-        for (var wolf : java.util.List.of(staying, roaming, follower)) {
+        for (var wolf : List.of(staying, roaming, follower)) {
             wolf.tame(player);
             ((IComandableMob) wolf).setCommand(wolf == staying ? 1 : wolf == roaming ? 0 : 2);
             PetLifecycleService.onJoin(wolf);
@@ -125,5 +141,218 @@ final class PetTravelGameTests {
         helper.spawn(EntityTypes.CAT, 1, 1, 1);
         helper.assertTrue(!SafePetPlacement.safe(level, wolf, pos), "Occupied landing");
         helper.succeed();
+    }
+
+    private static Block block(String name) {
+        return BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("pet_home", name));
+    }
+
+    private static WaywardLanternBlockEntity place(GameTestHelper helper, BlockPos pos, ServerPlayer player) {
+        var level = helper.getLevel();
+        var block = block("wayward_lantern");
+        var state = block.defaultBlockState();
+        level.setBlockAndUpdate(pos, state);
+        block.setPlacedBy(level, pos, state, player, ItemStack.EMPTY);
+        return (WaywardLanternBlockEntity) level.getBlockEntity(pos);
+    }
+
+    static void lanternOwner(GameTestHelper helper) {
+        var owner = owner(helper);
+        var other = owner(helper);
+        var level = helper.getLevel();
+        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        var state = block("wayward_lantern").defaultBlockState();
+        level.setBlockAndUpdate(pos, state);
+        var lamp = (WaywardLanternBlockEntity) level.getBlockEntity(pos);
+        var legacy = new CompoundTag();
+        legacy.putInt("CheckAgainIn", 24);
+        lamp.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), legacy));
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        state.useWithoutItem(level, other, hit);
+        helper.assertTrue(lamp.owner() == null && lamp.lamp() == null, "Legacy lamp automatically claimed");
+        owner.setShiftKeyDown(true);
+        state.useWithoutItem(level, owner, hit);
+        helper.assertTrue(owner.getUUID().equals(lamp.owner()) && lamp.lamp() != null, "Claim failed");
+        other.setShiftKeyDown(true);
+        state.useWithoutItem(level, other, hit);
+        helper.assertTrue(owner.getUUID().equals(lamp.owner()), "Claim stolen");
+        var saved = lamp.saveWithoutMetadata(level.registryAccess());
+        var token = lamp.lamp();
+        level.removeBlock(pos, false);
+        helper.assertTrue(lamp.lamp() == null, "Broken lamp still registered");
+        level.setBlockAndUpdate(pos, state);
+        var loaded = (WaywardLanternBlockEntity) level.getBlockEntity(pos);
+        loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        helper.assertTrue(owner.getUUID().equals(loaded.owner()) && loaded.lamp() != null && token != loaded.lamp(),
+                "Lamp reload lost owner or reused token");
+        helper.succeed();
+    }
+
+    private static LivingEntity lostWolf(GameTestHelper helper, ServerPlayer player, BlockPos start, BlockPos bed) {
+        var wolf = helper.spawn(EntityTypes.WOLF, 1, 1, 1);
+        wolf.setPos(Vec3.atBottomCenterOf(start));
+        wolf.tame(player);
+        ((IComandableMob) wolf).setCommand(2);
+        if (bed != null) TameableUtils.setPetBedPos(wolf, bed);
+        PetLifecycleService.onJoin(wolf);
+        PetLifecycleService.onLeave(wolf);
+        var data = PHWorldData.get(helper.getLevel());
+        var lost = data.getLanternRequest(wolf.getUUID());
+        PetLifecycleService.onJoin(wolf);
+        helper.assertTrue(lost != null && data.getLanternRequest(wolf.getUUID()) == lost, "Join lost pending rescue");
+        return wolf;
+    }
+
+    static void lanternRescue(GameTestHelper helper) {
+        var owner = owner(helper);
+        var other = owner(helper);
+        var level = helper.getLevel();
+        var data = PHWorldData.get(level);
+        var service = data.lanternService();
+        var bed = helper.absolutePos(new BlockPos(1, 1, 1)).above(24);
+        var distant = bed.above(20);
+        var start = bed.above(36);
+        long now = level.getGameTime();
+        owner.setPos(Vec3.atCenterOf(bed));
+        other.setPos(owner.position());
+        var power = bed.west().above();
+        try {
+            level.setBlockAndUpdate(bed.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(bed.north().below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(bed, block("pet_bed_white").defaultBlockState());
+            level.setBlockAndUpdate(distant, block("pet_bed_white").defaultBlockState());
+            place(helper, bed.west(), owner);
+            var lamp = place(helper, bed.east(), owner);
+            level.setBlockAndUpdate(power, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(bed.east().above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+            var wolf = lostWolf(helper, owner, start, bed);
+            var remote = lostWolf(helper, owner, start, distant);
+            var foreign = lostWolf(helper, other, start, bed);
+            var unbound = lostWolf(helper, owner, start, null);
+            var lost = data.getLanternRequest(wolf.getUUID());
+            data.setRescuePaused(lost, true);
+            var copy = PHWorldData.CODEC.parse(NbtOps.INSTANCE,
+                    PHWorldData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow()).getOrThrow();
+            helper.assertTrue(copy.getLanternRequest(wolf.getUUID()).isPaused()
+                    && copy.findPetByEntity(wolf.getUUID()).petId().equals(PetIdentity.getPetId(wolf)), "Rescue state not saved");
+            helper.assertTrue(service.interact(owner, lamp.lamp(), data, true).equals("paused"), "Ignored redstone");
+            for (int t = 0; t <= 110; t += 10) service.sample(owner, data, now + t);
+            level.removeBlock(power, false);
+            level.removeBlock(bed.east().above(), false);
+            for (int t = 120; t <= 230; t += 10) {
+                service.sample(other, data, now + t);
+                service.sample(owner, data, now + t);
+            }
+            helper.assertTrue(wolf.blockPosition().equals(start), "Paused pet moved");
+            data.setRescuePaused(lost, false);
+            owner.setPos(Vec3.atCenterOf(bed.above(40)));
+            service.sample(owner, data, now + 240);
+            owner.setPos(Vec3.atCenterOf(bed));
+            for (int t = 250; t < 350; t += 10) service.sample(owner, data, now + t);
+            helper.assertTrue(wolf.blockPosition().equals(start), "Ignored owner delay");
+            service.sample(owner, data, now + 350);
+            helper.assertTrue(wolf.blockPosition().distSqr(bed) < 10 && PetResidence.command(wolf) == 1
+                    && data.getLanternRequest(wolf.getUUID()) == null, "Bed rescue failed at " + wolf.blockPosition()
+                    + " expected " + bed + " retry " + lost.retryAfter());
+            helper.assertTrue(foreign.blockPosition().equals(start) && remote.blockPosition().equals(start)
+                    && unbound.blockPosition().equals(start), "Wrong pet or base");
+            helper.assertTrue(service.interact(owner, lamp.lamp(), data, true).equals("manual"), "Manual rescue not armed");
+            level.setBlockAndUpdate(bed.south().below(), Blocks.STONE.defaultBlockState());
+            service.sample(owner, data, now + 400);
+            helper.assertTrue(unbound.blockPosition().distSqr(bed) < 10 && PetResidence.command(unbound) == 1
+                    && remote.blockPosition().equals(start) && data.getLanternRequestsFor(owner.getUUID()).size() == 1,
+                    "Manual rescue stole a bound pet or missed an unbound pet");
+            PetLifecycleService.onLeave(unbound);
+            helper.assertTrue(data.getLanternRequest(unbound.getUUID()) == null, "Stationary pet marked lost");
+            for (var pet : List.of(wolf, remote, foreign, unbound)) {
+                data.removePetRecord(PetIdentity.getPetId(pet));
+                pet.discard();
+            }
+        } finally {
+            for (var pos : List.of(power, bed.east().above(), bed, distant, bed.west(), bed.east(),
+                    bed.below(), bed.south().below(), bed.north().below())) level.removeBlock(pos, false);
+        }
+        helper.succeed();
+    }
+
+    /** 实际等待远端测试区块卸载、保存，再经异步地形探测和临时票据把实体读回来。 */
+    static void remoteRescue(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = owner(helper);
+        var bed = helper.absolutePos(new BlockPos(1, 1, 1)).above(16);
+        var source = bed.offset(1024, 0, 0);
+        var data = PHWorldData.get(level);
+        var service = data.lanternService();
+        player.setPos(Vec3.atCenterOf(bed));
+        level.setBlockAndUpdate(bed, block("pet_bed_white").defaultBlockState());
+        level.setBlockAndUpdate(bed.north().below(), Blocks.STONE.defaultBlockState());
+        place(helper, bed.south(), player);
+        // 在隔离测试世界预生成远端地形，召回阶段必须经过磁盘探测。
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) level.getChunkAt(source.offset(dx * 16, 0, dz * 16));
+        }
+        ChunkLoader.refresh(level, source, 0);
+        helper.runAfterDelay(1, new Runnable() {
+            UUID entityId;
+            UUID petId;
+            long unloadedAt = -1;
+            long probeAt = -1;
+
+            // GameTestServer 不按 20 TPS 限速，异步 IO 可能跨越数百个测试刻。
+            @Override
+            public void run() {
+                if (!step()) helper.runAfterDelay(1, this::run);
+            }
+
+            boolean step() {
+                long now = level.getGameTime();
+                long tick = helper.getTick();
+                if (entityId == null) {
+                    helper.assertTrue(tick < 3000, "Source never started ticking");
+                    if (!level.isPositionEntityTicking(source)) {
+                        if (tick % 20 == 0) ChunkLoader.refresh(level, source, 0);
+                        return false;
+                    }
+                    var pet = EntityTypes.WOLF.create(level, EntitySpawnReason.COMMAND);
+                    pet.setPos(Vec3.atCenterOf(source));
+                    pet.setNoGravity(true);
+                    pet.setNoAi(true);
+                    pet.tame(player);
+                    ((IComandableMob) pet).setCommand(2);
+                    TameableUtils.setPetBedPos(pet, bed);
+                    helper.assertTrue(level.addFreshEntity(pet), "Failed to add remote pet");
+                    entityId = pet.getUUID();
+                    petId = PetIdentity.getPetId(pet);
+                    return false;
+                }
+                if (unloadedAt < 0) {
+                    helper.assertTrue(tick < 4000, "Source never unloaded");
+                    if (level.getEntity(entityId) != null || level.hasChunkAt(source)
+                            || level.areEntitiesLoaded(ChunkPos.pack(source))) return false;
+                    helper.assertTrue(data.getLanternRequest(entityId) != null, "Unload callback missed a following pet");
+                    unloadedAt = tick;
+                    return false;
+                }
+                if (tick - unloadedAt < 10) return false;
+                if (level.getEntity(entityId) == null) {
+                    if (probeAt < 0) probeAt = tick;
+                    helper.assertTrue(tick - probeAt < 7000, "Source ticket failed to load pet");
+                    var result = data.budget().request(level, source, now, 4);
+                    helper.assertTrue(result != RecallBudget.Result.MISSING, "Saved source failed asynchronous probe");
+                    return false;
+                }
+                helper.assertTrue(probeAt >= 0 && data.getLanternRequest(entityId) != null, "Ticket join dropped rescue");
+                for (int t = 0; t <= 100; t += 10) service.sample(player, data, now + t);
+                var pet = (LivingEntity) level.getEntity(entityId);
+                helper.assertTrue(pet != null && pet.blockPosition().distSqr(bed) < 9
+                        && petId.equals(PetIdentity.getPetId(pet)) && PetResidence.command(pet) == 1
+                        && data.getLanternRequest(entityId) == null, "Remote recovery failed");
+                pet.discard();
+                data.removePetRecord(petId);
+                for (var pos : List.of(bed, bed.south(), bed.north().below())) level.removeBlock(pos, false);
+                helper.succeed();
+                return true;
+            }
+        });
     }
 }

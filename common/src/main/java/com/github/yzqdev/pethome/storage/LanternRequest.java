@@ -11,10 +11,7 @@ import net.minecraft.world.level.Level;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
-/**
- * 迷途灯笼召回请求（PHWorldData 持久化）：宠物处于跟随态随区块卸载时由 ServerEvent.onEntityLeaveWorld 写入，
- * WaywardLanternBlockEntity 按 64 格内玩家拉取，按 {@link #getDimensionKey()} 到宠物所在维度强载区块找实体并传回灯笼旁。
- */
+/** 跟随宠物离开可见区块的持久记录。只把主动暂停写入存档，重试状态属于本次请求。 */
 public class LanternRequest {
     private final String entityType;
     private final long timestamp;
@@ -27,8 +24,42 @@ public class LanternRequest {
 
     /** 宠物卸载时所在的维度（如 minecraft:the_nether）：灯笼要到这个维度找实体，而不是在自己维度里空找 */
     private final String dimension;
+    private boolean paused;
+    private int failures;
+    private long retryAfter;
+
+    public boolean isPaused() { return paused; }
+    void setPaused(boolean value) { paused = value; }
+    public long retryAfter() { return retryAfter; }
+    public void retryNow() {
+        failures = 0;
+        retryAfter = 0;
+    }
+
+    /** 救援区块再次卸载时，坐标变化不应重置失败退避。 */
+    public void inheritRetry(LanternRequest previous) {
+        if (petUUID.equals(previous.petUUID) && ownerUUID.equals(previous.ownerUUID)) {
+            failures = previous.failures;
+            retryAfter = previous.retryAfter;
+        }
+    }
+
+    public void backOff(long now) {
+        failures = Math.min(failures + 1, 3);
+        retryAfter = now + switch (failures) {
+            case 1 -> 600;   // 30 秒
+            case 2 -> 2400;  // 2 分钟
+            default -> 12000; // 10 分钟
+        };
+    }
 
     public LanternRequest(UUID petUUID, String entityType, UUID ownerUUID, BlockPos chunkPosition, long timestamp, String nametag, String dimension) {
+        this(petUUID, entityType, ownerUUID, chunkPosition, timestamp, nametag, dimension, false);
+    }
+
+    public LanternRequest(UUID petUUID, String entityType, UUID ownerUUID, BlockPos chunkPosition, long timestamp,
+                          String nametag, String dimension, boolean paused) {
+        this.paused = paused;
         this.petUUID = petUUID;
         this.entityType = entityType;
         this.chunkPosition = chunkPosition;

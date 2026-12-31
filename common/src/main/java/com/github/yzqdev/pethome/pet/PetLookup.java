@@ -2,6 +2,7 @@ package com.github.yzqdev.pethome.pet;
 
 import com.github.yzqdev.pethome.storage.PetRecord;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -36,7 +37,8 @@ public final class PetLookup {
         if (level.getEntity(uuid) != null) {
             return false;
         }
-        return level.isPositionEntityTicking(new BlockPos(record.x(), record.y(), record.z()));
+        BlockPos pos = new BlockPos(record.x(), record.y(), record.z());
+        return level.isPositionEntityTicking(pos) && level.areEntitiesLoaded(ChunkPos.pack(pos));
     }
 
     @Nullable

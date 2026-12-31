@@ -95,6 +95,9 @@ public final class PetHomeGameTests {
             Map.entry("mechanics_blight", PetMechanicsGameTests::blight),
             Map.entry("mechanics_loot", PetMechanicsGameTests::loot),
             Map.entry("mechanics_capture", PetMechanicsGameTests::capture),
+            Map.entry("remote_rescue", PetTravelGameTests::remoteRescue),
+            Map.entry("lantern_rescue", PetTravelGameTests::lanternRescue),
+            Map.entry("lantern_owner", PetTravelGameTests::lanternOwner),
             Map.entry("landing", PetTravelGameTests::landing),
             Map.entry("whistle", PetTravelGameTests::whistle),
             Map.entry("residence", PetTravelGameTests::residence),
@@ -128,7 +131,8 @@ public final class PetHomeGameTests {
         var environment = event.registerEnvironment(id("test_environment"));
         TESTS.forEach((name, test) -> event.registerTest(id(name),
                 new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id(name)),
-                        new TestData<>(environment, Identifier.withDefaultNamespace("empty"), 100, 1, true))));
+                        new TestData<>(environment, Identifier.withDefaultNamespace("empty"),
+                                name.equals("remote_rescue") ? 12000 : 100, 1, true))));
     }
 
     private static void compassQuery(GameTestHelper helper) {

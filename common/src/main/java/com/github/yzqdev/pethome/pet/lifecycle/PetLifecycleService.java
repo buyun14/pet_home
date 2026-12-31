@@ -16,6 +16,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -29,26 +30,34 @@ public final class PetLifecycleService {
 
     public static void onJoin(LivingEntity pet) {
         if (pet.level().isClientSide() || !pet.isAlive() || !TameableUtils.isTamed(pet)) return;
+        // 来源区块可能正是被灯笼的票据加载，join 本身不能证明已经安全到家。
         updateRecord(pet);
-        var data = PHWorldData.get(pet.level());
-        if (data != null) data.removeMatchingLanternRequests(pet.getUUID());
     }
 
     public static void onLeave(LivingEntity pet) {
-        if (pet.level().isClientSide() || !pet.isAlive() || !TameableUtils.isTamed(pet)
-                || !TameableUtils.shouldUnloadToLantern(pet)) return;
+        // 区块降级时 tracking end 可早于 UNLOADED_TO_CHUNK。传送、收存、删除、死亡均不是走失。
+        var reason = pet.getRemovalReason();
+        if (pet.level().isClientSide() || (reason != null && reason != Entity.RemovalReason.UNLOADED_TO_CHUNK)
+                || pet.getHealth() <= 0 || !TameableUtils.isTamed(pet) || !TameableUtils.shouldUnloadToLantern(pet)
+                || pet.isVehicle() || pet.isPassenger() || (pet instanceof Mob mob && mob.isLeashed())) return;
         UUID ownerId = TameableUtils.getOwnerUUIDOf(pet);
         PHWorldData data = PHWorldData.get(pet.level());
         if (ownerId == null || data == null) return;
         UUID petId = PetIdentity.getPetId(pet);
         PetRecord record = petId == null ? null : data.getPetRecord(petId);
-        // discard 也会触发离开世界事件，已收存的宠物无需灯笼再去搜索。
-        if (record != null && record.inBall()) return;
+        if (record != null && (record.inBall() || !record.alive() || !record.ownerId().equals(ownerId))) return;
+        if (pet.isAlive()) updateRecord(pet);
+        String dimension = pet.level().dimension().identifier().toString();
+        var previous = data.getLanternRequest(pet.getUUID());
+        if (previous != null && ownerId.equals(previous.getOwnerUUID()) && dimension.equals(previous.getDimension())
+                && previous.getChunkPosition().equals(pet.blockPosition())) return;
         String name = pet.hasCustomName() ? pet.getCustomName().getString() : "";
-        data.addLanternRequest(new LanternRequest(pet.getUUID(),
+        var request = new LanternRequest(pet.getUUID(),
                 BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).toString(), ownerId,
-                pet.blockPosition(), pet.level().getOverworldClockTime(), name,
-                pet.level().dimension().identifier().toString()));
+                pet.blockPosition(), pet.level().getOverworldClockTime(), name, dimension,
+                previous != null && previous.getOwnerUUID().equals(ownerId) && previous.isPaused());
+        if (previous != null) request.inheritRetry(previous);
+        data.addLanternRequest(request);
     }
 
     /** 捕网、召回宝盒必须在序列化实体前分配身份，否则刚驯服的宠物放出后会建立第二份档案。 */
@@ -138,6 +147,14 @@ public final class PetLifecycleService {
         }
         UUID ownerUUID = TameableUtils.getOwnerUUIDOf(pet);
         if (ownerUUID == null) return;
+        LanternRequest lost = data.getLanternRequest(pet.getUUID());
+        if (lost != null) {
+            Player owner = pet.level().getPlayerByUUID(ownerUUID);
+            if (!ownerUUID.equals(lost.getOwnerUUID()) || !TameableUtils.shouldUnloadToLantern(pet)
+                    || (owner != null && owner.isAlive() && !owner.isSpectator() && pet.distanceToSqr(owner) <= 64)) {
+                data.removeLanternRequest(lost);
+            }
+        }
         UUID petId = PetIdentity.ensurePetId(pet);
         String type = BuiltInRegistries.ENTITY_TYPE.getKey(pet.getType()).toString();
         String name = pet.getName().getString();

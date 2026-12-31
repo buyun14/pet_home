@@ -16,6 +16,14 @@ public class PHEnLangProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add(LangDefinition.message("lantern.claimed"), "Lantern claimed. Only your pets can be rescued.");
+        add(LangDefinition.message("lantern.unclaimed"), "Unclaimed lantern. Sneak-use with an empty hand to claim it.");
+        add(LangDefinition.message("lantern.private"), "This lantern belongs to another player");
+        add(LangDefinition.message("lantern.paused"), "Lantern paused. Check redstone power and nearby chunks.");
+        add(LangDefinition.message("lantern.ready"), "Lantern active for nearby beds. Sneak-use with an empty hand to rescue pets without a bed.");
+        add(LangDefinition.message("lantern.manual"), "Looking for lost pets without a bed. Stay near the lantern.");
+        add(LangDefinition.message("lantern.idle"), "Lantern active. No lost pets.");
+        add(LangDefinition.message("lantern.unsafe"), "No safe landing for %s. Rescue will retry later.");
         add(LangDefinition.message("whistle_lost"), "Missing followers? Check your compass or return to a Wayward Lantern.");
         add(LangDefinition.message("pet_compass.unsafe"), "No safe landing nearby. Teleport cancelled.");
         add("config.pet_home.recall.whistleRange", "Whistle range");
@@ -46,7 +54,7 @@ public class PHEnLangProvider extends LanguageProvider {
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_FEATHER_DESC, "[Allows pets to move to the fishing rod landing point, e.g. moving pets to a pet bed]");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_ROTTEN_APPLE_DESC, "Turns your horse or an unowned horse into a zombie horse.");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_SINISTER_CARROT_DESC, "Turns your rabbit into a killer bunny or a zombie horse into a skeleton horse. Only owners can convert owned pets.");
-        add(LangDefinition.TOOLTIPS_WAYWARD_LANTERN_DESC, "[Place near you, pets that get unloaded far away will be teleported back to the lantern]");
+        add(LangDefinition.TOOLTIPS_WAYWARD_LANTERN_DESC, "[Return home to rescue lost pets bound to nearby beds. Sneak-use with an empty hand for pets without a bed. Redstone pauses rescue.]");
         add(LangDefinition.TOOLTIPS_DRUM_DESC, "[Right-click to cycle the command for your pets within 32 blocks, can also be triggered by redstone]");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_COLLAR_DESC, "[Right-click on pets to put a collar on them]");
         add(LangDefinition.TOOLTIPS_SUBSTITUTE_PET_BED_DESC, "[Place pets on pet beds, pets will respawn the next day after death]");
@@ -150,7 +158,7 @@ public class PHEnLangProvider extends LanguageProvider {
         add(LangDefinition.MESSAGE_DEED_BOUND, "Contract bound to %s");
         add(LangDefinition.MESSAGE_RELEASE_CONFIRM, "Use the Freedom Bell on %s again to confirm release");
         add(LangDefinition.MESSAGE_RELEASED, "Released %s");
-        add(LangDefinition.MESSAGE_WAYWARD_LANTERN_RETURN, "%s has found its way to a nearby Wayward Lantern");
+        add(LangDefinition.MESSAGE_WAYWARD_LANTERN_RETURN, "%s returned safely and is staying put");
         add(LangDefinition.ENTITY_ANIMAL_TAMER, "Animal Tamer");
         add(LangDefinition.ENTITY_CHAIN_LIGHTNING, "Lightning");
         add(LangDefinition.ENTITY_RECALL_BALL, "Recall Orb");
