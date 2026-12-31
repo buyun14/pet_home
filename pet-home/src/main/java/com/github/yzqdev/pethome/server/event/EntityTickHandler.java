@@ -1,7 +1,7 @@
 package com.github.yzqdev.pethome.server.event;
 
 import com.github.yzqdev.pethome.PetHomeMod;
-import com.github.yzqdev.pethome.client.ClientGameEvents;
+import com.github.yzqdev.pethome.ClientHooks;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.entity.FollowingJukeboxEntity;
 import com.github.yzqdev.pethome.server.entity.GiantBubbleEntity;
@@ -281,12 +281,12 @@ public class EntityTickHandler {
         }
     }
 
-    /** 暗影手状态机：服务端推进出拳进度并造成伤害（目标从主人仇恨继承，玩家/驯服动物不可为目标）；客户端只把进度写入本地 {@code ClientGameEvents.shadowPunchRenderData} 供渲染插值。 */
+    /** 暗影手状态机：服务端推进出拳进度并造成伤害（目标从主人仇恨继承，玩家/驯服动物不可为目标）；客户端只把进度写入本地 {@code ClientHooks.updateShadowHands} 供渲染插值。 */
     private static void handleShadowHandsLogic(Mob mob, int level) {
         if (mob.level().isClientSide()) {
             // 渲染插值用的上一 tick 数据只在客户端本地维护；原先服务端也写这个客户端 Map，
             // 专用服务器上无人消费且实体卸载后不清理（内存泄漏）
-            ClientGameEvents.updateVisualDataForMob(mob, TameableUtils.getShadowPunchTimes(mob));
+            ClientHooks.get().updateShadowHands(mob, TameableUtils.getShadowPunchTimes(mob));
             return;
         }
 

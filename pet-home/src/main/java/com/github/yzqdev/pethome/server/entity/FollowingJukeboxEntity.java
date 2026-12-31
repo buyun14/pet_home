@@ -1,6 +1,6 @@
 package com.github.yzqdev.pethome.server.entity;
 
-import com.github.yzqdev.pethome.client.ClientGameEvents;
+import com.github.yzqdev.pethome.ClientHooks;
 import com.github.yzqdev.pethome.registry.PHEnchantments;
 import com.github.yzqdev.pethome.server.NbtKeys;
 import com.github.yzqdev.pethome.util.TameableUtils;
@@ -211,7 +211,7 @@ public class FollowingJukeboxEntity extends Entity {
         return playable != null ? playable.song().value().soundEvent().value() : null;
     }
 
-    /** 仅客户端：66/67 转交 {@link ClientGameEvents#updateEntityStatus} 驱动 DiscJockeySound 起停，播放中随机冒音符粒子。 */
+    /** 仅客户端：66/67 转交 {@link ClientHooks#updateJukebox} 驱动 DiscJockeySound 起停，播放中随机冒音符粒子。 */
     @Override
     public void handleEntityEvent(byte id) {
         if (id == 66 || id == 67) {
@@ -223,7 +223,7 @@ public class FollowingJukeboxEntity extends Entity {
                     this.level()
                             .addParticle(ParticleTypes.NOTE, this.getX(), this.getY(1), this.getZ(), f, f1, f2);
                 }
-                ClientGameEvents.updateEntityStatus(this, id);
+                ClientHooks.get().updateJukebox(this, id);
             }
         } else {
             super.handleEntityEvent(id);

@@ -1,5 +1,6 @@
-package com.github.yzqdev.pethome.util;
+package com.github.yzqdev.pethome.client;
 
+import com.github.yzqdev.pethome.util.ItemMobTooltip;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;

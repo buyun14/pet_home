@@ -1,9 +1,8 @@
 package com.github.yzqdev.pethome.server.item;
 
 import com.github.yzqdev.pethome.lang.LangDefinition;
-import com.github.yzqdev.pethome.network.PetCompassOpenPacket;
+import com.github.yzqdev.pethome.ClientHooks;
 import net.minecraft.ChatFormatting;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -13,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 import java.util.function.Consumer;
 
@@ -31,7 +29,7 @@ public class PetCompassItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (level.isClientSide()) {
-            ClientPacketDistributor.sendToServer(PetCompassOpenPacket.INSTANCE);
+            ClientHooks.get().openCompass();
         }
         return InteractionResult.SUCCESS;
     }

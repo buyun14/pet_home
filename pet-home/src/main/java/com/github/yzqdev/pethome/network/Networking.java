@@ -25,7 +25,7 @@ public class Networking {
         registrar.playToServer(PetCompassOpenPacket.TYPE, PetCompassOpenPacket.STREAM_CODEC, PetCompassOpenPacket::handle);
         registrar.playToServer(PetCompassActionPacket.TYPE, PetCompassActionPacket.STREAM_CODEC, PetCompassActionPacket::handle);
         registrar.playToServer(PetCompassForgetRequest.TYPE, PetCompassForgetRequest.STREAM_CODEC, PetCompassForgetRequest::handle);
-        registrar.playToClient(PetCompassDataPacket.TYPE, PetCompassDataPacket.STREAM_CODEC, PetCompassDataPacket::handle);
+        registrar.playToClient(PetCompassDataPacket.TYPE, PetCompassDataPacket.STREAM_CODEC);
     }
 
 }
