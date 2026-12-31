@@ -109,7 +109,15 @@ repositories {
     }
 }
 
+tasks.test {
+    useJUnitPlatform()
+}
+
 dependencies {
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
     compileOnly("maven.modrinth:jade:26.3.5+neoforge")
     compileOnly("com.geckolib:geckolib-neoforge-$minecraft_version:5.5.7")
 }
